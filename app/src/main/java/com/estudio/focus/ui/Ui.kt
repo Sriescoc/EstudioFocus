@@ -363,7 +363,7 @@ class MascotView(context: Context) : FrameLayout(context) {
         addView(texture, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
         outlineProvider = object : ViewOutlineProvider() {
             override fun getOutline(view: View, outline: Outline) {
-                outline.setRoundRect(0, 0, view.width, view.height, fpx(22))
+                outline.setRoundRect(0, 0, view.width, view.height, context.fpx(22))
             }
         }
         clipToOutline = true
