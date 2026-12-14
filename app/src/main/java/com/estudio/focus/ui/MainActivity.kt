@@ -51,10 +51,13 @@ class MainActivity : Activity() {
 
     // Clips del personaje: rotan en cada sesion y en cada descanso.
     private val clipsSesion = intArrayOf(
-        R.raw.sesion_1, R.raw.sesion_2, R.raw.sesion_3, R.raw.sesion_4
+        R.raw.sesion_1, R.raw.sesion_2, R.raw.sesion_3, R.raw.sesion_4,
+        R.raw.sesion_5, R.raw.sesion_6, R.raw.sesion_7, R.raw.sesion_8, R.raw.sesion_9
     )
     private val clipsDescanso = intArrayOf(
-        R.raw.descanso_1, R.raw.descanso_2, R.raw.descanso_3, R.raw.descanso_4, R.raw.descanso_5
+        R.raw.descanso_1, R.raw.descanso_2, R.raw.descanso_3, R.raw.descanso_4, R.raw.descanso_5,
+        R.raw.descanso_6, R.raw.descanso_7, R.raw.descanso_8, R.raw.descanso_9,
+        R.raw.descanso_10, R.raw.descanso_11
     )
 
     private val handler = Handler(Looper.getMainLooper())

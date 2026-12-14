@@ -107,6 +107,12 @@ sobrevivir al modo seguro o a un reinicio con el servicio apagado, ni impedir qu
 notificaciones. Con device owner si se puede, pero hay que configurarlo con el telefono recien
 formateado y por cable.
 
+## v7 (14 dic 2026)
+
+- Escenas nuevas: 20 clips en total (9 de estudio y 11 de descanso). Se suman pizarra, subrayado, calculadora, tarjetas de memoria y estudiar en el suelo; snack, caminata, serie, audifonos, agua y baile.
+- Cada clip es un bucle de 3 s sin costura (ida y vuelta) a 360x640, sin audio, y rota uno distinto en cada sesion y en cada descanso.
+- Nada mas cambia: horario, regla de dias, tarjeta de juego y bloqueo quedan igual que en v6.
+
 ## v6 (14 dic 2026)
 
 - El personaje (clips verticales 360x640, 3 s, sin audio) se reproduce en bucle en la tarjeta del reloj: rota uno distinto en cada sesion (4 clips) y en cada descanso (5 clips).
