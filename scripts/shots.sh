@@ -9,6 +9,8 @@ mkdir -p shots
 adb shell settings put global window_animation_scale 0 || true
 adb shell settings put global transition_animation_scale 0 || true
 adb shell settings put global animator_duration_scale 0 || true
+adb shell svc power stayon true || true
+adb shell settings put system screen_off_timeout 1800000 || true
 
 adb install -r "$APK"
 
@@ -29,6 +31,7 @@ adb shell pm grant $PKG android.permission.POST_NOTIFICATIONS || true
 # Marcar clases y ayudantias de verdad, tocando las casillas en pantalla.
 adb shell am start -n $PKG/.ui.CourseActivity --es courseId corp_fin >/dev/null 2>&1
 sleep 6
+wake
 for xy in "116 1083" "290 1083" "463 1083" "116 1226" "290 1751"; do
   adb shell input tap $xy
   sleep 1
@@ -38,12 +41,26 @@ adb exec-out screencap -p > shots/03-ramo.png
 adb shell am force-stop $PKG
 sleep 1
 
+wake() {
+  adb shell input keyevent KEYCODE_WAKEUP >/dev/null 2>&1 || true
+  adb shell wm dismiss-keyguard >/dev/null 2>&1 || true
+}
+
 shot() {
   name=$1
   shift
+  wake
   adb shell am start -n "$@" >/dev/null 2>&1
-  sleep 4
+  sleep 5
+  wake
   adb exec-out screencap -p > "shots/$name.png"
+  size=$(stat -c %s "shots/$name.png")
+  if [ "$size" -lt 60000 ]; then
+    echo "captura $name muy chica ($size), reintentando"
+    sleep 3
+    wake
+    adb exec-out screencap -p > "shots/$name.png"
+  fi
   adb shell am force-stop $PKG
   sleep 1
 }
