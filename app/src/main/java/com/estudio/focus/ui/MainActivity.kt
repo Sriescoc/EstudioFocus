@@ -351,6 +351,8 @@ class MainActivity : Activity() {
         }
         hero.addView(mascotBox)
         mascot = mascotBox
+        // Cada vez que se arma la pantalla hay una tarjeta nueva: hay que volver a ponerle el clip.
+        mascotClip = 0
 
         ring = RingView(this).apply {
             val size = dp(196)
