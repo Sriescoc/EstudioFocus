@@ -1,0 +1,4 @@
+<resources>
+    <string name="app_name">EstudioFocus</string>
+    <string name="accessibility_service_description">Bloquea automáticamente apps distractoras durante tus sesiones de 50 minutos (10:30-13:20 y 16:00-17:50 de lunes a sábado) y se desbloquea solo en tus mini-breaks de 10 minutos, almuerzo, cierre y llamadas.</string>
+</resources>
