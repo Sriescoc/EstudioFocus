@@ -4,6 +4,7 @@ import android.accessibilityservice.AccessibilityService
 import android.content.Context
 import android.content.Intent
 import android.os.Handler
+import android.os.HandlerThread
 import android.os.Looper
 import android.provider.Settings
 import android.text.TextUtils
@@ -26,7 +27,9 @@ import com.estudio.focus.ui.LockActivity
  */
 class BlockerService : AccessibilityService() {
 
-    private val handler = Handler(Looper.getMainLooper())
+    /** La revision corre en su propio hilo: no queremos cargar el hilo principal de la app. */
+    private val worker: HandlerThread = HandlerThread("bloqueador").apply { start() }
+    private val handler = Handler(worker.looper)
     private var lastPkg = ""
     private var lastShowAt = 0L
     private var failures = 0
@@ -40,7 +43,7 @@ class BlockerService : AccessibilityService() {
             } catch (e: Exception) {
                 // nunca dejamos que una excepcion apague la revision
             }
-            handler.postDelayed(this, 600L)
+            handler.postDelayed(this, 700L)
         }
     }
 
@@ -91,7 +94,7 @@ class BlockerService : AccessibilityService() {
 
     private fun locked(): Boolean {
         val now = System.currentTimeMillis()
-        if (now - cachedAt < 1000L) return cachedLocked
+        if (now - cachedAt < 2000L) return cachedLocked
         cachedAt = now
         cachedLocked = try {
             Schedule.status(Store.load(this), now).locked
@@ -108,10 +111,13 @@ class BlockerService : AccessibilityService() {
         // Si tres veces seguidas Android no dejo abrir el bloqueo, no dejamos el telefono atrapado.
         if (failures >= 3) return
         if (BlockRules.isAllowed(this, pkg)) return
+        // La pantalla de estudio ya esta arriba: no la relanzamos (evita parpadeo y que el
+        // lanzador se caiga a golpes de actividad).
+        if (LockActivity.isShowing) return
         if (!locked()) return
 
         val now = System.currentTimeMillis()
-        if (now - lastShowAt < 600L) return
+        if (now - lastShowAt < 1200L) return
         lastShowAt = now
         show(pkg)
     }
@@ -141,6 +147,10 @@ class BlockerService : AccessibilityService() {
 
     override fun onDestroy() {
         handler.removeCallbacks(watchdog)
+        try {
+            worker.quitSafely()
+        } catch (e: Exception) {
+        }
         super.onDestroy()
     }
 

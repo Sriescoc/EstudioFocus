@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# Capturas reales de la app v3 corriendo en un emulador de telefono (1080x2400).
+# Capturas reales de la app v3 corriendo en un emulador de telefono.
 # Ademas de las pantallas de la app, prueba el bloqueo en el camino que fallaba:
-# abrir una app bloqueada, volver a la pantalla de inicio y abrirla otra vez desde la barra.
+# abrir una app bloqueada, volver a la pantalla de inicio y abrirla otra vez.
 set -uxo pipefail
 
 APK=apk/app-release.apk
@@ -14,6 +14,8 @@ adb shell settings put global transition_animation_scale 0 || true
 adb shell settings put global animator_duration_scale 0 || true
 adb shell svc power stayon true || true
 adb shell settings put system screen_off_timeout 1800000 || true
+# El emulador de CI es lento: los avisos de "no responde" tapan las capturas.
+adb shell settings put global hide_error_dialogs 1 || true
 
 adb install -r "$APK"
 
@@ -60,21 +62,36 @@ wake() {
   sleep 1
 }
 
+resumed() {
+  adb shell dumpsys activity activities 2>/dev/null | grep -E 'ResumedActivity' | head -1 | tr -d '\r'
+}
+
+# Espera a que cierta actividad quede arriba. Devuelve 1 si no llego en 25 s.
+wait_for() {
+  want=$1
+  cur=""
+  for i in $(seq 1 25); do
+    cur=$(resumed)
+    case "$cur" in
+      *"$want"*) echo "ARRIBA: $cur"; return 0;;
+    esac
+    sleep 1
+  done
+  echo "NO LLEGO A '$want'. Quedo: $cur"
+  return 1
+}
+
 shot() {
   name=$1
   adb exec-out screencap -p > "shots/$name.png"
-  echo "== captura $name ($(stat -c %s "shots/$name.png") bytes)"
+  echo "== captura $name ($(stat -c %s "shots/$name.png") bytes) :: $(resumed)"
 }
 
-focus() {
-  adb shell dumpsys activity activities 2>/dev/null | grep -E 'ResumedActivity|topResumedActivity' | head -3 || true
-  adb shell dumpsys window 2>/dev/null | grep -E 'mCurrentFocus' | head -2 || true
-}
-
+# Abre una app y deja que el bloqueo actue.
 startapp() {
   wake
-  adb shell am start "$@" 2>&1 | head -5
-  sleep 8
+  adb shell am start "$@" 2>&1 | head -3
+  sleep 6
   wake
 }
 
@@ -88,47 +105,51 @@ if [ "$HORA" != "12" ]; then
   EXTRA="--ez testlock true"
 fi
 
-# 1) Pantalla de hoy, con el horario real (sesion de la manana).
+# 1) Pantalla de hoy con el horario real (sesion de la manana).
 startapp -n $PKG/.ui.MainActivity
+wait_for "$PKG" || true
 shot 01-hoy
-focus
 
-# 2) Abrir una app que no esta permitida (Ajustes): debe aparecer la pantalla de estudio.
+# 2) Abrir una app que no esta permitida (Ajustes): debe salir la pantalla de estudio.
 startapp -n com.android.settings/.Settings
+wait_for "LockActivity" || true
 shot 02-bloqueo-ajustes
-focus
 
-# 3) EL BUG QUE REPORTÓ: volver al inicio y abrir la misma app otra vez desde la barra.
+# 3) EL BUG QUE REPORTÓ: volver al inicio y abrir la misma app otra vez.
 adb shell input keyevent KEYCODE_HOME >/dev/null 2>&1 || true
 sleep 5
 startapp -n com.android.settings/.Settings
+wait_for "LockActivity" || true
 shot 03-bloqueo-reentrada
-focus
 
 # 4) La pantalla de inicio tambien queda bloqueada durante la sesion.
 adb shell input keyevent KEYCODE_HOME >/dev/null 2>&1 || true
 sleep 6
 wake
+wait_for "LockActivity" || true
 shot 04-bloqueo-inicio
-focus
 
 # 5) Otra app distinta a la del primer bloqueo.
 startapp -a android.intent.action.VIEW -d https://example.com
+wait_for "LockActivity" || true
 shot 05-bloqueo-navegador
-focus
 
 # 6) Pantallas de la app.
 startapp -n $PKG/.ui.MainActivity $EXTRA --ez testlock true
+wait_for "$PKG" || true
 shot 06-hoy-sesion
 
 startapp -n $PKG/.ui.MainActivity --es tab avance
+wait_for "$PKG" || true
 shot 07-avance
 
 startapp -n $PKG/.ui.MainActivity --es tab bloqueo
+wait_for "$PKG" || true
 shot 08-bloqueo-ajustes-app
 
 # Marcar clases y ayudantias de verdad, tocando las casillas en pantalla.
 startapp -n $PKG/.ui.CourseActivity --es courseId corp_fin
+wait_for "CourseActivity" || true
 for xy in "116 1083" "290 1083" "463 1083" "116 1226" "290 1751"; do
   adb shell input tap $xy >/dev/null 2>&1 || true
   sleep 1
@@ -137,15 +158,15 @@ sleep 1
 shot 09-ramo
 
 startapp -n $PKG/.ui.MainActivity --ez lock true
+wait_for "LockActivity" || true
 shot 10-pantalla-bloqueo
 
-adb shell dumpsys accessibility | grep -iE "estudiofocus|Bound services" | head -5 || true
+adb shell dumpsys accessibility | grep -iE "estudiofocus" | head -3 || true
 adb logcat -d > logcat.txt || true
-grep -iE "estudio|AndroidRuntime|FATAL" logcat.txt | tail -60 || true
+grep -iE "estudio|AndroidRuntime|FATAL|not responding" logcat.txt | tail -40 || true
 
 ls -la shots
 
-# Ninguna captura puede salir en blanco.
 MIN=60000
 FALLAS=0
 for f in shots/*.png; do

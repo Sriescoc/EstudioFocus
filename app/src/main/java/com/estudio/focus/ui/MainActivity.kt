@@ -75,6 +75,23 @@ class MainActivity : Activity() {
         }
     }
 
+    override fun onNewIntent(intent: Intent?) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        if (intent?.getBooleanExtra("testlock", false) == true) {
+            state.testLockUntil = System.currentTimeMillis() + 30 * 60_000L
+            Store.save(this, state)
+        }
+        when (intent?.getStringExtra("tab")) {
+            "avance" -> selectTab(TAB_PROGRESS)
+            "bloqueo" -> selectTab(TAB_BLOCK)
+            "hoy" -> selectTab(TAB_HOME)
+        }
+        if (intent?.getBooleanExtra("lock", false) == true) {
+            openLockScreen()
+        }
+    }
+
     override fun onResume() {
         super.onResume()
         state = Store.load(this)
