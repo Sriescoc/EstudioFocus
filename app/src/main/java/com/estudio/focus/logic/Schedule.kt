@@ -12,7 +12,9 @@ class Status(
     val subtitle: String,
     val secondsLeft: Long,
     val fraction: Float,
-    val skipped: Boolean = false
+    val skipped: Boolean = false,
+    /** Duracion del tramo en segundos, para dibujar el anillo. */
+    val totalSeconds: Long = 0L
 ) {
     val countdown: String
         get() {
@@ -37,19 +39,16 @@ object Schedule {
     )
 
     private val windows = listOf(
-        Window(600, 630, Phase.LIBRE, "Preparación", "Elige el ramo del bloque de la mañana."),
-        Window(630, 680, Phase.SESION, "Mañana · Sesión 1 de 3", "Enfoque activo. El bloqueo se suelta en el mini-break."),
-        Window(680, 690, Phase.PAUSA, "Descanso 1", "10 minutos libres. Después vuelve el bloqueo."),
-        Window(690, 740, Phase.SESION, "Mañana · Sesión 2 de 3", "Mismo ramo, sigue donde quedaste."),
-        Window(740, 750, Phase.PAUSA, "Descanso 2", "10 minutos libres. Última sesión de la mañana después."),
-        Window(750, 800, Phase.SESION, "Mañana · Sesión 3 de 3", "Cierre de la mañana."),
-        Window(800, 810, Phase.PAUSA, "Pausa", "Marca lo que alcanzaste a ver antes de almorzar."),
-        Window(810, 960, Phase.LIBRE, "Almuerzo", "Teléfono libre. El bloque de la tarde parte a las 16:00."),
-        Window(960, 1010, Phase.SESION, "Tarde · Sesión 1 de 2", "Enfoque activo."),
-        Window(1010, 1020, Phase.PAUSA, "Descanso 3", "10 minutos libres."),
-        Window(1020, 1070, Phase.SESION, "Tarde · Sesión 2 de 2", "Última sesión del día."),
-        Window(1070, 1080, Phase.PAUSA, "Pausa antes de cerrar", "Marca el avance del bloque de la tarde."),
-        Window(1080, 1110, Phase.LIBRE, "Cierre del día", "Revisa tu avance y el plan de mañana.")
+        // Antes de las 16:00 el telefono es libre.
+        Window(0, 960, Phase.LIBRE, "Libre", "El teléfono es tuyo hasta las 16:00."),
+        Window(960, 1005, Phase.SESION, "Sesión 1 de 3", "Hasta las 16:45 · después, descanso."),
+        Window(1005, 1012, Phase.PAUSA, "Descanso 1", "7 minutos."),
+        Window(1012, 1057, Phase.SESION, "Sesión 2 de 3", "Hasta las 17:37 · después, descanso."),
+        Window(1057, 1064, Phase.PAUSA, "Descanso 2", "7 minutos."),
+        // La tercera cierra a las 18:30 para que el bloque termine a la hora acordada.
+        Window(1064, 1110, Phase.SESION, "Sesión 3 de 3", "Hasta las 18:30."),
+        // Despues de las 18:30 el telefono vuelve a ser libre.
+        Window(1110, 1440, Phase.LIBRE, "Día terminado", "Mañana el bloque parte a las 16:00.")
     )
 
     fun hhmm(minuteOfDay: Int): String =
@@ -150,7 +149,7 @@ object Schedule {
         val skipped = state.sessionSkippedUntil >= endMillis
         val locked = w.phase == Phase.SESION && state.lockEnabled && !skipped
 
-        val titulo = if (w.phase == Phase.PAUSA) "Descanso" else "Estudio"
+        val titulo = w.title
         val proximo = siguienteSesion(minutes)
         val subtitle = when {
             skipped -> "Terminaste la sesión antes. El bloqueo vuelve en el próximo bloque."
@@ -158,10 +157,14 @@ object Schedule {
             w.phase == Phase.PAUSA && proximo != null -> "Vuelve el bloqueo a las ${hhmm(proximo)}."
             w.phase == Phase.PAUSA -> "A las ${hhmm(w.end)} se termina el día."
             proximo != null && proximo == w.end -> "Hasta las ${hhmm(w.end)} · después, descanso."
-            else -> "Hasta las ${hhmm(w.end)}."
+            w.phase == Phase.SESION -> "Hasta las ${hhmm(w.end)}."
+            else -> "Vuelve el bloqueo a las ${hhmm(proximo ?: w.end)}."
         }
 
-        return Status(w.phase, locked, titulo, subtitle, secondsLeft, fraction, skipped)
+        return Status(
+            w.phase, locked, titulo, subtitle, secondsLeft, fraction, skipped,
+            (w.end - w.start) * 60L
+        )
     }
 
     fun endOfCurrentWindow(state: AppState, now: Long = System.currentTimeMillis()): Long {

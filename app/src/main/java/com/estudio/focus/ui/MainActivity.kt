@@ -324,8 +324,11 @@ class MainActivity : Activity() {
         for (fila in Schedule.dayPlan()) {
             val actual = ahora >= fila.startMinute && ahora < fila.endMinute
             val linea = row().apply { setPadding(0, dp(6), 0, dp(6)) }
-            val hora = if (fila.finDelDia) Schedule.hhmm(fila.startMinute)
-            else "${Schedule.hhmm(fila.startMinute)}–${Schedule.hhmm(fila.endMinute)}"
+            val hora = when {
+                fila.finDelDia -> Schedule.hhmm(fila.startMinute)
+                fila.startMinute == 0 -> "Hasta las ${Schedule.hhmm(fila.endMinute)}"
+                else -> "${Schedule.hhmm(fila.startMinute)}–${Schedule.hhmm(fila.endMinute)}"
+            }
             linea.addView(
                 label(hora, 11.5f, if (actual) Pal.text else Pal.textDim, true).apply {
                     layoutParams = LinearLayout.LayoutParams(dp(100), ViewGroup.LayoutParams.WRAP_CONTENT)
@@ -347,7 +350,7 @@ class MainActivity : Activity() {
             card.addView(linea)
         }
         card.addView(
-            label("Los descansos de 10 minutos van dentro de cada bloque de estudio.", 11, Pal.textDim)
+            label("Dentro del bloque hay 3 sesiones de 45 minutos con 7 de descanso entre cada una.", 11, Pal.textDim)
                 .apply { setPadding(0, dp(8), 0, 0) }
         )
         return card

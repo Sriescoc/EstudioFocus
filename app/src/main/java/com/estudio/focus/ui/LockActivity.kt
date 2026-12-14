@@ -116,11 +116,11 @@ class LockActivity : Activity() {
             // La vista previa muestra un ejemplo fijo de una sesion, no la hora real.
             r.bigText = "12:34"
             r.smallText = "para el descanso"
-            r.fraction = 12.57f / 50f
+            r.fraction = 12.57f / 45f
         } else {
             // Cuenta el tiempo real del tramo en el que esta: sesion o descanso.
             val left = (st.secondsLeft * 1000L).coerceAtLeast(0L)
-            val total = if (st.phase == Phase.PAUSA) 10 * 60_000L else 50 * 60_000L
+            val total = if (st.totalSeconds > 0L) st.totalSeconds * 1000L else 45 * 60_000L
             val secs = left / 1000L
             r.bigText = String.format(
                 "%02d:%02d", (secs / 60).coerceAtLeast(0), (secs % 60).coerceAtLeast(0)

@@ -38,8 +38,9 @@ y Gemini.
 
 ## Que hace
 
-- **Bloqueo por horario.** Tramos de estudio de 50 minutos con mini-breaks de 10 (10:30-13:20 y
-  16:00-17:50). Domingo y feriados libres. No hay que activar nada: se arma solo.
+- **Bloqueo por horario.** De lunes a sabado, un bloque de 16:00 a 18:30 con 3 sesiones de 45
+  minutos y 7 de descanso entre cada una. Antes de las 16:00 y despues de las 18:30 el telefono es
+  libre, igual que el domingo, los feriados y el dia del examen. No hay que activar nada.
 - **Siempre permitido** durante la sesion: EstudioFocus, Gemini, teclado, Telefono y llamadas de
   emergencia, Reloj y alarmas, avisos del sistema.
 - **Todo lo demas bloqueado**, incluidos Ajustes, el navegador y la pantalla de inicio.
