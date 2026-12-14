@@ -94,9 +94,9 @@ class LockActivity : Activity() {
         val st = Schedule.status(state)
         val left = remainingMillis()
         val r = ring ?: return
+        // El anillo baja segun el largo real del tramo (50 min de sesion, 10 de descanso).
         val total = if (st.locked) {
-            val windowMillis = (Schedule.endOfCurrentWindow(state) - System.currentTimeMillis()).coerceAtLeast(1L)
-            windowMillis
+            if (st.phase == Phase.PAUSA) 10 * 60_000L else 50 * 60_000L
         } else {
             (fallbackEnd - System.currentTimeMillis()).coerceAtLeast(1L)
         }
