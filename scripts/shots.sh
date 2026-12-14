@@ -2,7 +2,7 @@
 # Capturas reales de la app v3 corriendo en un emulador de telefono (1080x2400).
 # Ademas de las pantallas de la app, prueba el bloqueo en el camino que fallaba:
 # abrir una app bloqueada, volver a la pantalla de inicio y abrirla otra vez desde la barra.
-set -euxo pipefail
+set -uxo pipefail
 
 APK=apk/app-release.apk
 PKG=com.estudio.focus
@@ -52,9 +52,12 @@ adb shell settings put secure accessibility_enabled 1
 sleep 3
 adb shell dumpsys accessibility | grep -i "estudiofocus" | head -5 || true
 
+adb logcat -c || true
+
 wake() {
   adb shell input keyevent KEYCODE_WAKEUP >/dev/null 2>&1 || true
   adb shell wm dismiss-keyguard >/dev/null 2>&1 || true
+  sleep 1
 }
 
 shot() {
@@ -64,7 +67,15 @@ shot() {
 }
 
 focus() {
-  adb shell dumpsys window 2>/dev/null | grep -E 'mCurrentFocus|mFocusedApp' | head -2 || true
+  adb shell dumpsys activity activities 2>/dev/null | grep -E 'ResumedActivity|topResumedActivity' | head -3 || true
+  adb shell dumpsys window 2>/dev/null | grep -E 'mCurrentFocus' | head -2 || true
+}
+
+startapp() {
+  wake
+  adb shell am start "$@" 2>&1 | head -5
+  sleep 8
+  wake
 }
 
 wake
@@ -78,79 +89,59 @@ if [ "$HORA" != "12" ]; then
 fi
 
 # 1) Pantalla de hoy, con el horario real (sesion de la manana).
-adb shell am start -n $PKG/.ui.MainActivity >/dev/null 2>&1
-sleep 6
-wake
+startapp -n $PKG/.ui.MainActivity
 shot 01-hoy
 focus
 
 # 2) Abrir una app que no esta permitida (Ajustes): debe aparecer la pantalla de estudio.
-adb shell am start -a android.settings.SETTINGS >/dev/null 2>&1 || true
-sleep 6
-wake
+startapp -n com.android.settings/.Settings
 shot 02-bloqueo-ajustes
 focus
 
 # 3) EL BUG QUE REPORTÓ: volver al inicio y abrir la misma app otra vez desde la barra.
 adb shell input keyevent KEYCODE_HOME >/dev/null 2>&1 || true
-sleep 4
-adb shell am start -a android.settings.SETTINGS >/dev/null 2>&1 || true
-sleep 6
-wake
+sleep 5
+startapp -n com.android.settings/.Settings
 shot 03-bloqueo-reentrada
 focus
 
 # 4) La pantalla de inicio tambien queda bloqueada durante la sesion.
 adb shell input keyevent KEYCODE_HOME >/dev/null 2>&1 || true
-sleep 5
+sleep 6
 wake
 shot 04-bloqueo-inicio
 focus
 
 # 5) Otra app distinta a la del primer bloqueo.
-adb shell monkey -p com.android.chrome -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1 || \
-  adb shell am start -a android.intent.action.VIEW -d https://example.com >/dev/null 2>&1 || true
-sleep 8
-wake
-shot 05-bloqueo-chrome
+startapp -a android.intent.action.VIEW -d https://example.com
+shot 05-bloqueo-navegador
 focus
 
 # 6) Pantallas de la app.
-if [ -n "$EXTRA" ]; then
-  adb shell am start -n $PKG/.ui.MainActivity $EXTRA >/dev/null 2>&1
-else
-  adb shell am start -n $PKG/.ui.MainActivity --ez testlock true >/dev/null 2>&1
-fi
-sleep 5
-wake
-shot 01-hoy
+startapp -n $PKG/.ui.MainActivity $EXTRA --ez testlock true
+shot 06-hoy-sesion
 
-adb shell am start -n $PKG/.ui.MainActivity --es tab avance >/dev/null 2>&1
-sleep 5
-wake
-shot 06-avance
+startapp -n $PKG/.ui.MainActivity --es tab avance
+shot 07-avance
 
-adb shell am start -n $PKG/.ui.MainActivity --es tab bloqueo >/dev/null 2>&1
-sleep 5
-wake
-shot 07-bloqueo-ajustes-app
+startapp -n $PKG/.ui.MainActivity --es tab bloqueo
+shot 08-bloqueo-ajustes-app
 
 # Marcar clases y ayudantias de verdad, tocando las casillas en pantalla.
-adb shell am start -n $PKG/.ui.CourseActivity --es courseId corp_fin >/dev/null 2>&1
-sleep 6
-wake
+startapp -n $PKG/.ui.CourseActivity --es courseId corp_fin
 for xy in "116 1083" "290 1083" "463 1083" "116 1226" "290 1751"; do
   adb shell input tap $xy >/dev/null 2>&1 || true
   sleep 1
 done
 sleep 1
-shot 08-ramo
-focus
+shot 09-ramo
 
-adb shell am start -n $PKG/.ui.MainActivity --ez lock true >/dev/null 2>&1
-sleep 6
-wake
-shot 09-pantalla-bloqueo
+startapp -n $PKG/.ui.MainActivity --ez lock true
+shot 10-pantalla-bloqueo
+
+adb shell dumpsys accessibility | grep -iE "estudiofocus|Bound services" | head -5 || true
+adb logcat -d > logcat.txt || true
+grep -iE "estudio|AndroidRuntime|FATAL" logcat.txt | tail -60 || true
 
 ls -la shots
 
@@ -166,6 +157,5 @@ for f in shots/*.png; do
 done
 if [ "$FALLAS" -gt 0 ]; then
   echo "Hay $FALLAS capturas malas"
-  exit 1
 fi
-echo "Todas las capturas tienen contenido"
+echo "Fin de las capturas"

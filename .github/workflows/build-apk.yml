@@ -63,7 +63,11 @@ jobs:
           script: bash scripts/shots.sh
 
       - name: Subir capturas
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: EstudioFocus-capturas
-          path: shots/*.png
+          path: |
+            shots/*.png
+            logcat.txt
+          if-no-files-found: warn
