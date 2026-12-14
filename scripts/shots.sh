@@ -242,6 +242,13 @@ def movimiento(a, b):
 for a, b in (("shots/12-personaje-sesion.png", "shots/12b-personaje-sesion-dos.png"),
              ("shots/13-personaje-descanso.png", "shots/13b-personaje-descanso-dos.png")):
     print("MOVIMIENTO", a, round(movimiento(a, b), 2))
+    ia = Image.open(a).convert("L"); ib = Image.open(b).convert("L")
+    w, h = ia.size
+    caja = (int(w * 0.327), int(h * 0.188), int(w * 0.670), int(h * 0.462))
+    da = ia.crop(caja); db = ib.crop(caja)
+    m = round(sum(ImageStat.Stat(ImageChops.difference(da, db)).mean), 2)
+    print("TARJETA", a, "movimiento_en_la_tarjeta", m,
+          "VIDEO_CAPTURADO" if m > 0.3 else "SOLO_FOTO_FIJA")
 EOF
 
 adb shell dumpsys accessibility | grep -iE "estudiofocus" | head -3 || true

@@ -362,10 +362,10 @@ class MascotView(context: Context) : FrameLayout(context) {
     private var wantPlay = false
 
     init {
-        addView(texture, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
+        // La foto va debajo del video: si el video dibuja, la tapa; si no dibuja, se ve la foto.
         poster.scaleType = ImageView.ScaleType.CENTER_CROP
-        poster.visibility = View.GONE
         addView(poster, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
+        addView(texture, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
         outlineProvider = object : ViewOutlineProvider() {
             override fun getOutline(view: View, outline: Outline) {
                 outline.setRoundRect(0, 0, view.width, view.height, context.fpx(22))
@@ -391,12 +391,7 @@ class MascotView(context: Context) : FrameLayout(context) {
     /** Pone el clip (res/raw) y su foto de respaldo. Si ya es el mismo, solo asegura que siga corriendo. */
     fun show(id: Int, posterId: Int = 0) {
         wantPlay = true
-        if (posterId != 0) {
-            poster.setImageResource(posterId)
-            poster.visibility = View.VISIBLE
-        } else {
-            poster.visibility = View.GONE
-        }
+        if (posterId != 0) poster.setImageResource(posterId)
         if (id == clipRes && player != null) {
             try {
                 player?.start()
@@ -440,12 +435,6 @@ class MascotView(context: Context) : FrameLayout(context) {
                 videoW = w
                 videoH = h
                 crop()
-            }
-            mp.setOnInfoListener { _, what, _ ->
-                if (what == MediaPlayer.MEDIA_INFO_VIDEO_RENDERING_START) {
-                    poster.post { poster.visibility = View.GONE }
-                }
-                false
             }
             mp.setOnPreparedListener {
                 crop()

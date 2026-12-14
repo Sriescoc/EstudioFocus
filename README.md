@@ -107,6 +107,11 @@ sobrevivir al modo seguro o a un reinicio con el servicio apagado, ni impedir qu
 notificaciones. Con device owner si se puede, pero hay que configurarlo con el telefono recien
 formateado y por cable.
 
+## v9 (14 dic 2026)
+
+- La foto del primer cuadro queda siempre debajo del video, sin esconderse nunca: la tarjeta muestra al personaje aunque el telefono no pueda dibujar el video.
+- Nada mas cambia respecto de v8.
+
 ## v8 (14 dic 2026)
 
 - Cada clip tiene su foto de respaldo (el primer cuadro) detras del reproductor: la tarjeta del personaje se ve siempre, incluso mientras el video carga o si el telefono no puede dibujarlo.
