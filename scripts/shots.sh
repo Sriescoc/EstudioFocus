@@ -157,6 +157,10 @@ done
 sleep 1
 shot 09-ramo
 
+# El intent de am start se entrega a la actividad que este arriba (CourseActivity lo ignora),
+# asi que cerramos la app para que cada captura arranque con su estado.
+adb shell am force-stop $PKG >/dev/null 2>&1 || true
+sleep 2
 startapp -n $PKG/.ui.MainActivity --ez lock true
 wait_for "LockActivity" || true
 shot 10-pantalla-bloqueo
@@ -186,17 +190,13 @@ for nombre, hechos in (("atrasado", 8), ("aldia", 28), ("adelantado", 70)):
     print(f"  {nombre}: hechos={hechos} ratio={hechos/esperado:.2f} mañana={-(-faltan//quedan)} hoy={-(-faltan//(quedan+1))}")
 EOF
 
-startapp -n $PKG/.ui.MainActivity --es seed atrasado
-wait_for "$PKG" || true
-shot 11-ritmo-atrasado
-
-startapp -n $PKG/.ui.MainActivity --es seed aldia
-wait_for "$PKG" || true
-shot 12-ritmo-al-dia
-
-startapp -n $PKG/.ui.MainActivity --es seed adelantado
-wait_for "$PKG" || true
-shot 13-ritmo-adelantado
+for caso in atrasado aldia adelantado; do
+  adb shell am force-stop $PKG >/dev/null 2>&1 || true
+  sleep 2
+  startapp -n $PKG/.ui.MainActivity --es seed "$caso"
+  wait_for "MainActivity" || true
+  shot "1x-ritmo-$caso"
+done
 
 adb shell dumpsys accessibility | grep -iE "estudiofocus" | head -3 || true
 adb logcat -d > logcat.txt || true
