@@ -17,6 +17,7 @@ import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.RippleDrawable
 import android.media.MediaPlayer
+import android.util.Log
 import android.util.TypedValue
 import android.view.Gravity
 import android.view.Surface
@@ -353,8 +354,8 @@ class NavIcon(context: Context, private val kind: Int) : View(context) {
 class MascotView(context: Context) : FrameLayout(context) {
 
     private val texture = TextureView(context)
-    /** Foto del primer cuadro: se ve mientras el video no dibuja nada, asi la tarjeta nunca queda vacia. */
-    private val poster = ImageView(context)
+    /** Foto del primer cuadro, dibujada por la propia vista: se ve si el video no dibuja nada. */
+    private var posterBmp: Bitmap? = null
     private var player: MediaPlayer? = null
     private var clipRes = 0
     private var videoW = 0
@@ -362,9 +363,8 @@ class MascotView(context: Context) : FrameLayout(context) {
     private var wantPlay = false
 
     init {
-        // La foto va debajo del video: si el video dibuja, la tapa; si no dibuja, se ve la foto.
-        poster.scaleType = ImageView.ScaleType.CENTER_CROP
-        addView(poster, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
+        // La foto se dibuja en onDraw, debajo del video: si el video dibuja, la tapa.
+        setWillNotDraw(false)
         addView(texture, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
         outlineProvider = object : ViewOutlineProvider() {
             override fun getOutline(view: View, outline: Outline) {
@@ -391,7 +391,11 @@ class MascotView(context: Context) : FrameLayout(context) {
     /** Pone el clip (res/raw) y su foto de respaldo. Si ya es el mismo, solo asegura que siga corriendo. */
     fun show(id: Int, posterId: Int = 0) {
         wantPlay = true
-        if (posterId != 0) poster.setImageResource(posterId)
+        if (posterId != 0) {
+            posterBmp = BitmapFactory.decodeResource(resources, posterId)
+            Log.d("EstudioFocus", "poster id=" + posterId + " bmp=" + (posterBmp?.width ?: -1) + "x" + (posterBmp?.height ?: -1))
+            invalidate()
+        }
         if (id == clipRes && player != null) {
             try {
                 player?.start()
@@ -450,6 +454,19 @@ class MascotView(context: Context) : FrameLayout(context) {
         } catch (e: Exception) {
             // sin video la tarjeta queda con el fondo del tema
         }
+    }
+
+    /** Dibuja la foto del primer cuadro llenando la tarjeta (recorta los bordes). */
+    override fun onDraw(canvas: Canvas) {
+        super.onDraw(canvas)
+        val b = posterBmp ?: return
+        if (width <= 0 || height <= 0) return
+        val k = Math.max(width.toFloat() / b.width, height.toFloat() / b.height)
+        val dw = b.width * k
+        val dh = b.height * k
+        val l = (width - dw) / 2f
+        val t = (height - dh) / 2f
+        canvas.drawBitmap(b, null, RectF(l, t, l + dw, t + dh), null)
     }
 
     /** Escala el video para llenar la tarjeta sin deformarlo (recorta los bordes). */
