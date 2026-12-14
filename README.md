@@ -38,9 +38,10 @@ y Gemini.
 
 ## Que hace
 
-- **Bloqueo por horario.** Dos bloques: manana 10:30-13:20 y tarde 16:00-17:50, con tramos de 50
-  minutos y descansos de 10. Domingo, feriados y el dia del examen libres. No hay que activar nada.
-  (La reparticion nueva de sesiones queda pendiente de lo que elija Santiago.)
+- **Bloqueo por horario.** Lunes a sabado, 6 sesiones: 10:30-11:20, 11:30-12:20, 12:30-13:20,
+  16:00-16:50, 17:00-17:50 y 18:00-18:30 (las cinco primeras de 50 minutos, la ultima de 30), con
+  descansos de 10 entre medio. Libre 13:20-16:00 y desde las 18:30. Domingo, feriados y el dia del
+  examen libres todo el dia. No hay que activar nada.
 - **Siempre permitido** durante la sesion: EstudioFocus, Gemini, teclado, Telefono y llamadas de
   emergencia, Reloj y alarmas, avisos del sistema.
 - **Todo lo demas bloqueado**, incluidos Ajustes, el navegador y la pantalla de inicio.

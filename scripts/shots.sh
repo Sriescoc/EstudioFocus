@@ -19,13 +19,13 @@ adb shell settings put global hide_error_dialogs 1 || true
 
 adb install -r "$APK"
 
-# Hora y zona dentro del bloque de la tarde (lunes 14 de diciembre, 17:00 = sesion 2 de 2).
+# Hora y zona dentro de la ultima sesion (lunes 14 de diciembre, 18:00 = sesion 6 de 6).
 adb root || true
 sleep 3
 adb shell cmd alarm set-timezone America/Santiago || true
 adb shell setprop persist.sys.timezone America/Santiago || true
 sleep 1
-adb shell date 12141700.00 || adb shell "su 0 date 12141700.00" || true
+adb shell date 12141800.00 || adb shell "su 0 date 12141800.00" || true
 adb shell date
 
 # La misma cuenta que hace la app: dias corridos, domingos y feriados.
@@ -100,7 +100,7 @@ wake
 # Si la hora no quedo dentro del tramo, se fuerza el bloqueo por 30 minutos.
 EXTRA=""
 HORA=$(adb shell date +%H 2>/dev/null | tr -d '\r')
-if [ "$HORA" != "17" ]; then
+if [ "$HORA" != "18" ]; then
   echo "AVISO: la hora del emulador es $HORA, uso bloqueo de prueba"
   EXTRA="--ez testlock true"
 fi
@@ -165,8 +165,8 @@ startapp -n $PKG/.ui.MainActivity --ez lock true
 wait_for "LockActivity" || true
 shot 10-pantalla-bloqueo
 
-# 8) Despues del bloque (18:15) para ver el texto en castellano simple.
-adb shell date 12141815.00 || adb shell "su 0 date 12141815.00" || true
+# 8) Despues del bloque (18:45) para ver el texto en castellano simple.
+adb shell date 12141845.00 || adb shell "su 0 date 12141845.00" || true
 adb shell date
 adb shell am force-stop $PKG >/dev/null 2>&1 || true
 sleep 2

@@ -350,7 +350,7 @@ class MainActivity : Activity() {
             card.addView(linea)
         }
         card.addView(
-            label("Dentro del bloque hay 3 sesiones de 45 minutos con 7 de descanso entre cada una.", 11, Pal.textDim)
+            label("Son 6 sesiones: cinco de 50 minutos y la última de 30, con descansos de 10.", 11, Pal.textDim)
                 .apply { setPadding(0, dp(8), 0, 0) }
         )
         return card
