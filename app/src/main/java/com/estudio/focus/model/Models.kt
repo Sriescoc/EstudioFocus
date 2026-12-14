@@ -1,5 +1,6 @@
 package com.estudio.focus.model
 
+import com.estudio.focus.logic.StudyCalendar
 import java.util.Calendar
 
 /** Un ramo del semestre. El avance se marca clase por clase y ayudantia por ayudantia. */
@@ -21,12 +22,29 @@ class Course(
     val faltan: Int get() = (totalItems - hechos).coerceAtLeast(0)
     val pct: Int get() = if (totalItems <= 0) 0 else (hechos * 100 / totalItems)
 
-    fun toggleClase(n: Int) {
-        if (!doneClases.remove(n)) doneClases.add(n)
+    /** Devuelve true si el item quedo marcado (y false si se desmarco). */
+    fun toggleClase(n: Int): Boolean {
+        val marcado = if (doneClases.contains(n)) {
+            doneClases.remove(n)
+            false
+        } else {
+            doneClases.add(n)
+            true
+        }
+        if (marcado) lastStudied = System.currentTimeMillis()
+        return marcado
     }
 
-    fun toggleAyudantia(n: Int) {
-        if (!doneAyudantias.remove(n)) doneAyudantias.add(n)
+    fun toggleAyudantia(n: Int): Boolean {
+        val marcado = if (doneAyudantias.contains(n)) {
+            doneAyudantias.remove(n)
+            false
+        } else {
+            doneAyudantias.add(n)
+            true
+        }
+        if (marcado) lastStudied = System.currentTimeMillis()
+        return marcado
     }
 }
 
@@ -36,7 +54,9 @@ class AppState(
     var activeCourseId: String? = null,
     var lockEnabled: Boolean = true,
     var testLockUntil: Long = 0L,
-    var sessionSkippedUntil: Long = 0L
+    var sessionSkippedUntil: Long = 0L,
+    /** Items marcados por dia, con la fecha como clave (aaaa-mm-dd). */
+    val marksByDay: MutableMap<String, Int> = LinkedHashMap()
 ) {
     val totalHechos: Int get() = courses.fold(0) { acc, c -> acc + c.hechos }
     val totalItems: Int get() = courses.fold(0) { acc, c -> acc + c.totalItems }
@@ -50,6 +70,79 @@ class AppState(
         val a = startOfDay(now)
         val b = startOfDay(examMillis)
         return Math.round((b - a).toDouble() / 86_400_000.0).toInt()
+    }
+
+    /** Dias de estudio que quedan: sin domingos ni feriados. */
+    fun studyDaysToExam(now: Long = System.currentTimeMillis()): Int =
+        StudyCalendar.countLeft(now, examMillis).studyDays
+
+    fun countdown(now: Long = System.currentTimeMillis()): StudyCalendar.Count =
+        StudyCalendar.countLeft(now, examMillis)
+
+    fun dayKey(millis: Long = System.currentTimeMillis()): String {
+        val c = Calendar.getInstance()
+        c.timeInMillis = millis
+        return String.format(
+            java.util.Locale.US, "%04d-%02d-%02d",
+            c.get(Calendar.YEAR), c.get(Calendar.MONTH) + 1, c.get(Calendar.DAY_OF_MONTH)
+        )
+    }
+
+    fun marksOn(key: String): Int = marksByDay[key] ?: 0
+
+    fun marksToday(now: Long = System.currentTimeMillis()): Int = marksOn(dayKey(now))
+
+    fun addMark(delta: Int, now: Long = System.currentTimeMillis()) {
+        val k = dayKey(now)
+        marksByDay[k] = (marksOn(k) + delta).coerceAtLeast(0)
+    }
+
+    /** Ultimos siete dias (el de hoy al final), con la inicial del dia de la semana. */
+    fun lastWeek(now: Long = System.currentTimeMillis()): List<Pair<String, Int>> {
+        val out = ArrayList<Pair<String, Int>>(7)
+        val c = Calendar.getInstance()
+        c.timeInMillis = now
+        c.add(Calendar.DAY_OF_YEAR, -6)
+        val initials = arrayOf("D", "L", "M", "M", "J", "V", "S")
+        for (i in 0 until 7) {
+            val key = dayKey(c.timeInMillis)
+            out.add(initials[c.get(Calendar.DAY_OF_WEEK) - 1] to marksOn(key))
+            c.add(Calendar.DAY_OF_YEAR, 1)
+        }
+        return out
+    }
+
+    /** Cuantos items hay que marcar por dia de estudio para llegar al examen. */
+    fun dailyTarget(now: Long = System.currentTimeMillis()): Int {
+        val faltan = (totalItems - totalHechos).coerceAtLeast(0)
+        val dias = studyDaysToExam(now)
+        if (faltan == 0) return 0
+        if (dias <= 0) return faltan
+        return Math.ceil(faltan.toDouble() / dias.toDouble()).toInt()
+    }
+
+    /** El ramo que mas conviene tocar ahora: el que tiene mas items pendientes. */
+    fun nextCourse(): Course? = courses
+        .filter { it.totalItems > 0 }
+        .maxByOrNull { it.faltan }
+
+    fun streak(now: Long = System.currentTimeMillis()): Int {
+        var dias = 0
+        val c = Calendar.getInstance()
+        c.timeInMillis = now
+        var guard = 0
+        while (guard < 60) {
+            val key = dayKey(c.timeInMillis)
+            val cuenta = marksOn(key)
+            if (cuenta > 0) {
+                dias++
+            } else if (dias > 0 || guard > 0) {
+                break
+            }
+            c.add(Calendar.DAY_OF_YEAR, -1)
+            guard++
+        }
+        return dias
     }
 
     companion object {

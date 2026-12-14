@@ -3,53 +3,146 @@ package com.estudio.focus.service
 import android.accessibilityservice.AccessibilityService
 import android.content.Context
 import android.content.Intent
+import android.os.Handler
+import android.os.Looper
+import android.provider.Settings
 import android.text.TextUtils
 import android.view.accessibility.AccessibilityEvent
-import android.provider.Settings
+import android.view.accessibility.AccessibilityWindowInfo
 import com.estudio.focus.data.Store
 import com.estudio.focus.logic.BlockRules
 import com.estudio.focus.logic.Schedule
 import com.estudio.focus.ui.LockActivity
 
 /**
- * Bloqueador. Se dispara cuando cambia la ventana en primer plano y, si el paquete no esta
- * en la lista permitida y hay sesion activa, muestra la pantalla de bloqueo.
- * No usa GLOBAL_ACTION_HOME: eso era lo que provocaba el bucle que bloqueaba todo, incluido el
- * lanzador y la propia app.
+ * Bloqueador con dos redes: escucha los cambios de ventana y ademas revisa cada 600 ms cual es
+ * la app de adelante.
+ *
+ * La v2 solo escuchaba el primer cambio de ventana y ademas se quedaba pegada con una bandera
+ * (isShowing) que nunca se apagaba: la primera vez bloqueaba y despues dejaba pasar todo.
+ * Ahora la decision no depende de ninguna bandera de estado, se toma mirando siempre la app que
+ * esta adelante, asi que da lo mismo si la app se abre desde el cajon, desde la barra de abajo,
+ * desde recientes o volviendo con el boton de atras.
  */
 class BlockerService : AccessibilityService() {
 
-    private var lastRedirect = 0L
+    private val handler = Handler(Looper.getMainLooper())
+    private var lastPkg = ""
+    private var lastShowAt = 0L
+    private var failures = 0
+    private var cachedLocked = false
+    private var cachedAt = 0L
+
+    private val watchdog = object : Runnable {
+        override fun run() {
+            try {
+                evaluate(foregroundPackage())
+            } catch (e: Exception) {
+                // nunca dejamos que una excepcion apague la revision
+            }
+            handler.postDelayed(this, 600L)
+        }
+    }
+
+    override fun onServiceConnected() {
+        super.onServiceConnected()
+        handler.removeCallbacks(watchdog)
+        handler.post(watchdog)
+    }
 
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
         if (event == null) return
-        if (event.eventType != AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) return
-        val pkg = event.packageName?.toString() ?: return
-        if (pkg.isBlank()) return
-        if (BlockRules.isAllowed(this, pkg)) return
+        val pkg = event.packageName?.toString().orEmpty()
+        if (pkg.isNotBlank()) lastPkg = pkg
+        if (event.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED ||
+            event.eventType == AccessibilityEvent.TYPE_WINDOWS_CHANGED
+        ) {
+            evaluate(pkg.ifBlank { foregroundPackage() })
+        }
+    }
 
-        val state = Store.load(this)
-        val status = Schedule.status(state, System.currentTimeMillis())
-        if (!status.locked) return
+    /** App que esta realmente adelante, mirada en la lista de ventanas. */
+    private fun foregroundPackage(): String {
+        try {
+            var fallback: String? = null
+            for (w in windows) {
+                if (w == null) continue
+                if (w.type != AccessibilityWindowInfo.TYPE_APPLICATION) continue
+                val p = try {
+                    w.root?.packageName?.toString()
+                } catch (e: Exception) {
+                    null
+                }
+                if (p.isNullOrBlank()) continue
+                if (w.isActive) return p
+                if (fallback == null) fallback = p
+            }
+            if (fallback != null) return fallback
+        } catch (e: Exception) {
+        }
+        try {
+            val root = rootInActiveWindow
+            val p = root?.packageName?.toString()
+            if (!p.isNullOrBlank()) return p
+        } catch (e: Exception) {
+        }
+        return lastPkg
+    }
+
+    private fun locked(): Boolean {
+        val now = System.currentTimeMillis()
+        if (now - cachedAt < 1000L) return cachedLocked
+        cachedAt = now
+        cachedLocked = try {
+            Schedule.status(Store.load(this), now).locked
+        } catch (e: Exception) {
+            false
+        }
+        return cachedLocked
+    }
+
+    private fun evaluate(pkg: String) {
+        if (pkg.isBlank()) return
+        // Ya estamos en la pantalla de estudio.
+        if (pkg == packageName) return
+        // Si tres veces seguidas Android no dejo abrir el bloqueo, no dejamos el telefono atrapado.
+        if (failures >= 3) return
+        if (BlockRules.isAllowed(this, pkg)) return
+        if (!locked()) return
 
         val now = System.currentTimeMillis()
-        if (now - lastRedirect < 800L) return
-        if (LockActivity.isShowing) return
-        lastRedirect = now
+        if (now - lastShowAt < 600L) return
+        lastShowAt = now
+        show(pkg)
+    }
 
+    private fun show(pkg: String) {
         val intent = Intent(this, LockActivity::class.java).apply {
-            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+            addFlags(
+                Intent.FLAG_ACTIVITY_NEW_TASK or
+                    Intent.FLAG_ACTIVITY_SINGLE_TOP or
+                    Intent.FLAG_ACTIVITY_REORDER_TO_FRONT
+            )
             putExtra("blocked", pkg)
         }
         try {
             startActivity(intent)
+            failures = 0
         } catch (e: Exception) {
-            // si Android no deja abrir la actividad, al menos volvemos al inicio
-            performGlobalAction(GLOBAL_ACTION_HOME)
+            failures++
+            try {
+                performGlobalAction(GLOBAL_ACTION_HOME)
+            } catch (e2: Exception) {
+            }
         }
     }
 
     override fun onInterrupt() {}
+
+    override fun onDestroy() {
+        handler.removeCallbacks(watchdog)
+        super.onDestroy()
+    }
 
     companion object {
         fun isEnabled(context: Context): Boolean {

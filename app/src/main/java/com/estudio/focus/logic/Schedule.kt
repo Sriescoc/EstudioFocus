@@ -3,7 +3,7 @@ package com.estudio.focus.logic
 import com.estudio.focus.model.AppState
 import java.util.Calendar
 
-enum class Phase { SESION, PAUSA, LIBRE, DOMINGO, PRUEBA }
+enum class Phase { SESION, PAUSA, LIBRE, DOMINGO, FERIADO, PRUEBA }
 
 class Status(
     val phase: Phase,
@@ -61,7 +61,13 @@ object Schedule {
         val cal = Calendar.getInstance()
         cal.timeInMillis = now
         if (cal.get(Calendar.DAY_OF_WEEK) == Calendar.SUNDAY) {
-            return Status(Phase.DOMINGO, false, "Domingo libre", "Hoy no hay bloqueo. Descansa.", 0L, 0f)
+            return Status(Phase.DOMINGO, false, "Domingo libre", "Hoy no hay bloqueo ni cuenta como día de estudio.", 0L, 0f)
+        }
+        if (StudyCalendar.isHoliday(now)) {
+            return Status(
+                Phase.FERIADO, false, "Feriado libre",
+                "Hoy no hay bloqueo ni cuenta como día de estudio.", 0L, 0f
+            )
         }
 
         val minutes = cal.get(Calendar.HOUR_OF_DAY) * 60 + cal.get(Calendar.MINUTE)

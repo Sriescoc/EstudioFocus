@@ -1,28 +1,48 @@
-# EstudioFocus v2
+# EstudioFocus v3
 
 App Android nativa (Kotlin, sin dependencias externas) para estudiar con el telefono bloqueado.
-Materias, clases y ayudantias marcadas a mano, avance medido contra el examen del 15 de enero, y una
-pantalla de bloqueo con cuenta regresiva, musica y Gemini.
+Materias, clases y ayudantias marcadas a mano, avance medido contra el examen del 15 de enero en dias
+de estudio de verdad (sin domingos ni feriados), y una pantalla de bloqueo con cuenta regresiva, musica
+y Gemini.
+
+## Que cambio en la v3
+
+- **El bloqueo ya no se escapa.** La v2 bloqueaba la primera vez y despues dejaba pasar todo: se
+  quedaba pegada con una bandera interna (`LockActivity.isShowing`) que se encendia al crear la
+  pantalla de bloqueo y no se apagaba nunca, asi que la segunda vez el servicio creia que la pantalla
+  seguia arriba y no volvia a mostrarla. Ahora el servicio mira cada 600 ms cual es la app de adelante
+  y decide de nuevo, sin banderas: da lo mismo si la app se abre desde el cajon, desde la barra de
+  abajo, desde recientes o volviendo con el boton de atras.
+- **Modo sesion estricto.** Con la sesion activa solo se puede usar Gemini y esta app. La pantalla de
+  inicio, la barra de navegacion, Ajustes, el navegador y todas las demas apps quedan bloqueadas. Se
+  dejan pasar solo las llamadas y emergencias, las alarmas, el teclado y los avisos del sistema, porque
+  bloquearlos dejaria el telefono inservible.
+- **Dias de estudio, no dias corridos.** El conteo ya no cuenta domingos ni el 25 de diciembre, el 31
+  de diciembre ni el 1 de enero. Esos dias tampoco hay bloqueo ni cuentan para el ritmo por dia.
+- **Plan de hoy.** Tarjeta nueva en la pantalla de Hoy: cuantos items hay que marcar hoy, cuantos
+  llevas, la racha de dias y un grafico de los ultimos 7 dias, mas el ramo que conviene tocar.
+- La pantalla de bloqueo dice que app se bloqueo ("Se bloqueo: Ajustes"), para que se vea que el
+  bloqueo esta trabajando.
 
 ## Que hace
 
 - **Bloqueo por horario.** Tramos de estudio de 50 minutos con mini-breaks de 10 (10:30-13:20 y
-  16:00-17:50, domingo libre). No hay que activar nada: se arma solo.
-- **Siempre permitido** durante el bloqueo: EstudioFocus, Gemini, Telefono y llamadas de emergencia,
-  Reloj y alarmas, los controles de musica, la pantalla de inicio y el teclado.
-- **Todo lo demas bloqueado**, incluidos Ajustes y el navegador. Cuando abres algo bloqueado aparece la
-  pantalla de estudio en vez de la app.
+  16:00-17:50). Domingo y feriados libres. No hay que activar nada: se arma solo.
+- **Siempre permitido** durante la sesion: EstudioFocus, Gemini, teclado, Telefono y llamadas de
+  emergencia, Reloj y alarmas, avisos del sistema.
+- **Todo lo demas bloqueado**, incluidos Ajustes, el navegador y la pantalla de inicio.
 - **Pantalla de bloqueo**: cuenta regresiva, reproductor (anterior / play-pausa / siguiente) y boton
   para abrir Gemini. Nada mas.
 - **Avance simple**: marcas cada clase y cada ayudantia vista. El porcentaje es items marcados sobre el
-  total del ramo. La pantalla de avance muestra cuantos dias quedan para el examen y cuantos items
-  faltan por dia.
+  total del ramo. La pantalla de avance muestra los dias de estudio que quedan y cuantos items faltan
+  por dia.
 - **Salir cuesta**: dos confirmaciones, escribir ESTUDIAR y esperar 15 segundos.
 
 ## Como se compila
 
 GitHub Actions compila en cada push a `main` (`.github/workflows/build-apk.yml`) y deja la APK en los
-artefactos del run. Tambien levanta un emulador y sube capturas reales de cada pantalla
+artefactos del run. Tambien levanta un emulador y sube capturas reales de cada pantalla, incluida la
+prueba del camino que fallaba: abrir una app bloqueada, volver al inicio y abrirla otra vez
 (artefacto `EstudioFocus-capturas`).
 
 En local:
@@ -41,25 +61,26 @@ privado, es la forma simple de que todas las APK futuras se instalen encima de l
 los datos.
 
 La version instalada antes de la v2 se firmo con la clave temporal del runner de GitHub, que ya no
-existe. Por eso la v2 pide **una ultima desinstalacion**; desde ahi, todas las actualizaciones entran
-encima sin perder nada.
+existe. Por eso la v2 pidio **una ultima desinstalacion**. La v3 usa la misma clave fija que la v2, asi
+que se instala encima sin desinstalar y sin perder el avance marcado.
 
 ## Estructura
 
 ```
 app/src/main/java/com/estudio/focus/
-  model/Models.kt      ramos, estado, catalogo de los 8 ramos
+  model/Models.kt      ramos, estado, catalogo de los 8 ramos, marcas por dia
   data/Store.kt        persistencia en SharedPreferences (JSON del framework)
   logic/Schedule.kt    horario de tramos y estado actual
-  logic/BlockRules.kt  lista de paquetes permitidos
-  service/BlockerService.kt   servicio de accesibilidad que bloquea
+  logic/StudyCalendar.kt  dias de estudio: domingos y feriados no cuentan
+  logic/BlockRules.kt  lista estricta de paquetes permitidos
+  service/BlockerService.kt   servicio de accesibilidad con revision cada 600 ms
   service/NowPlaying.kt       lectura de la cancion actual (opcional)
   ui/MainActivity.kt   Hoy / Avance / Bloqueo
   ui/CourseActivity.kt marcar clases y ayudantias
   ui/LockActivity.kt   pantalla de bloqueo
   ui/Ui.kt             tema, anillo de cuenta regresiva, barras
 app/src/main/assets/courses/   imagen de cada ramo
-scripts/shots.sh      capturas en el emulador
+scripts/shots.sh      capturas y prueba del bloqueo en el emulador
 ```
 
 ## Lo que Android no permite sin ser administrador del dispositivo

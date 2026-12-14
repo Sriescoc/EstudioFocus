@@ -2,36 +2,37 @@ package com.estudio.focus.logic
 
 import android.content.Context
 import android.content.Intent
-import android.content.pm.PackageManager
 import android.view.inputmethod.InputMethodManager
 
 /**
- * Decide que apps quedan siempre permitidas durante el bloqueo.
- * Todo lo que no este aqui se bloquea mientras hay sesion activa.
+ * Que se puede abrir durante una sesion de estudio.
+ *
+ * Modo sesion estricto: solo Gemini y esta app. Todo lo demas se bloquea, incluido el
+ * lanzador (la pantalla de inicio), la barra de navegacion, los ajustes y el navegador.
+ * Se dejan pasar solo las cosas que no se pueden quitar sin dejar el telefono inservible:
+ * llamadas y emergencias, alarmas, teclado y los avisos del sistema.
  */
 object BlockRules {
 
     private const val GEMINI = "com.google.android.apps.bard"
     private const val GOOGLE_APP = "com.google.android.googlequicksearchbox"
 
-    /** Apps que nunca se bloquean, por nombre de paquete. */
-    val alwaysAllowed: Set<String> = setOf(
+    /** Lo unico que se puede abrir con la sesion activa. */
+    val sessionAllowed: Set<String> = setOf(
+        // La propia app (pantalla de estudio y avance)
         "com.estudio.focus",
+        // Barra de estado, avisos del sistema y dialogos de Android
         "com.android.systemui",
         "android",
-        // Telefono, llamadas y emergencias
+        // Telefono, llamadas y emergencias: nunca se bloquean.
         "com.android.dialer",
         "com.google.android.dialer",
         "com.android.incallui",
         "com.android.phone",
         "com.android.server.telecom",
         "com.android.emergency",
-        "com.android.contacts",
-        "com.google.android.contacts",
-        "com.android.mms",
-        "com.google.android.apps.messaging",
         "com.android.telephony",
-        // Reloj, alarmas, cronometro
+        // Reloj, alarmas y cronometro: nunca se bloquean.
         "com.google.android.deskclock",
         "com.android.deskclock",
         "com.sec.android.app.clockpackage",
@@ -44,27 +45,7 @@ object BlockRules {
         "com.google.android.permissioncontroller"
     )
 
-    private var launchers: Set<String>? = null
     private var imes: Set<String>? = null
-
-    private fun launcherPackages(ctx: Context): Set<String> {
-        launchers?.let { return it }
-        val found = mutableSetOf<String>()
-        try {
-            val pm = ctx.packageManager
-            val intent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME)
-            val list = pm.queryIntentActivities(intent, PackageManager.MATCH_ALL)
-            for (ri in list) found.add(ri.activityInfo.packageName)
-            val chooser = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_APP_MARKET)
-            for (ri in pm.queryIntentActivities(chooser, 0)) found.add(ri.activityInfo.packageName)
-        } catch (e: Exception) {
-            // sin datos: al menos dejamos el lanzador de Motorola
-            found.add("com.motorola.launcher3")
-            found.add("com.android.launcher3")
-        }
-        launchers = found
-        return found
-    }
 
     private fun imePackages(ctx: Context): Set<String> {
         imes?.let { return it }
@@ -73,6 +54,9 @@ object BlockRules {
             val imm = ctx.getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager
             for (imi in imm.enabledInputMethodList) found.add(imi.packageName)
         } catch (e: Exception) {
+            // sin lista: se permite igual el teclado de Google y el de AOSP
+            found.add("com.google.android.inputmethod.latin")
+            found.add("com.android.inputmethod.latin")
         }
         imes = found
         return found
@@ -80,8 +64,7 @@ object BlockRules {
 
     fun isAllowed(ctx: Context, pkg: String): Boolean {
         if (pkg.isBlank()) return true
-        if (pkg in alwaysAllowed) return true
-        if (pkg in launcherPackages(ctx)) return true
+        if (pkg in sessionAllowed) return true
         if (pkg in imePackages(ctx)) return true
         return false
     }
@@ -98,13 +81,24 @@ object BlockRules {
         return null
     }
 
-    fun mediaPackages(): Set<String> = setOf(
-        "com.spotify.music",
-        "com.google.android.apps.youtube.music",
-        "com.google.android.music",
-        "com.apple.android.music",
-        "com.amazon.mp3",
-        "com.soundcloud.android",
-        "com.deezer.android.app"
-    )
+    /** Nombre visible de una app bloqueada, para decir en pantalla que se bloqueo. */
+    fun label(ctx: Context, pkg: String): String? {
+        return try {
+            val pm = ctx.packageManager
+            val info = pm.getApplicationInfo(pkg, 0)
+            pm.getApplicationLabel(info).toString()
+        } catch (e: Exception) {
+            null
+        }
+    }
+
+    fun isLauncher(ctx: Context, pkg: String): Boolean {
+        return try {
+            val intent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME)
+            val list = ctx.packageManager.queryIntentActivities(intent, 0)
+            list.any { it.activityInfo.packageName == pkg }
+        } catch (e: Exception) {
+            false
+        }
+    }
 }

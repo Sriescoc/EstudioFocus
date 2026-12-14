@@ -58,6 +58,11 @@ class MainActivity : Activity() {
         state = Store.load(this)
         buildShell()
 
+        if (intent?.getBooleanExtra("testlock", false) == true) {
+            state.testLockUntil = System.currentTimeMillis() + 30 * 60_000L
+            Store.save(this, state)
+        }
+
         when (intent?.getStringExtra("tab")) {
             "avance" -> tab = TAB_PROGRESS
             "bloqueo" -> tab = TAB_BLOCK
@@ -85,14 +90,14 @@ class MainActivity : Activity() {
     private fun tick() {
         val r = ring ?: return
         val st = Schedule.status(state)
-        r.bigText = if (st.phase == Phase.LIBRE || st.phase == Phase.DOMINGO) "Libre" else st.countdown
+        r.bigText = if (st.phase == Phase.LIBRE || st.phase == Phase.DOMINGO || st.phase == Phase.FERIADO) "Libre" else st.countdown
         r.smallText = when (st.phase) {
             Phase.SESION -> "para el break"
             Phase.PAUSA -> "de descanso"
             Phase.PRUEBA -> "de prueba"
             else -> ""
         }
-        r.fraction = if (st.phase == Phase.LIBRE || st.phase == Phase.DOMINGO) 1f else 1f - st.fraction
+        r.fraction = if (st.phase == Phase.LIBRE || st.phase == Phase.DOMINGO || st.phase == Phase.FERIADO) 1f else 1f - st.fraction
         tvPhase?.text = phaseLabel(st)
         tvPhase?.setTextColor(if (st.locked) Pal.mint else Pal.textDim)
         tvTitle?.text = st.title
@@ -104,6 +109,7 @@ class MainActivity : Activity() {
         st.phase == Phase.SESION -> "SESIÓN SIN BLOQUEO"
         st.phase == Phase.PAUSA -> "DESCANSO"
         st.phase == Phase.DOMINGO -> "DOMINGO LIBRE"
+        st.phase == Phase.FERIADO -> "FERIADO LIBRE"
         else -> "TELÉFONO LIBRE"
     }
 
@@ -203,9 +209,9 @@ class MainActivity : Activity() {
         tvPhase?.setPadding(dp(10), dp(5), dp(10), dp(5))
         topRow.addView(tvPhase)
         topRow.addView(View(this).apply { layoutParams = LinearLayout.LayoutParams(0, 1, 1f) })
-        val days = state.daysToExam()
+        val days = state.studyDaysToExam()
         topRow.addView(
-            label("$days días para el examen", 11, Pal.textDim, true)
+            label("$days días de estudio", 11, Pal.textDim, true)
         )
         hero.addView(topRow)
 
@@ -216,7 +222,7 @@ class MainActivity : Activity() {
                 topMargin = dp(14)
             }
             fraction = 1f - st.fraction
-            bigText = if (st.phase == Phase.LIBRE || st.phase == Phase.DOMINGO) "Libre" else st.countdown
+            bigText = if (st.phase == Phase.LIBRE || st.phase == Phase.DOMINGO || st.phase == Phase.FERIADO) "Libre" else st.countdown
             smallText = if (st.phase == Phase.SESION) "para el break" else if (st.phase == Phase.PAUSA) "de descanso" else ""
             accentStart = if (st.locked) Pal.violet else 0xFF3A3A5C.toInt()
             accentEnd = if (st.locked) Pal.mint else 0xFF4A4A70.toInt()
@@ -239,6 +245,8 @@ class MainActivity : Activity() {
         actions.addView(pillOutline("Pantalla de bloqueo") { openLockScreen() })
         hero.addView(actions)
         col.addView(hero)
+
+        col.addView(todayCard())
 
         // Ramo del bloque
         val courseCard = card()
@@ -269,6 +277,75 @@ class MainActivity : Activity() {
         col.addView(sum)
 
         return scroll
+    }
+
+    private fun todayCard(): View {
+        val card = card()
+        val target = state.dailyTarget()
+        val done = state.marksToday()
+        val head = row()
+        head.addView(label("HOY", 10.5f, Pal.mint, true, 0.14f))
+        head.addView(View(this).apply { layoutParams = LinearLayout.LayoutParams(0, 1, 1f) })
+        head.addView(label("meta: $target ítems", 11.5f, Pal.textDim, true))
+        card.addView(head)
+        card.addView(
+            label(
+                if (target == 0) "Meta cumplida" else "$done de $target ítems marcados hoy",
+                17, Pal.text, true
+            ).apply { setPadding(0, dp(6), 0, dp(10)) }
+        )
+        val bar = BarView(this).apply {
+            progress = if (target <= 0) 1f else done.toFloat() / target.toFloat()
+            startColor = Pal.mint
+            endColor = Pal.violet
+        }
+        card.addView(bar, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(8)))
+
+        val racha = state.streak()
+        card.addView(
+            label(
+                if (racha > 0) "Racha: $racha día(s) marcando ítems" else "Marca algo hoy para empezar la racha",
+                11.5f, Pal.textDim
+            ).apply { setPadding(0, dp(8), 0, 0) }
+        )
+        card.addView(weekChart())
+
+        val next = state.nextCourse()
+        if (next != null) {
+            val nextRow = row().apply { setPadding(0, dp(12), 0, 0) }
+            nextRow.addView(label("Sigue con", 11.5f, Pal.textDim).apply { setPadding(0, 0, dp(8), 0) })
+            nextRow.addView(label("${next.shortName} · faltan ${next.faltan}", 12.5f, next.accent, true))
+            card.addView(nextRow)
+        }
+        return card
+    }
+
+    private fun weekChart(): View {
+        val data = state.lastWeek()
+        var max = 1
+        for (d in data) if (d.second > max) max = d.second
+        val host = row().apply { setPadding(0, dp(12), 0, 0) }
+        for (d in data) {
+            val cell = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                gravity = Gravity.CENTER_HORIZONTAL
+                layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+            }
+            val alto = (8f + (d.second.toFloat() / max.toFloat()) * 34f).toInt()
+            val bar = View(this).apply {
+                background = rounded(if (d.second > 0) Pal.violet else 0x22FFFFFF, 5)
+                layoutParams = LinearLayout.LayoutParams(dp(18), dp(alto))
+            }
+            cell.addView(bar)
+            cell.addView(
+                label(d.first, 9.5f, Pal.textDim, true).apply {
+                    gravity = Gravity.CENTER_HORIZONTAL
+                    setPadding(0, dp(5), 0, 0)
+                }
+            )
+            host.addView(cell)
+        }
+        return host
     }
 
     private fun courseStrip(): View {
@@ -325,7 +402,8 @@ class MainActivity : Activity() {
         scroll.addView(col)
         col.addView(headerRow())
 
-        val days = state.daysToExam()
+        val cd = state.countdown()
+        val days = cd.studyDays
         val hero = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             background = gradientBox(0xFF12303A.toInt(), 0xFF101024.toInt(), 26)
@@ -334,10 +412,16 @@ class MainActivity : Activity() {
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
             ).apply { bottomMargin = dp(14) }
         }
-        hero.addView(label("TIEMPO HASTA EL EXAMEN", 10.5f, Pal.mint, true, 0.12f))
+        hero.addView(label("DÍAS DE ESTUDIO HASTA EL EXAMEN", 10.5f, Pal.mint, true, 0.12f))
         hero.addView(
             label(if (days >= 0) "$days días" else "Examen pasado", 34, Pal.text, true)
                 .apply { setPadding(0, dp(6), 0, 0) }
+        )
+        hero.addView(
+            label(
+                "De ${cd.calendarDays} días corridos: ${cd.sundays} domingos y ${cd.holidays} feriados no cuentan.",
+                11.5f, Pal.textDim
+            ).apply { setPadding(0, dp(4), 0, 0) }
         )
         val fmt = SimpleDateFormat("d 'de' MMMM", Locale("es", "CL"))
         hero.addView(
@@ -346,7 +430,10 @@ class MainActivity : Activity() {
         )
         val faltan = state.totalItems - state.totalHechos
         val perDay = if (days > 0) String.format(Locale.US, "%.1f", faltan.toDouble() / days) else "-"
-        hero.addView(label("Te faltan $faltan ítems · $perDay por día", 13, Pal.text, true))
+        hero.addView(
+            label("Te faltan $faltan ítems · $perDay por día de estudio", 13, Pal.text, true)
+                .apply { setPadding(0, dp(10), 0, 0) }
+        )
         val bar = BarView(this).apply {
             progress = if (state.totalItems == 0) 0f else state.totalHechos.toFloat() / state.totalItems
             startColor = Pal.mint
@@ -481,8 +568,8 @@ class MainActivity : Activity() {
                 .apply { setPadding(0, dp(3), 0, dp(10)) }
         )
         val allowed = listOf(
-            "EstudioFocus", "Gemini", "Teléfono y emergencias", "Reloj y alarmas",
-            "Controles de música", "Pantalla de inicio", "Teclado"
+            "EstudioFocus (esta app)", "Gemini", "Teclado",
+            "Teléfono y emergencias", "Reloj y alarmas", "Avisos del sistema"
         )
         for (a in allowed) {
             val rowItem = row().apply { setPadding(0, dp(4), 0, dp(4)) }
@@ -495,7 +582,7 @@ class MainActivity : Activity() {
         allow.addView(divider(this))
         allow.addView(
             label(
-                "Todo lo demás se bloquea: Instagram, WhatsApp, YouTube, el navegador y también Ajustes (para que no puedas apagar el bloqueo en caliente).",
+                "Todo lo demás se bloquea: Instagram, WhatsApp, YouTube, el navegador, la pantalla de inicio y también Ajustes (para que no puedas apagar el bloqueo en caliente). Abrir una app bloqueada desde el cajón, desde la barra de abajo o volviendo de recientes no sirve: vuelve la pantalla de estudio.",
                 11.5f, Pal.textDim
             )
         )

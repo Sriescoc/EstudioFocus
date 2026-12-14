@@ -55,6 +55,9 @@ object Store {
             arr.put(o)
         }
         root.put("courses", arr)
+        val marks = JSONObject()
+        for ((k, v) in state.marksByDay) marks.put(k, v)
+        root.put("marksByDay", marks)
         return root.toString()
     }
 
@@ -85,6 +88,14 @@ object Store {
                 testLockUntil = root.optLong("testLockUntil", 0L),
                 sessionSkippedUntil = root.optLong("sessionSkippedUntil", 0L)
             )
+            val marks = root.optJSONObject("marksByDay")
+            if (marks != null) {
+                val it = marks.keys()
+                while (it.hasNext()) {
+                    val k = it.next()
+                    st.marksByDay[k] = marks.optInt(k, 0)
+                }
+            }
             st
         } catch (e: Exception) {
             null

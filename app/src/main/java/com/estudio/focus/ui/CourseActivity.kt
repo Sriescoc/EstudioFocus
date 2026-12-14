@@ -145,11 +145,15 @@ class CourseActivity : Activity() {
             "${course.clasesHechas}/${course.totalClases} clases · ${course.ayudantiasHechas}/${course.totalAyudantias} ayudantías · faltan $faltan"
 
         chipsHost.addView(sectionTitle("Clases", course.clasesHechas, course.totalClases))
-        chipsHost.addView(chipGrid(course.totalClases, course.doneClases) { n -> course.toggleClase(n) })
+        chipsHost.addView(chipGrid(course.totalClases, course.doneClases) { n ->
+            state.addMark(if (course.toggleClase(n)) 1 else -1)
+        })
         if (course.totalAyudantias > 0) {
             chipsHost.addView(sectionTitle("Ayudantías", course.ayudantiasHechas, course.totalAyudantias))
             chipsHost.addView(
-                chipGrid(course.totalAyudantias, course.doneAyudantias) { n -> course.toggleAyudantia(n) }
+                chipGrid(course.totalAyudantias, course.doneAyudantias) { n ->
+                    state.addMark(if (course.toggleAyudantia(n)) 1 else -1)
+                }
             )
         }
         chipsHost.addView(

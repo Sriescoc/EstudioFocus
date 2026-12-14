@@ -34,6 +34,8 @@ class LockActivity : Activity() {
     private var tvRamo: TextView? = null
     private var tvTrack: TextView? = null
     private var btnPlay: TextView? = null
+    private var tvBlocked: TextView? = null
+    private var blockedPkg: String? = null
     private var fallbackEnd = 0L
 
     private val handler = Handler(Looper.getMainLooper())
@@ -46,25 +48,46 @@ class LockActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        isShowing = true
         window.statusBarColor = Pal.bg
         window.navigationBarColor = Pal.bg
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         state = Store.load(this)
         preview = intent?.getBooleanExtra("preview", false) ?: false
+        blockedPkg = intent?.getStringExtra("blocked")
         fallbackEnd = System.currentTimeMillis() + 25 * 60_000L
         setContentView(build())
     }
 
     override fun onResume() {
         super.onResume()
+        isShowing = true
         state = Store.load(this)
         handler.post(ticker)
     }
 
     override fun onPause() {
         super.onPause()
+        isShowing = false
         handler.removeCallbacks(ticker)
+    }
+
+    override fun onNewIntent(intent: Intent?) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        blockedPkg = intent?.getStringExtra("blocked")
+        updateBlockedLabel()
+    }
+
+    private fun updateBlockedLabel() {
+        val tv = tvBlocked ?: return
+        val pkg = blockedPkg
+        if (preview || pkg.isNullOrBlank()) {
+            tv.visibility = View.GONE
+            return
+        }
+        val name = BlockRules.label(this, pkg)
+        tv.text = if (name != null) "Se bloqueó: $name" else "Se bloqueó una app"
+        tv.visibility = View.VISIBLE
     }
 
     override fun onDestroy() {
@@ -155,6 +178,14 @@ class LockActivity : Activity() {
         }
         col.addView(tvRamo)
 
+        tvBlocked = label("", 11.5f, Pal.amber, true).apply {
+            gravity = Gravity.CENTER_HORIZONTAL
+            setPadding(0, dp(6), 0, 0)
+            visibility = View.GONE
+        }
+        col.addView(tvBlocked)
+        updateBlockedLabel()
+
         val r = RingView(this).apply {
             val size = dp(240)
             layoutParams = LinearLayout.LayoutParams(size, size).apply {
@@ -216,7 +247,7 @@ class LockActivity : Activity() {
 
         val note = label(
             if (preview) "Así se ve el teléfono durante una sesión."
-            else "Solo Gemini, música y el tiempo que queda. Nada más.",
+            else "Solo Gemini y esta app. El resto está bloqueado, también la pantalla de inicio.",
             11.5f, Pal.textDim
         ).apply {
             gravity = Gravity.CENTER_HORIZONTAL
