@@ -538,7 +538,7 @@ class MainActivity : Activity() {
         )
         hero.addView(
             label(
-                "De ${cd.calendarDays} días corridos: ${cd.sundays} domingos, ${cd.holidays} feriados y el día del examen no cuentan.",
+                "De ${cd.calendarDays} días (hoy al 14 de enero): ${cd.sundays} domingos y ${cd.holidays} feriados no cuentan. El 15 es el examen.",
                 11.5f, Pal.textDim
             ).apply { setPadding(0, dp(4), 0, 0) }
         )

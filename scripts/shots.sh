@@ -28,15 +28,15 @@ sleep 1
 adb shell date 12141800.00 || adb shell "su 0 date 12141800.00" || true
 adb shell date
 
-# La misma cuenta que hace la app: dias corridos, domingos y feriados.
+# La misma cuenta que hace la app: del 14 de diciembre al 14 de enero.
 python3 - <<'EOF'
 import datetime
 exam = datetime.date(2027, 1, 15)
 today = datetime.date(2026, 12, 14)
-feriados = {datetime.date(2026, 12, 25), datetime.date(2026, 12, 31), datetime.date(2027, 1, 1)}
-d = today + datetime.timedelta(days=1)
+feriados = {datetime.date(2026, 12, 25), datetime.date(2027, 1, 1)}
+d = today
 corridos = domingos = feriados_n = estudio = 0
-while d <= exam:
+while d < exam:
     corridos += 1
     if d.weekday() == 6:
         domingos += 1
@@ -45,7 +45,7 @@ while d <= exam:
     else:
         estudio += 1
     d += datetime.timedelta(days=1)
-print(f"CUENTA: corridos={corridos} domingos={domingos} feriados={feriados_n} dias_de_estudio={estudio}")
+print(f"CUENTA: del {today} al {exam - datetime.timedelta(days=1)} corridos={corridos} domingos={domingos} feriados={feriados_n} dias_de_estudio={estudio}")
 EOF
 
 # Servicio de accesibilidad activado por adb (en el telefono lo activa el usuario una vez).
@@ -180,7 +180,7 @@ python3 - <<'EOF'
 import datetime
 exam = datetime.date(2027, 1, 15)
 today = datetime.date(2026, 12, 14)
-feriados = {datetime.date(2026, 12, 25), datetime.date(2026, 12, 31), datetime.date(2027, 1, 1)}
+feriados = {datetime.date(2026, 12, 25), datetime.date(2027, 1, 1)}
 def estudio(d): return d.weekday() != 6 and d not in feriados
 # el plan parte seis dias de estudio atras
 inicio = today
@@ -189,14 +189,16 @@ while n < 6:
     inicio -= datetime.timedelta(days=1)
     if estudio(inicio): n += 1
 pasados = sum(1 for i in range((today - inicio).days) if estudio(inicio + datetime.timedelta(days=i)))
-quedan = sum(1 for i in range(1, (exam - today).days + 1) if estudio(today + datetime.timedelta(days=i)))
-total_dias = pasados + quedan + (1 if estudio(today) else 0)
+quedan = sum(1 for i in range(0, (exam - today).days) if estudio(today + datetime.timedelta(days=i)))
+total_dias = pasados + quedan
 items = 172
 esperado = round(items * pasados / total_dias)
 print(f"RITMO: inicio={inicio} pasados={pasados} quedan={quedan} dias_totales={total_dias} plan_por_dia={items/total_dias:.2f} esperado={esperado}")
+faltan1 = items - 3
+print(f"  dia1: hechos=3 pasados=0 quedan={quedan} meta_hoy={-(-faltan1//quedan)} mañana={-(-faltan1//(quedan-1))}")
 for nombre, hechos in (("atrasado", 8), ("aldia", 28), ("adelantado", 70)):
     faltan = items - hechos
-    print(f"  {nombre}: hechos={hechos} ratio={hechos/esperado:.2f} mañana={-(-faltan//quedan)} hoy={-(-faltan//(quedan+1))}")
+    print(f"  {nombre}: hechos={hechos} ratio={hechos/esperado:.2f} mañana={-(-faltan//(quedan-1))} hoy={-(-faltan//quedan)}")
 EOF
 
 for caso in atrasado aldia adelantado; do

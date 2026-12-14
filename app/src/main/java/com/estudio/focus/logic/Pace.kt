@@ -76,11 +76,11 @@ object PaceCalculator {
             add(Calendar.DAY_OF_YEAR, -1)
         }.timeInMillis
         val pasados = if (start > ayer) 0 else StudyCalendar.studyDaysBetween(start, ayer)
-        // Dias de estudio que quedan, sin contar hoy ni el dia del examen.
-        val quedan = StudyCalendar.countLeft(hoy, examen).studyDays
+        // Dias de estudio que quedan contando hoy (el dia del examen no entra).
+        val quedanConHoy = StudyCalendar.countLeft(hoy, examen).studyDays
+        val quedan = (quedanConHoy - 1).coerceAtLeast(0)
 
-        val hoyEsEstudio = StudyCalendar.isStudyDay(hoy)
-        val diasTotales = pasados + quedan + (if (hoyEsEstudio) 1 else 0)
+        val diasTotales = pasados + quedanConHoy
         val planPorDia = if (diasTotales > 0) total.toDouble() / diasTotales.toDouble() else 0.0
 
         // Lo que deberia llevar hecho al empezar hoy.
@@ -89,11 +89,10 @@ object PaceCalculator {
         } else 0
 
         val faltan = (total - done).coerceAtLeast(0)
-        val diasQueQuedanContandoHoy = quedan + (if (hoyEsEstudio) 1 else 0)
         val metaHoy = when {
             faltan == 0 -> 0
-            diasQueQuedanContandoHoy <= 0 -> faltan
-            else -> ceil(faltan.toDouble() / diasQueQuedanContandoHoy.toDouble()).toInt()
+            quedanConHoy <= 0 -> faltan
+            else -> ceil(faltan.toDouble() / quedanConHoy.toDouble()).toInt()
         }
         val metaManana = when {
             faltan == 0 -> 0

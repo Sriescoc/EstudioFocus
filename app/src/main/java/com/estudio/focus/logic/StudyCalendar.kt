@@ -11,7 +11,7 @@ import java.util.Locale
 object StudyCalendar {
 
     /** Feriados que no son dia de estudio, ademas de los domingos. Formato MM-dd. */
-    private val holidays: Set<String> = setOf("12-25", "12-31", "01-01")
+    private val holidays: Set<String> = setOf("12-25", "01-01")
 
     private fun key(cal: Calendar): String = String.format(
         Locale.US, "%02d-%02d",
@@ -69,18 +69,17 @@ object StudyCalendar {
      * Un domingo cuenta como domingo libre; un feriado que cae domingo se cuenta como domingo.
      */
     fun countLeft(now: Long, examMillis: Long): Count {
+        // Desde hoy (incluido) hasta el dia anterior al examen: el 15 no es dia de estudio.
         val end = midnight(examMillis)
         val c = midnight(now)
-        c.add(Calendar.DAY_OF_YEAR, 1)
         var study = 0
         var calendar = 0
         var sundays = 0
         var holidays = 0
         var examDay = 0
-        while (!c.after(end)) {
+        while (c.before(end)) {
             calendar++
-            if (c.timeInMillis == end.timeInMillis) examDay++
-            else if (isSunday(c.timeInMillis)) sundays++
+            if (isSunday(c.timeInMillis)) sundays++
             else if (isHoliday(c.timeInMillis)) holidays++
             else study++
             c.add(Calendar.DAY_OF_YEAR, 1)
