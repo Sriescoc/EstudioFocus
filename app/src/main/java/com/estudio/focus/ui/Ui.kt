@@ -7,6 +7,7 @@ import android.graphics.BitmapFactory
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.LinearGradient
+import android.graphics.Outline
 import android.graphics.Paint
 import android.graphics.RectF
 import android.graphics.Shader
@@ -17,6 +18,7 @@ import android.util.TypedValue
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
+import android.view.ViewOutlineProvider
 import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
@@ -241,17 +243,26 @@ object Images {
         return bmp
     }
 
-    fun cover(ctx: Context, id: String, heightDp: Int): ImageView = ImageView(ctx).apply {
-        scaleType = ImageView.ScaleType.CENTER_CROP
-        layoutParams = ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ctx.dp(heightDp))
-        val bmp = course(ctx, id)
-        if (bmp != null) {
-            setImageBitmap(bmp)
-        } else {
-            setBackgroundColor(Pal.surfaceHi)
+    fun cover(ctx: Context, id: String, heightDp: Int, radiusDp: Number = 14): ImageView =
+        ImageView(ctx).apply {
+            scaleType = ImageView.ScaleType.CENTER_CROP
+            layoutParams = ViewGroup.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ctx.dp(heightDp)
+            )
+            val bmp = course(ctx, id)
+            if (bmp != null) {
+                setImageBitmap(bmp)
+            } else {
+                setBackgroundColor(Pal.surfaceHi)
+            }
+            // recorte redondeado: el outline se define a mano, si no el clip deja la vista en blanco
+            outlineProvider = object : ViewOutlineProvider() {
+                override fun getOutline(v: View, o: Outline) {
+                    o.setRoundRect(0, 0, v.width, v.height, ctx.fpx(radiusDp))
+                }
+            }
+            clipToOutline = true
         }
-        clipToOutline = true
-    }
 }
 
 fun space(ctx: Context, dp: Int): View = View(ctx).apply {
@@ -267,3 +278,65 @@ fun divider(ctx: Context): View = View(ctx).apply {
 }
 
 fun FrameLayout.screen(): FrameLayout = this
+
+
+/** Iconos de la barra inferior dibujados a mano (sin fuentes ni emojis). */
+class NavIcon(context: Context, private val kind: Int) : View(context) {
+
+    var tint: Int = Pal.textDim
+        set(value) {
+            field = value
+            invalidate()
+        }
+
+    private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+
+    override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
+        setMeasuredDimension(context.dp(22), context.dp(22))
+    }
+
+    override fun onDraw(canvas: Canvas) {
+        val w = width.toFloat()
+        val h = height.toFloat()
+        paint.color = tint
+        paint.style = Paint.Style.STROKE
+        paint.strokeWidth = h * 0.11f
+        paint.strokeCap = Paint.Cap.ROUND
+        when (kind) {
+            0 -> { // hoy: anillo con punto
+                val r = w * 0.34f
+                canvas.drawCircle(w / 2f, h / 2f, r, paint)
+                paint.style = Paint.Style.FILL
+                canvas.drawCircle(w / 2f, h / 2f, w * 0.11f, paint)
+            }
+            1 -> { // avance: barras crecientes
+                paint.style = Paint.Style.FILL
+                val barW = w * 0.17f
+                val gap = w * 0.11f
+                val heights = floatArrayOf(h * 0.42f, h * 0.62f, h * 0.82f)
+                var x = w * 0.13f
+                for (bh in heights) {
+                    val r = barW / 2f
+                    canvas.drawRoundRect(
+                        x, h - h * 0.12f - bh, x + barW, h - h * 0.12f, r, r, paint
+                    )
+                    x += barW + gap
+                }
+            }
+            else -> { // bloqueo: candado
+                val bodyTop = h * 0.44f
+                paint.style = Paint.Style.FILL
+                canvas.drawRoundRect(
+                    w * 0.18f, bodyTop, w * 0.82f, h * 0.88f,
+                    w * 0.1f, w * 0.1f, paint
+                )
+                paint.style = Paint.Style.STROKE
+                val r = w * 0.22f
+                canvas.drawArc(
+                    w * 0.5f - r, h * 0.14f, w * 0.5f + r, h * 0.14f + 2 * r,
+                    180f, 180f, false, paint
+                )
+            }
+        }
+    }
+}

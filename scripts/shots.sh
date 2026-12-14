@@ -12,15 +12,31 @@ adb shell settings put global animator_duration_scale 0 || true
 
 adb install -r "$APK"
 
-# Zona horaria y hora fijas dentro de un tramo de estudio, para que la captura
-# muestre una sesion real y no "fuera de horario".
+# Hora y zona horaria dentro de un tramo de estudio, para que la captura muestre
+# una sesion real y no "fuera de horario".
 adb root || true
-sleep 2
+sleep 3
+adb shell cmd alarm set-timezone America/Santiago || true
 adb shell setprop persist.sys.timezone America/Santiago || true
-adb shell "su 0 date 121412152026.00" || adb shell date 121412152026.00 || true
+sleep 1
+adb shell date 12141215.00 || adb shell "su 0 date 12141215.00" || true
+adb shell date
+adb shell getprop persist.sys.timezone
 
 adb shell cmd notification allow_listener $PKG/$PKG.service.MediaListener || true
 adb shell pm grant $PKG android.permission.POST_NOTIFICATIONS || true
+
+# Marcar clases y ayudantias de verdad, tocando las casillas en pantalla.
+adb shell am start -n $PKG/.ui.CourseActivity --es courseId corp_fin >/dev/null 2>&1
+sleep 6
+for xy in "116 1083" "290 1083" "463 1083" "116 1226" "290 1751"; do
+  adb shell input tap $xy
+  sleep 1
+done
+sleep 1
+adb exec-out screencap -p > shots/03-ramo.png
+adb shell am force-stop $PKG
+sleep 1
 
 shot() {
   name=$1
@@ -34,8 +50,7 @@ shot() {
 
 shot 01-hoy $PKG/.ui.MainActivity --es tab hoy
 shot 02-avance $PKG/.ui.MainActivity --es tab avance
-shot 03-ramo $PKG/.ui.CourseActivity --es courseId corp_fin
 shot 04-bloqueo $PKG/.ui.MainActivity --es tab bloqueo
-shot 05-pantalla-bloqueo $PKG/.ui.LockActivity --ez preview true
+shot 05-pantalla-bloqueo $PKG/.ui.MainActivity --ez lock true
 
 ls -la shots

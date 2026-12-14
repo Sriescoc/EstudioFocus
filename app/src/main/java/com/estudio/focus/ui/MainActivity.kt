@@ -64,6 +64,10 @@ class MainActivity : Activity() {
             else -> tab = TAB_HOME
         }
         selectTab(tab)
+
+        if (intent?.getBooleanExtra("lock", false) == true) {
+            openLockScreen()
+        }
     }
 
     override fun onResume() {
@@ -127,7 +131,6 @@ class MainActivity : Activity() {
             background = gradientBox(0xFF0D0D18.toInt(), 0xFF08080F.toInt(), 0, android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM)
         }
         val labels = listOf("Hoy", "Avance", "Bloqueo")
-        val icons = listOf("\u25CF", "\u25A0", "\u25B2")
         for (i in labels.indices) {
             val item = LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
@@ -137,7 +140,7 @@ class MainActivity : Activity() {
                 isClickable = true
                 setOnClickListener { selectTab(i) }
             }
-            val icon = label(icons[i], 15, Pal.textDim).apply { gravity = Gravity.CENTER }
+            val icon = NavIcon(this, i)
             val text = label(labels[i], 11.5f, Pal.textDim, true).apply {
                 gravity = Gravity.CENTER
                 setPadding(0, dp(3), 0, 0)
@@ -156,7 +159,7 @@ class MainActivity : Activity() {
             val selected = i == index
             navItems[i].background = if (selected) rounded(0x1A8B7BFF, 16) else null
             val kids = navItems[i]
-            (kids.getChildAt(0) as TextView).setTextColor(if (selected) Pal.violet else Pal.textDim)
+            (kids.getChildAt(0) as NavIcon).tint = if (selected) Pal.violet else Pal.textDim
             (kids.getChildAt(1) as TextView).setTextColor(if (selected) Pal.text else Pal.textDim)
         }
         content.removeAllViews()

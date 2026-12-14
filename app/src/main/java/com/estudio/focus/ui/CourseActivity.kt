@@ -140,7 +140,6 @@ class CourseActivity : Activity() {
         val faltan = course.faltan
         tvCounts.text = "${course.pct}%"
         bar.progress = course.pct / 100f
-        (chipsHost.tag)
         val statsCard = chipsHost.parent as? LinearLayout
         statsCard?.findViewWithTag<TextView>("detail")?.text =
             "${course.clasesHechas}/${course.totalClases} clases · ${course.ayudantiasHechas}/${course.totalAyudantias} ayudantías · faltan $faltan"
