@@ -107,6 +107,11 @@ sobrevivir al modo seguro o a un reinicio con el servicio apagado, ni impedir qu
 notificaciones. Con device owner si se puede, pero hay que configurarlo con el telefono recien
 formateado y por cable.
 
+## v8 (14 dic 2026)
+
+- Cada clip tiene su foto de respaldo (el primer cuadro) detras del reproductor: la tarjeta del personaje se ve siempre, incluso mientras el video carga o si el telefono no puede dibujarlo.
+- Nada mas cambia respecto de v7.
+
 ## v7 (14 dic 2026)
 
 - Escenas nuevas: 20 clips en total (9 de estudio y 11 de descanso). Se suman pizarra, subrayado, calculadora, tarjetas de memoria y estudiar en el suelo; snack, caminata, serie, audifonos, agua y baile.
