@@ -479,8 +479,7 @@ class MainActivity : AppCompatActivity() {
             }
             val tvSub = TextView(this).apply {
                 text = "Secciones: ${sections.joinToString(", ")} | Rendimiento: ${log.yieldLevel.label}" +
-                    if (log.note.isNotBlank()) "
-Nota: ${log.note}" else ""
+                    if (log.note.isNotBlank()) "\nNota: ${log.note}" else ""
                 textSize = 12f
                 setTextColor(Color.parseColor("#475569"))
                 setPadding(0, dp(3), 0, 0)
