@@ -209,6 +209,41 @@ for caso in atrasado aldia adelantado; do
   shot "1x-ritmo-$caso"
 done
 
+# 12) El personaje en el reloj: un clip real corriendo en sesion y otro en descanso.
+adb shell date 12141800.00 || adb shell "su 0 date 12141800.00" || true
+adb shell am force-stop $PKG >/dev/null 2>&1 || true
+sleep 2
+startapp -n $PKG/.ui.MainActivity
+wait_for "MainActivity" || true
+sleep 5
+shot 12-personaje-sesion
+sleep 2
+shot 12b-personaje-sesion-dos
+
+adb shell date 12141122.00 || adb shell "su 0 date 12141122.00" || true
+adb shell am force-stop $PKG >/dev/null 2>&1 || true
+sleep 2
+startapp -n $PKG/.ui.MainActivity
+wait_for "MainActivity" || true
+sleep 5
+shot 13-personaje-descanso
+sleep 2
+shot 13b-personaje-descanso-dos
+
+# El clip tiene que estar corriendo: dos capturas seguidas no pueden ser iguales.
+python3 - <<'EOF'
+from PIL import Image, ImageChops, ImageStat
+def movimiento(a, b):
+    ia = Image.open(a).convert("L")
+    ib = Image.open(b).convert("L")
+    if ia.size != ib.size:
+        return -1
+    return sum(ImageStat.Stat(ImageChops.difference(ia, ib)).mean)
+for a, b in (("shots/12-personaje-sesion.png", "shots/12b-personaje-sesion-dos.png"),
+             ("shots/13-personaje-descanso.png", "shots/13b-personaje-descanso-dos.png")):
+    print("MOVIMIENTO", a, round(movimiento(a, b), 2))
+EOF
+
 adb shell dumpsys accessibility | grep -iE "estudiofocus" | head -3 || true
 adb logcat -d > logcat.txt || true
 grep -iE "estudio|AndroidRuntime|FATAL|not responding" logcat.txt | tail -40 || true

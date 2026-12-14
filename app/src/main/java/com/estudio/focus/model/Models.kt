@@ -101,6 +101,29 @@ class AppState(
         marksByDay[k] = (marksOn(k) + delta).coerceAtLeast(0)
     }
 
+    /**
+     * Racha: dias seguidos con al menos un item marcado, contando hacia atras desde hoy.
+     * Si hoy todavia no marco nada, la racha sigue viva desde ayer.
+     */
+    fun streakDays(now: Long = System.currentTimeMillis()): Int {
+        var dia = startOfDay(now)
+        if (marksOn(dayKey(dia)) <= 0) dia -= 86_400_000L
+        var racha = 0
+        while (racha < 400 && marksOn(dayKey(dia)) > 0) {
+            racha++
+            dia -= 86_400_000L
+        }
+        return racha
+    }
+
+    /** Puntos del juego: 10 por cada item marcado. */
+    val xp: Int get() = totalHechos * 10
+
+    /** Nivel del juego: 100 XP por nivel. */
+    val level: Int get() = 1 + xp / 100
+
+    val xpInLevel: Int get() = xp % 100
+
     /** Ultimos siete dias (el de hoy al final), con la inicial del dia de la semana. */
     fun lastWeek(now: Long = System.currentTimeMillis()): List<Pair<String, Int>> {
         val out = ArrayList<Pair<String, Int>>(7)

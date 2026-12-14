@@ -7,15 +7,20 @@ import android.graphics.BitmapFactory
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.LinearGradient
+import android.graphics.Matrix
 import android.graphics.Outline
 import android.graphics.Paint
 import android.graphics.RectF
 import android.graphics.Shader
+import android.graphics.SurfaceTexture
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.RippleDrawable
+import android.media.MediaPlayer
 import android.util.TypedValue
 import android.view.Gravity
+import android.view.Surface
+import android.view.TextureView
 import android.view.View
 import android.view.ViewGroup
 import android.view.ViewOutlineProvider
@@ -338,5 +343,143 @@ class NavIcon(context: Context, private val kind: Int) : View(context) {
                 )
             }
         }
+    }
+}
+
+/**
+ * Clip del personaje en bucle, recortado a los bordes redondeados de la tarjeta.
+ * Los videos son verticales 9:16 y van sin audio.
+ */
+class MascotView(context: Context) : FrameLayout(context) {
+
+    private val texture = TextureView(context)
+    private var player: MediaPlayer? = null
+    private var clipRes = 0
+    private var videoW = 0
+    private var videoH = 0
+    private var wantPlay = false
+
+    init {
+        addView(texture, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
+        outlineProvider = object : ViewOutlineProvider() {
+            override fun getOutline(view: View, outline: Outline) {
+                outline.setRoundRect(0, 0, view.width, view.height, fpx(22))
+            }
+        }
+        clipToOutline = true
+        texture.surfaceTextureListener = object : TextureView.SurfaceTextureListener {
+            override fun onSurfaceTextureAvailable(st: SurfaceTexture, w: Int, h: Int) {
+                open()
+            }
+
+            override fun onSurfaceTextureSizeChanged(st: SurfaceTexture, w: Int, h: Int) {}
+
+            override fun onSurfaceTextureDestroyed(st: SurfaceTexture): Boolean {
+                release()
+                return true
+            }
+
+            override fun onSurfaceTextureUpdated(st: SurfaceTexture) {}
+        }
+    }
+
+    /** Pone el clip (res/raw). Si ya es el mismo, solo se asegura de que siga corriendo. */
+    fun show(id: Int) {
+        wantPlay = true
+        if (id == clipRes && player != null) {
+            try {
+                player?.start()
+            } catch (e: Exception) {
+            }
+            return
+        }
+        clipRes = id
+        release()
+        if (texture.isAvailable) open()
+    }
+
+    fun play() {
+        wantPlay = true
+        try {
+            player?.start()
+        } catch (e: Exception) {
+        }
+    }
+
+    fun pause() {
+        wantPlay = false
+        try {
+            player?.pause()
+        } catch (e: Exception) {
+        }
+    }
+
+    private fun open() {
+        val id = clipRes
+        if (id == 0 || !texture.isAvailable) return
+        try {
+            val afd = resources.openRawResourceFd(id) ?: return
+            val mp = MediaPlayer()
+            mp.setDataSource(afd.fileDescriptor, afd.startOffset, afd.length)
+            afd.close()
+            mp.setSurface(Surface(texture.surfaceTexture))
+            mp.isLooping = true
+            mp.setVolume(0f, 0f)
+            mp.setOnVideoSizeChangedListener { _, w, h ->
+                videoW = w
+                videoH = h
+                crop()
+            }
+            mp.setOnPreparedListener {
+                crop()
+                if (wantPlay) {
+                    try {
+                        it.start()
+                    } catch (e: Exception) {
+                    }
+                }
+            }
+            mp.prepareAsync()
+            player = mp
+        } catch (e: Exception) {
+            // sin video la tarjeta queda con el fondo del tema
+        }
+    }
+
+    /** Escala el video para llenar la tarjeta sin deformarlo (recorta los bordes). */
+    private fun crop() {
+        if (videoW <= 0 || videoH <= 0 || width <= 0 || height <= 0) return
+        val vista = width.toFloat() / height.toFloat()
+        val video = videoW.toFloat() / videoH.toFloat()
+        val k = video / vista
+        val sx: Float
+        val sy: Float
+        if (k > 1f) {
+            sx = k
+            sy = 1f
+        } else {
+            sx = 1f
+            sy = 1f / k
+        }
+        val m = Matrix()
+        m.setScale(sx, sy, width / 2f, height / 2f)
+        texture.setTransform(m)
+    }
+
+    override fun onSizeChanged(w: Int, h: Int, ow: Int, oh: Int) {
+        super.onSizeChanged(w, h, ow, oh)
+        crop()
+    }
+
+    private fun release() {
+        try {
+            player?.stop()
+        } catch (e: Exception) {
+        }
+        try {
+            player?.release()
+        } catch (e: Exception) {
+        }
+        player = null
     }
 }

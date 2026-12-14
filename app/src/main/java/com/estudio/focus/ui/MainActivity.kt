@@ -19,6 +19,7 @@ import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
+import com.estudio.focus.R
 import com.estudio.focus.data.Store
 import com.estudio.focus.logic.BlockRules
 import com.estudio.focus.logic.Pace
@@ -45,6 +46,16 @@ class MainActivity : Activity() {
     private var tvPhase: TextView? = null
     private var tvTitle: TextView? = null
     private var tvSub: TextView? = null
+    private var mascot: MascotView? = null
+    private var mascotClip = 0
+
+    // Clips del personaje: rotan en cada sesion y en cada descanso.
+    private val clipsSesion = intArrayOf(
+        R.raw.sesion_1, R.raw.sesion_2, R.raw.sesion_3, R.raw.sesion_4
+    )
+    private val clipsDescanso = intArrayOf(
+        R.raw.descanso_1, R.raw.descanso_2, R.raw.descanso_3, R.raw.descanso_4, R.raw.descanso_5
+    )
 
     private val handler = Handler(Looper.getMainLooper())
     private val ticker = object : Runnable {
@@ -111,11 +122,13 @@ class MainActivity : Activity() {
         state = Store.load(this)
         selectTab(tab)
         handler.post(ticker)
+        mascot?.play()
     }
 
     override fun onPause() {
         super.onPause()
         handler.removeCallbacks(ticker)
+        mascot?.pause()
     }
 
     private fun tick() {
@@ -133,6 +146,59 @@ class MainActivity : Activity() {
         tvPhase?.setTextColor(if (st.locked) Pal.mint else Pal.textDim)
         tvTitle?.text = st.title
         tvSub?.text = st.subtitle
+        mascot?.let { m ->
+            val want = clipFor(st)
+            if (want != mascotClip) {
+                mascotClip = want
+                m.show(want)
+            }
+        }
+    }
+
+    /** Clip del personaje segun el tramo: rota en cada sesion y en cada descanso. */
+    private fun clipFor(st: Status): Int {
+        val numero = (Regex("\\d+").find(st.title)?.value?.toIntOrNull() ?: 1) - 1
+        return when (st.phase) {
+            Phase.SESION, Phase.PRUEBA -> clipsSesion[Math.floorMod(numero, clipsSesion.size)]
+            Phase.PAUSA -> clipsDescanso[Math.floorMod(numero, clipsDescanso.size)]
+            else -> clipsDescanso[Math.floorMod(state.dayKey().hashCode(), clipsDescanso.size)]
+        }
+    }
+
+    /** Tarjeta del juego: nivel, XP y racha. Sale de los items marcados, no de datos nuevos. */
+    private fun gameCard(): View {
+        val card = card()
+        val xp = state.xp
+        val nivel = state.level
+        val enNivel = state.xpInLevel
+        val racha = state.streakDays()
+        val top = row()
+        top.addView(label("NIVEL $nivel", 22, Pal.amber, true))
+        top.addView(View(this).apply { layoutParams = LinearLayout.LayoutParams(0, 1, 1f) })
+        top.addView(
+            label(
+                if (racha > 0) "racha de $racha " + (if (racha == 1) "día" else "días") else "sin racha todavía",
+                12, if (racha > 0) Pal.pink else Pal.textDim, true
+            )
+        )
+        card.addView(top)
+        card.addView(
+            label("$enNivel de 100 XP para el nivel ${nivel + 1}", 11.5f, Pal.textDim)
+                .apply { setPadding(0, dp(6), 0, dp(8)) }
+        )
+        val bar = BarView(this).apply {
+            progress = enNivel / 100f
+            startColor = Pal.amber
+            endColor = Pal.pink
+        }
+        card.addView(bar, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(10)))
+        card.addView(
+            label(
+                "$xp XP en total · cada ítem marcado suma 10",
+                11.5f, Pal.textDim
+            ).apply { setPadding(0, dp(8), 0, 0) }
+        )
+        return card
     }
 
     private fun phaseLabel(st: Status): String = when {
@@ -247,6 +313,16 @@ class MainActivity : Activity() {
         )
         hero.addView(topRow)
 
+        val mascotBox = MascotView(this).apply {
+            layoutParams = LinearLayout.LayoutParams(dp(140), dp(249)).apply {
+                gravity = Gravity.CENTER_HORIZONTAL
+                topMargin = dp(16)
+            }
+            background = rounded(Pal.surfaceHi, 22)
+        }
+        hero.addView(mascotBox)
+        mascot = mascotBox
+
         ring = RingView(this).apply {
             val size = dp(196)
             layoutParams = LinearLayout.LayoutParams(size, size).apply {
@@ -279,6 +355,8 @@ class MainActivity : Activity() {
         col.addView(hero)
 
         col.addView(dayCard())
+
+        col.addView(gameCard())
 
         col.addView(todayCard())
 

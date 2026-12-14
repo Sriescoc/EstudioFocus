@@ -106,3 +106,9 @@ el servicio de accesibilidad si lo apagas desde Ajustes (por eso Ajustes se bloq
 sobrevivir al modo seguro o a un reinicio con el servicio apagado, ni impedir que bajes la persiana de
 notificaciones. Con device owner si se puede, pero hay que configurarlo con el telefono recien
 formateado y por cable.
+
+## v6 (14 dic 2026)
+
+- El personaje (clips verticales 360x640, 3 s, sin audio) se reproduce en bucle en la tarjeta del reloj: rota uno distinto en cada sesion (4 clips) y en cada descanso (5 clips).
+- Tarjeta de juego: nivel, XP (10 por item marcado, 100 por nivel) y racha de dias seguidos marcando.
+- Horario y regla de dias intactos: 6 sesiones (cinco de 50 min y la ultima de 30), descansos de 10, domingos y feriados libres, 26 dias de estudio del 14 dic al 14 ene.
