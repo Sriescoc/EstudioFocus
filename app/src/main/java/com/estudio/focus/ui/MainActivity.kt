@@ -1,0 +1,745 @@
+package com.estudio.focus.ui
+
+import android.app.Activity
+import android.app.AlertDialog
+import android.content.Intent
+import android.graphics.Typeface
+import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
+import android.provider.Settings
+import android.text.InputType
+import android.view.Gravity
+import android.view.View
+import android.view.ViewGroup
+import android.widget.EditText
+import android.widget.FrameLayout
+import android.widget.HorizontalScrollView
+import android.widget.LinearLayout
+import android.widget.ScrollView
+import android.widget.TextView
+import android.widget.Toast
+import com.estudio.focus.data.Store
+import com.estudio.focus.logic.BlockRules
+import com.estudio.focus.logic.Phase
+import com.estudio.focus.logic.Schedule
+import com.estudio.focus.logic.Status
+import com.estudio.focus.model.AppState
+import com.estudio.focus.model.Course
+import com.estudio.focus.service.BlockerService
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+
+class MainActivity : Activity() {
+
+    private lateinit var state: AppState
+    private lateinit var content: FrameLayout
+    private lateinit var navItems: MutableList<LinearLayout>
+    private var tab = TAB_HOME
+
+    private var ring: RingView? = null
+    private var tvPhase: TextView? = null
+    private var tvTitle: TextView? = null
+    private var tvSub: TextView? = null
+
+    private val handler = Handler(Looper.getMainLooper())
+    private val ticker = object : Runnable {
+        override fun run() {
+            tick()
+            handler.postDelayed(this, 1000L)
+        }
+    }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        window.statusBarColor = Pal.bg
+        window.navigationBarColor = Pal.bg
+        state = Store.load(this)
+        buildShell()
+
+        when (intent?.getStringExtra("tab")) {
+            "avance" -> tab = TAB_PROGRESS
+            "bloqueo" -> tab = TAB_BLOCK
+            else -> tab = TAB_HOME
+        }
+        selectTab(tab)
+    }
+
+    override fun onResume() {
+        super.onResume()
+        state = Store.load(this)
+        selectTab(tab)
+        handler.post(ticker)
+    }
+
+    override fun onPause() {
+        super.onPause()
+        handler.removeCallbacks(ticker)
+    }
+
+    private fun tick() {
+        val r = ring ?: return
+        val st = Schedule.status(state)
+        r.bigText = if (st.phase == Phase.LIBRE || st.phase == Phase.DOMINGO) "Libre" else st.countdown
+        r.smallText = when (st.phase) {
+            Phase.SESION -> "para el break"
+            Phase.PAUSA -> "de descanso"
+            Phase.PRUEBA -> "de prueba"
+            else -> ""
+        }
+        r.fraction = if (st.phase == Phase.LIBRE || st.phase == Phase.DOMINGO) 1f else 1f - st.fraction
+        tvPhase?.text = phaseLabel(st)
+        tvPhase?.setTextColor(if (st.locked) Pal.mint else Pal.textDim)
+        tvTitle?.text = st.title
+        tvSub?.text = st.subtitle
+    }
+
+    private fun phaseLabel(st: Status): String = when {
+        st.locked -> "BLOQUEO ACTIVO"
+        st.phase == Phase.SESION -> "SESIÓN SIN BLOQUEO"
+        st.phase == Phase.PAUSA -> "DESCANSO"
+        st.phase == Phase.DOMINGO -> "DOMINGO LIBRE"
+        else -> "TELÉFONO LIBRE"
+    }
+
+    // ---------------------------------------------------------------- shell
+
+    private fun buildShell() {
+        val root = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setBackgroundColor(Pal.bg)
+        }
+        content = FrameLayout(this)
+        content.layoutParams = LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f
+        )
+        root.addView(content)
+        root.addView(buildNav())
+        setContentView(root)
+    }
+
+    private fun buildNav(): View {
+        navItems = mutableListOf()
+        val bar = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            setPadding(dp(10), dp(8), dp(10), dp(14))
+            background = gradientBox(0xFF0D0D18.toInt(), 0xFF08080F.toInt(), 0, android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM)
+        }
+        val labels = listOf("Hoy", "Avance", "Bloqueo")
+        val icons = listOf("\u25CF", "\u25A0", "\u25B2")
+        for (i in labels.indices) {
+            val item = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                gravity = Gravity.CENTER
+                layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+                setPadding(0, dp(8), 0, dp(8))
+                isClickable = true
+                setOnClickListener { selectTab(i) }
+            }
+            val icon = label(icons[i], 15, Pal.textDim).apply { gravity = Gravity.CENTER }
+            val text = label(labels[i], 11.5f, Pal.textDim, true).apply {
+                gravity = Gravity.CENTER
+                setPadding(0, dp(3), 0, 0)
+            }
+            item.addView(icon)
+            item.addView(text)
+            bar.addView(item)
+            navItems.add(item)
+        }
+        return bar
+    }
+
+    private fun selectTab(index: Int) {
+        tab = index
+        for (i in navItems.indices) {
+            val selected = i == index
+            navItems[i].background = if (selected) rounded(0x1A8B7BFF, 16) else null
+            val kids = navItems[i]
+            (kids.getChildAt(0) as TextView).setTextColor(if (selected) Pal.violet else Pal.textDim)
+            (kids.getChildAt(1) as TextView).setTextColor(if (selected) Pal.text else Pal.textDim)
+        }
+        content.removeAllViews()
+        ring = null
+        val screen = when (index) {
+            TAB_PROGRESS -> progressScreen()
+            TAB_BLOCK -> blockScreen()
+            else -> homeScreen()
+        }
+        content.addView(screen)
+        tick()
+    }
+
+    // ---------------------------------------------------------------- home
+
+    private fun homeScreen(): View {
+        val scroll = ScrollView(this)
+        val col = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(16), dp(18), dp(16), dp(20))
+        }
+        scroll.addView(col)
+
+        col.addView(headerRow())
+
+        val st = Schedule.status(state)
+
+        // Hero
+        val hero = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            background = pressable(gradientBox(0xFF2B1F63.toInt(), 0xFF14142B.toInt(), 26), 0x22FFFFFF)
+            setPadding(dp(18), dp(16), dp(18), dp(18))
+            layoutParams = LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
+            ).apply { bottomMargin = dp(14) }
+        }
+
+        val topRow = row()
+        tvPhase = label(phaseLabel(st), 10.5f, if (st.locked) Pal.mint else Pal.textDim, true, 0.12f)
+        tvPhase?.background = outlined(0x1AFFFFFF, 30, 1, 0x33FFFFFF)
+        tvPhase?.setPadding(dp(10), dp(5), dp(10), dp(5))
+        topRow.addView(tvPhase)
+        topRow.addView(View(this).apply { layoutParams = LinearLayout.LayoutParams(0, 1, 1f) })
+        val days = state.daysToExam()
+        topRow.addView(
+            label("$days días para el examen", 11, Pal.textDim, true)
+        )
+        hero.addView(topRow)
+
+        ring = RingView(this).apply {
+            val size = dp(196)
+            layoutParams = LinearLayout.LayoutParams(size, size).apply {
+                gravity = Gravity.CENTER_HORIZONTAL
+                topMargin = dp(14)
+            }
+            fraction = 1f - st.fraction
+            bigText = if (st.phase == Phase.LIBRE || st.phase == Phase.DOMINGO) "Libre" else st.countdown
+            smallText = if (st.phase == Phase.SESION) "para el break" else if (st.phase == Phase.PAUSA) "de descanso" else ""
+            accentStart = if (st.locked) Pal.violet else 0xFF3A3A5C.toInt()
+            accentEnd = if (st.locked) Pal.mint else 0xFF4A4A70.toInt()
+        }
+        hero.addView(ring)
+
+        tvTitle = label(st.title, 17, Pal.text, true).apply {
+            gravity = Gravity.CENTER_HORIZONTAL
+            setPadding(0, dp(12), 0, dp(2))
+        }
+        hero.addView(tvTitle)
+        tvSub = label(st.subtitle, 12.5f, Pal.textDim).apply {
+            gravity = Gravity.CENTER_HORIZONTAL
+        }
+        hero.addView(tvSub)
+
+        val actions = row().apply { setPadding(0, dp(14), 0, 0) }
+        actions.addView(pill("Abrir Gemini", Pal.violet, 0xFF6B5BFF.toInt()) { openGemini() })
+        actions.addView(View(this).apply { layoutParams = LinearLayout.LayoutParams(dp(8), 1) })
+        actions.addView(pillOutline("Pantalla de bloqueo") { openLockScreen() })
+        hero.addView(actions)
+        col.addView(hero)
+
+        // Ramo del bloque
+        val courseCard = card()
+        courseCard.addView(label("Ramo de este bloque", 15, Pal.text, true))
+        courseCard.addView(
+            label("Toca uno para elegirlo. Se usa en la pantalla de bloqueo.", 11.5f, Pal.textDim)
+                .apply { setPadding(0, dp(3), 0, dp(10)) }
+        )
+        courseCard.addView(courseStrip())
+        col.addView(courseCard)
+
+        // Resumen
+        val sum = card()
+        sum.addView(label("Tu avance", 15, Pal.text, true))
+        val done = state.totalHechos
+        val total = state.totalItems
+        sum.addView(
+            label("$done de $total ítems marcados entre los 8 ramos", 12.5f, Pal.textDim)
+                .apply { setPadding(0, dp(4), 0, dp(10)) }
+        )
+        val bar = BarView(this).apply { progress = if (total == 0) 0f else done.toFloat() / total }
+        sum.addView(bar, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(8)))
+        val goBtn = pillOutline("Ver avance por ramo") { selectTab(TAB_PROGRESS) }
+        goBtn.layoutParams = LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
+        ).apply { topMargin = dp(12) }
+        sum.addView(goBtn)
+        col.addView(sum)
+
+        return scroll
+    }
+
+    private fun courseStrip(): View {
+        val hsv = HorizontalScrollView(this).apply { isHorizontalScrollBarEnabled = false }
+        val row = row()
+        for (c in state.courses) {
+            row.addView(courseChip(c))
+        }
+        hsv.addView(row)
+        return hsv
+    }
+
+    private fun courseChip(c: Course): View {
+        val selected = state.activeCourseId == c.id
+        val chip = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER
+            setPadding(dp(6), dp(6), dp(6), dp(8))
+            background = if (selected) outlined(0x228B7BFF, 18, 1.5f, Pal.violet)
+            else outlined(Pal.surfaceHi, 18, 1f, Pal.stroke)
+            layoutParams = LinearLayout.LayoutParams(dp(96), ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+                marginEnd = dp(10)
+            }
+            isClickable = true
+            setOnClickListener {
+                state.activeCourseId = c.id
+                Store.save(this@MainActivity, state)
+                selectTab(TAB_HOME)
+            }
+        }
+        val img = Images.cover(this, c.id, 62).apply {
+            layoutParams = LinearLayout.LayoutParams(dp(84), dp(62))
+        }
+        chip.addView(img)
+        chip.addView(
+            label(c.shortName, 10.5f, if (selected) Pal.text else Pal.textDim, true).apply {
+                gravity = Gravity.CENTER
+                setPadding(0, dp(6), 0, dp(2))
+                maxLines = 1
+            }
+        )
+        chip.addView(label("${c.pct}%", 10, if (selected) Pal.violet else Pal.textDim))
+        return chip
+    }
+
+    // ---------------------------------------------------------------- avance
+
+    private fun progressScreen(): View {
+        val scroll = ScrollView(this)
+        val col = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(16), dp(18), dp(16), dp(20))
+        }
+        scroll.addView(col)
+        col.addView(headerRow())
+
+        val days = state.daysToExam()
+        val hero = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            background = gradientBox(0xFF12303A.toInt(), 0xFF101024.toInt(), 26)
+            setPadding(dp(18), dp(16), dp(18), dp(18))
+            layoutParams = LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
+            ).apply { bottomMargin = dp(14) }
+        }
+        hero.addView(label("TIEMPO HASTA EL EXAMEN", 10.5f, Pal.mint, true, 0.12f))
+        hero.addView(
+            label(if (days >= 0) "$days días" else "Examen pasado", 34, Pal.text, true)
+                .apply { setPadding(0, dp(6), 0, 0) }
+        )
+        val fmt = SimpleDateFormat("d 'de' MMMM", Locale("es", "CL"))
+        hero.addView(
+            label("Examen el ${fmt.format(Date(state.examMillis))}", 12.5f, Pal.textDim)
+                .apply { setPadding(0, dp(2), 0, dp(12)) }
+        )
+        val faltan = state.totalItems - state.totalHechos
+        val perDay = if (days > 0) String.format(Locale.US, "%.1f", faltan.toDouble() / days) else "-"
+        hero.addView(label("Te faltan $faltan ítems · $perDay por día", 13, Pal.text, true))
+        val bar = BarView(this).apply {
+            progress = if (state.totalItems == 0) 0f else state.totalHechos.toFloat() / state.totalItems
+            startColor = Pal.mint
+            endColor = Pal.violet
+        }
+        hero.addView(bar, LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, dp(8)
+        ).apply { topMargin = dp(10) })
+        hero.addView(
+            label("${state.totalHechos} de ${state.totalItems} marcados", 11.5f, Pal.textDim)
+                .apply { setPadding(0, dp(6), 0, 0) }
+        )
+        col.addView(hero)
+
+        for (c in state.courses) {
+            col.addView(courseRow(c))
+        }
+        return scroll
+    }
+
+    private fun courseRow(c: Course): View {
+        val card = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            background = pressable(outlined(Pal.surface, 22, 1f, Pal.stroke))
+            setPadding(dp(12), dp(12), dp(12), dp(12))
+            layoutParams = LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
+            ).apply { bottomMargin = dp(10) }
+            isClickable = true
+            setOnClickListener {
+                startActivity(
+                    Intent(this@MainActivity, CourseActivity::class.java).putExtra("courseId", c.id)
+                )
+            }
+        }
+        val img = Images.cover(this, c.id, 64).apply {
+            layoutParams = LinearLayout.LayoutParams(dp(64), dp(64))
+        }
+        card.addView(img)
+        val info = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(12), 0, 0, 0)
+            layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+        }
+        val titleRow = row()
+        titleRow.addView(
+            label(c.name, 14, Pal.text, true).apply {
+                layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+            }
+        )
+        titleRow.addView(label("${c.pct}%", 13, c.accent, true))
+        info.addView(titleRow)
+        info.addView(
+            label("${c.clasesHechas}/${c.totalClases} clases · ${c.ayudantiasHechas}/${c.totalAyudantias} ayudantías", 11.5f, Pal.textDim)
+                .apply { setPadding(0, dp(3), 0, dp(8)) }
+        )
+        info.addView(BarView(this).apply {
+            progress = c.pct / 100f
+            startColor = c.accent
+            endColor = Pal.mint
+        }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(6)))
+        card.addView(info)
+        return card
+    }
+
+    // ---------------------------------------------------------------- bloqueo
+
+    private fun blockScreen(): View {
+        val scroll = ScrollView(this)
+        val col = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(16), dp(18), dp(16), dp(20))
+        }
+        scroll.addView(col)
+        col.addView(headerRow())
+
+        val on = BlockerService.isEnabled(this)
+        val st = Schedule.status(state)
+
+        val statusCard = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            background = gradientBox(
+                if (on) 0xFF13333A.toInt() else 0xFF3A1620.toInt(),
+                if (on) 0xFF101024.toInt() else 0xFF1A0E14.toInt(), 26
+            )
+            setPadding(dp(18), dp(16), dp(18), dp(18))
+            layoutParams = LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
+            ).apply { bottomMargin = dp(14) }
+        }
+        statusCard.addView(
+            label(
+                if (on) "BLOQUEADOR CONECTADO" else "BLOQUEADOR APAGADO",
+                10.5f, if (on) Pal.mint else Pal.danger, true, 0.12f
+            )
+        )
+        statusCard.addView(
+            label(
+                if (on) "Las apps distractoras se bloquean solas en cada tramo."
+                else "Activa el servicio de accesibilidad o no se bloquea nada.",
+                16, Pal.text, true
+            ).apply { setPadding(0, dp(8), 0, dp(4)) }
+        )
+        statusCard.addView(
+            label(
+                if (st.locked) "Ahora mismo: ${st.title} · quedan ${st.countdown}"
+                else "Ahora mismo: ${st.title}",
+                12, Pal.textDim
+            )
+        )
+        val accBtn = pill(
+            if (on) "Ver servicio de accesibilidad" else "Activar bloqueador",
+            if (on) Pal.mint else Pal.danger,
+            if (on) 0xFF1FA890.toInt() else 0xFFC43A50.toInt()
+        ) {
+            try {
+                startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
+            } catch (e: Exception) {
+                Toast.makeText(this, "Busca Accesibilidad en Ajustes", Toast.LENGTH_LONG).show()
+            }
+        }
+        accBtn.layoutParams = LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
+        ).apply { topMargin = dp(14) }
+        statusCard.addView(accBtn)
+        col.addView(statusCard)
+
+        val allow = card()
+        allow.addView(label("Siempre permitido", 15, Pal.text, true))
+        allow.addView(
+            label("Aunque el bloqueo esté activo:", 11.5f, Pal.textDim)
+                .apply { setPadding(0, dp(3), 0, dp(10)) }
+        )
+        val allowed = listOf(
+            "EstudioFocus", "Gemini", "Teléfono y emergencias", "Reloj y alarmas",
+            "Controles de música", "Pantalla de inicio", "Teclado"
+        )
+        for (a in allowed) {
+            val rowItem = row().apply { setPadding(0, dp(4), 0, dp(4)) }
+            rowItem.addView(label("\u2713", 13, Pal.mint, true).apply {
+                setPadding(0, 0, dp(8), 0)
+            })
+            rowItem.addView(label(a, 13, Pal.text))
+            allow.addView(rowItem)
+        }
+        allow.addView(divider(this))
+        allow.addView(
+            label(
+                "Todo lo demás se bloquea: Instagram, WhatsApp, YouTube, el navegador y también Ajustes (para que no puedas apagar el bloqueo en caliente).",
+                11.5f, Pal.textDim
+            )
+        )
+        col.addView(allow)
+
+        val hard = card()
+        hard.addView(label("Para que no lo apagues tú", 15, Pal.text, true))
+        hard.addView(
+            label(
+                "· Se arma solo con el horario, no hay que activarlo.\n" +
+                    "· Salir de una sesión pide confirmar dos veces, escribir ESTUDIAR y esperar 15 segundos.\n" +
+                    "· Ajustes queda bloqueado durante la sesión.\n" +
+                    "· Desactivar el bloqueo automático usa el mismo trámite largo.",
+                12, Pal.textDim
+            ).apply { setPadding(0, dp(8), 0, dp(10)) }
+        )
+        val toggleBtn = pillOutline(
+            if (state.lockEnabled) "Desactivar bloqueo automático" else "Activar bloqueo automático"
+        ) {
+            ConfirmFlow.run(
+                this,
+                if (state.lockEnabled) "Desactivar el bloqueo automático" else "Activar el bloqueo automático",
+                if (state.lockEnabled) "Durante los tramos de estudio el teléfono queda libre. Se puede volver a activar cuando quieras."
+                else "El teléfono se bloqueará solo en cada tramo de estudio."
+            ) {
+                state.lockEnabled = !state.lockEnabled
+                Store.save(this, state)
+                selectTab(TAB_BLOCK)
+            }
+        }
+        toggleBtn.layoutParams = LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
+        )
+        hard.addView(toggleBtn)
+        col.addView(hard)
+
+        val test = card()
+        test.addView(label("Probar el bloqueo", 15, Pal.text, true))
+        test.addView(
+            label("Bloquea todo por 1 minuto para que veas la pantalla real.", 11.5f, Pal.textDim)
+                .apply { setPadding(0, dp(3), 0, dp(10)) }
+        )
+        val testBtn = pillOutline("Probar 1 minuto") {
+            state.testLockUntil = System.currentTimeMillis() + 60_000L
+            Store.save(this, state)
+            openLockScreen()
+        }
+        testBtn.layoutParams = LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
+        )
+        test.addView(testBtn)
+        col.addView(test)
+
+        val limits = card()
+        limits.addView(label("Lo que Android no deja sin permisos especiales", 15, Pal.text, true))
+        limits.addView(
+            label(
+                "Sin ser \"administrador del dispositivo\" (device owner) la app no puede:\n" +
+                    "· impedir que te desinstalen la app o la fuercen a cerrarse;\n" +
+                    "· volver a encender el servicio de accesibilidad sola si lo apagas desde Ajustes (por eso Ajustes queda bloqueado durante la sesión);\n" +
+                    "· sobrevivir al modo seguro ni a un reinicio con el servicio apagado;\n" +
+                    "· impedir que bajes la persiana de notificaciones.\n" +
+                    "Con device owner sí se puede todo eso, pero hay que configurarlo con el teléfono recién formateado y un cable.",
+                12, Pal.textDim
+            ).apply { setPadding(0, dp(8), 0, 0) }
+        )
+        col.addView(limits)
+
+        return scroll
+    }
+
+    // ---------------------------------------------------------------- helpers
+
+    private fun headerRow(): View {
+        val row = row().apply { setPadding(0, 0, 0, dp(14)) }
+        val t = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+        }
+        t.addView(label("EstudioFocus", 21, Pal.text, true))
+        t.addView(label("Examen 15 de enero · 8 ramos", 11.5f, Pal.textDim))
+        row.addView(t)
+        val gear = label("\u2699", 20, Pal.textDim).apply {
+            background = outlined(Pal.surfaceHi, 40, 1f, Pal.stroke)
+            setPadding(dp(10), dp(4), dp(10), dp(6))
+            isClickable = true
+            setOnClickListener { showSettings() }
+        }
+        row.addView(gear)
+        return row
+    }
+
+    private fun card(): LinearLayout = LinearLayout(this).apply {
+        orientation = LinearLayout.VERTICAL
+        background = outlined(Pal.surface, 22, 1f, Pal.stroke)
+        setPadding(dp(16), dp(14), dp(16), dp(16))
+        layoutParams = LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
+        ).apply { bottomMargin = dp(12) }
+    }
+
+    private fun pill(text: String, c1: Int, c2: Int, onClick: () -> Unit): TextView {
+        val v = label(text, 13, 0xFF0B0B12.toInt(), true).apply {
+            gravity = Gravity.CENTER
+            background = pressable(gradientBox(c1, c2, 30), 0x44FFFFFF)
+            setPadding(dp(16), dp(11), dp(16), dp(11))
+            isClickable = true
+            setOnClickListener { onClick() }
+        }
+        return v
+    }
+
+    private fun pillOutline(text: String, onClick: () -> Unit): TextView {
+        val v = label(text, 13, Pal.text, true).apply {
+            gravity = Gravity.CENTER
+            background = pressable(outlined(0x14FFFFFF, 30, 1f, 0x44FFFFFF), 0x22FFFFFF)
+            setPadding(dp(16), dp(11), dp(16), dp(11))
+            isClickable = true
+            setOnClickListener { onClick() }
+        }
+        v.layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+        return v
+    }
+
+    private fun openGemini() {
+        val pkg = BlockRules.geminiPackage(this)
+        if (pkg == null) {
+            Toast.makeText(this, "No encontré Gemini instalado en este teléfono.", Toast.LENGTH_LONG).show()
+            return
+        }
+        val i = packageManager.getLaunchIntentForPackage(pkg)
+        if (i == null) {
+            Toast.makeText(this, "No pude abrir Gemini.", Toast.LENGTH_LONG).show()
+        } else {
+            startActivity(i)
+        }
+    }
+
+    private fun openLockScreen() {
+        startActivity(Intent(this, LockActivity::class.java).putExtra("preview", true))
+    }
+
+    private fun showSettings() {
+        val dlg = AlertDialog.Builder(this, android.R.style.Theme_Material_Dialog_Alert)
+        val col = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(20), dp(18), dp(20), dp(8))
+        }
+        col.addView(label("Ajustes", 18, Pal.text, true))
+        col.addView(
+            label("El examen está fijado el 15 de enero. Todo el avance se mide contra esa fecha.", 12, Pal.textDim)
+                .apply { setPadding(0, dp(6), 0, dp(14)) }
+        )
+        val ed = EditText(this).apply {
+            inputType = InputType.TYPE_CLASS_NUMBER
+            setText(state.daysToExam().toString())
+            hint = "Días que faltan"
+            setTextColor(Pal.text)
+        }
+        col.addView(label("Días para el examen", 12, Pal.text, true))
+        col.addView(ed)
+        dlg.setView(col)
+        dlg.setNegativeButton("Cerrar", null)
+        dlg.setPositiveButton("Guardar") { _, _ ->
+            val d = ed.text.toString().toIntOrNull()
+            if (d != null && d >= 0) {
+                state.examMillis = System.currentTimeMillis() + d * 86_400_000L
+                Store.save(this, state)
+                selectTab(tab)
+            }
+        }
+        dlg.show()
+    }
+}
+
+/** Tramite largo para apagar cosas a mano: dos confirmaciones, palabra escrita y espera. */
+object ConfirmFlow {
+
+    fun run(activity: Activity, title: String, message: String, onConfirm: () -> Unit) {
+        AlertDialog.Builder(activity, android.R.style.Theme_Material_Dialog_Alert)
+            .setTitle(title)
+            .setMessage(message)
+            .setNegativeButton("Cancelar", null)
+            .setPositiveButton("Continuar") { _, _ -> secondStep(activity, onConfirm) }
+            .show()
+    }
+
+    private fun secondStep(activity: Activity, onConfirm: () -> Unit) {
+        val ctx = activity
+        val col = LinearLayout(ctx).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(ctx.dp(20), ctx.dp(16), ctx.dp(20), ctx.dp(4))
+        }
+        col.addView(
+            ctx.label("Escribe ESTUDIAR para confirmar", 13, Pal.text, true)
+        )
+        val ed = EditText(ctx).apply {
+            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_CHARACTERS
+            setTextColor(Pal.text)
+            hint = "ESTUDIAR"
+        }
+        col.addView(ed)
+        val waitLabel = ctx.label("El botón se activa en 15 s.", 11, Pal.textDim).apply {
+            setPadding(0, ctx.dp(10), 0, 0)
+        }
+        col.addView(waitLabel)
+
+        val dialog = AlertDialog.Builder(ctx, android.R.style.Theme_Material_Dialog_Alert)
+            .setTitle("Confirmación final")
+            .setView(col)
+            .setNegativeButton("Cancelar", null)
+            .setPositiveButton("Confirmar", null)
+            .create()
+        dialog.show()
+
+        val btn = dialog.getButton(AlertDialog.BUTTON_POSITIVE)
+        btn.isEnabled = false
+        var seconds = 15
+        val handler = Handler(Looper.getMainLooper())
+        val countdown = object : Runnable {
+            override fun run() {
+                seconds -= 1
+                if (seconds > 0) {
+                    btn.text = "Espera ${seconds}s"
+                    handler.postDelayed(this, 1000L)
+                } else {
+                    btn.text = "Confirmar"
+                    btn.isEnabled = true
+                    waitLabel.text = "Ya puedes confirmar."
+                }
+            }
+        }
+        btn.text = "Espera ${seconds}s"
+        handler.postDelayed(countdown, 1000L)
+
+        btn.setOnClickListener {
+            if (ed.text.toString().trim().uppercase() != "ESTUDIAR") {
+                Toast.makeText(ctx, "Escribe ESTUDIAR tal cual.", Toast.LENGTH_SHORT).show()
+                return@setOnClickListener
+            }
+            handler.removeCallbacks(countdown)
+            dialog.dismiss()
+            onConfirm()
+        }
+    }
+}
+
+private const val TAB_HOME = 0
+private const val TAB_PROGRESS = 1
+private const val TAB_BLOCK = 2

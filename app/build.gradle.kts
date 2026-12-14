@@ -11,13 +11,28 @@ android {
         applicationId = "com.estudio.focus"
         minSdk = 26
         targetSdk = 34
-        versionCode = 1
-        versionName = "1.0"
+        versionCode = 2
+        versionName = "2.0"
+    }
+
+    // Firma fija: la misma clave en cada build para que las actualizaciones se instalen
+    // encima de la version anterior y conserven los datos.
+    signingConfigs {
+        create("stable") {
+            storeFile = rootProject.file("keystore/estudiofocus.jks")
+            storePassword = "estudiofocus2027"
+            keyAlias = "estudiofocus"
+            keyPassword = "estudiofocus2027"
+        }
     }
 
     buildTypes {
-        release {
+        getByName("debug") {
+            signingConfig = signingConfigs.getByName("stable")
+        }
+        getByName("release") {
             isMinifyEnabled = false
+            signingConfig = signingConfigs.getByName("stable")
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
@@ -33,13 +48,12 @@ android {
     kotlinOptions {
         jvmTarget = "17"
     }
+
+    buildFeatures {
+        buildConfig = false
+    }
 }
 
+// Sin dependencias externas: solo el framework de Android.
 dependencies {
-    implementation("androidx.core:core-ktx:1.13.1")
-    implementation("androidx.appcompat:appcompat:1.7.0")
-    implementation("com.google.android.material:material:1.12.0")
-    implementation("androidx.constraintlayout:constraintlayout:2.1.4")
-    implementation("androidx.cardview:cardview:1.0.0")
-    implementation("com.google.code.gson:gson:2.11.0")
 }

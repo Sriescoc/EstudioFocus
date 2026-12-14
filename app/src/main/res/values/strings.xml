@@ -1,4 +1,5 @@
 <resources>
     <string name="app_name">EstudioFocus</string>
-    <string name="accessibility_service_description">Bloquea automáticamente apps distractoras durante tus sesiones de 50 minutos (10:30-13:20 y 16:00-17:50 de lunes a sábado) y se desbloquea solo en tus mini-breaks de 10 minutos, almuerzo, cierre y llamadas.</string>
+    <string name="blocker_label">EstudioFocus · Bloqueador de estudio</string>
+    <string name="accessibility_service_description">Bloquea las apps distractoras durante los tramos de estudio del horario y muestra la pantalla de estudio con Gemini, música y el tiempo que queda. Siempre deja pasar las llamadas, las alarmas, Gemini y esta app.</string>
 </resources>

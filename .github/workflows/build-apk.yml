@@ -9,7 +9,7 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - name: Descargar código del repositorio
+      - name: Descargar codigo del repositorio
         uses: actions/checkout@v4
 
       - name: Configurar JDK 17
@@ -23,11 +23,47 @@ jobs:
         with:
           gradle-version: '8.7'
 
-      - name: Compilar APK Debug
-        run: gradle assembleDebug --stacktrace
+      - name: Compilar APK firmada
+        run: gradle assembleRelease --stacktrace
 
-      - name: Subir APK listo para descargar
+      - name: Subir APK lista para instalar
         uses: actions/upload-artifact@v4
         with:
           name: EstudioFocus-APK
-          path: app/build/outputs/apk/debug/app-debug.apk
+          path: app/build/outputs/apk/release/app-release.apk
+
+  screenshots:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Descargar codigo
+        uses: actions/checkout@v4
+
+      - name: Bajar la APK compilada
+        uses: actions/download-artifact@v4
+        with:
+          name: EstudioFocus-APK
+          path: apk
+
+      - name: Activar KVM para el emulador
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Capturas reales en un telefono
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
+          script: bash scripts/shots.sh
+
+      - name: Subir capturas
+        uses: actions/upload-artifact@v4
+        with:
+          name: EstudioFocus-capturas
+          path: shots/*.png

@@ -1,0 +1,290 @@
+package com.estudio.focus.ui
+
+import android.app.Activity
+import android.content.Context
+import android.content.Intent
+import android.media.AudioManager
+import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
+import android.view.Gravity
+import android.view.KeyEvent
+import android.view.View
+import android.view.ViewGroup
+import android.view.WindowManager
+import android.widget.LinearLayout
+import android.widget.ScrollView
+import android.widget.TextView
+import com.estudio.focus.data.Store
+import com.estudio.focus.logic.BlockRules
+import com.estudio.focus.logic.Phase
+import com.estudio.focus.logic.Schedule
+import com.estudio.focus.logic.Status
+import com.estudio.focus.model.AppState
+import com.estudio.focus.service.NowPlaying
+
+/**
+ * Pantalla de bloqueo de estudio: solo cuenta regresiva, controles de musica y Gemini.
+ */
+class LockActivity : Activity() {
+
+    private lateinit var state: AppState
+    private var preview = false
+    private var ring: RingView? = null
+    private var tvRamo: TextView? = null
+    private var tvTrack: TextView? = null
+    private var btnPlay: TextView? = null
+    private var fallbackEnd = 0L
+
+    private val handler = Handler(Looper.getMainLooper())
+    private val ticker = object : Runnable {
+        override fun run() {
+            refresh()
+            handler.postDelayed(this, 1000L)
+        }
+    }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        isShowing = true
+        window.statusBarColor = Pal.bg
+        window.navigationBarColor = Pal.bg
+        window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        state = Store.load(this)
+        preview = intent?.getBooleanExtra("preview", false) ?: false
+        fallbackEnd = System.currentTimeMillis() + 25 * 60_000L
+        setContentView(build())
+    }
+
+    override fun onResume() {
+        super.onResume()
+        state = Store.load(this)
+        handler.post(ticker)
+    }
+
+    override fun onPause() {
+        super.onPause()
+        handler.removeCallbacks(ticker)
+    }
+
+    override fun onDestroy() {
+        super.onDestroy()
+        isShowing = false
+    }
+
+    @Deprecated("La pantalla de bloqueo no se cierra con atras")
+    override fun onBackPressed() {
+        if (preview) {
+            finish()
+        } else {
+            handler.postDelayed({
+                android.widget.Toast.makeText(
+                    this, "Estás en una sesión de estudio.", android.widget.Toast.LENGTH_SHORT
+                ).show()
+            }, 10)
+        }
+    }
+
+    private fun remainingMillis(): Long {
+        val st = Schedule.status(state)
+        return if (st.locked) (st.secondsLeft * 1000L).coerceAtLeast(0L) else (fallbackEnd - System.currentTimeMillis())
+    }
+
+    private fun refresh() {
+        val st = Schedule.status(state)
+        val left = remainingMillis()
+        val r = ring ?: return
+        val total = if (st.locked) {
+            val windowMillis = (Schedule.endOfCurrentWindow(state) - System.currentTimeMillis()).coerceAtLeast(1L)
+            windowMillis
+        } else {
+            (fallbackEnd - System.currentTimeMillis()).coerceAtLeast(1L)
+        }
+        val secs = left / 1000L
+        r.bigText = String.format(
+            "%02d:%02d", (secs / 60).coerceAtLeast(0), (secs % 60).coerceAtLeast(0)
+        )
+        r.smallText = if (st.phase == Phase.PAUSA) "de descanso" else "para el break"
+        r.fraction = (left.toFloat() / total.toFloat()).coerceIn(0f, 1f)
+        tvRamo?.text = state.activeCourse()?.name ?: "Elige un ramo"
+
+        val track = NowPlaying.read(this)
+        if (track != null && track.title != null) {
+            tvTrack?.text = if (track.artist.isNullOrBlank()) track.title else "${track.title} · ${track.artist}"
+        } else {
+            tvTrack?.text = if (track == null) "Música del teléfono" else "Música"
+        }
+        btnPlay?.text = if (track?.playing == true) "\u23F8" else "\u25B6"
+
+        if (!preview && !st.locked) {
+            finish()
+        }
+    }
+
+    private fun build(): View {
+        val scroll = ScrollView(this)
+        scroll.background = gradientBox(
+            0xFF1A1040.toInt(), 0xFF06060C.toInt(), 0,
+            android.graphics.drawable.GradientDrawable.Orientation.TL_BR
+        )
+        val col = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER_HORIZONTAL
+            setPadding(dp(22), dp(38), dp(22), dp(26))
+        }
+        scroll.addView(col)
+
+        val head = row().apply {
+            layoutParams = LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
+            ).apply { bottomMargin = dp(6) }
+        }
+        head.addView(label("ESTUDIOFOCUS", 11, Pal.violet, true, 0.18f))
+        head.addView(View(this).apply { layoutParams = LinearLayout.LayoutParams(0, 1, 1f) })
+        head.addView(label(if (preview) "VISTA PREVIA" else "SESIÓN ACTIVA", 10.5f, Pal.textDim, true, 0.1f))
+        col.addView(head)
+
+        col.addView(
+            label("Teléfono bloqueado", 26, Pal.text, true).apply {
+                gravity = Gravity.CENTER_HORIZONTAL
+                setPadding(0, dp(6), 0, dp(4))
+            }
+        )
+        tvRamo = label(state.activeCourse()?.name ?: "Elige un ramo", 13, Pal.mint, true).apply {
+            gravity = Gravity.CENTER_HORIZONTAL
+        }
+        col.addView(tvRamo)
+
+        val r = RingView(this).apply {
+            val size = dp(240)
+            layoutParams = LinearLayout.LayoutParams(size, size).apply {
+                gravity = Gravity.CENTER_HORIZONTAL
+                topMargin = dp(18)
+            }
+            accentStart = Pal.violet
+            accentEnd = Pal.mint
+        }
+        ring = r
+        col.addView(r)
+
+        // Reproductor
+        val player = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            background = outlined(0x14FFFFFF, 24, 1f, 0x22FFFFFF)
+            setPadding(dp(16), dp(14), dp(16), dp(16))
+            layoutParams = LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
+            ).apply { topMargin = dp(18) }
+        }
+        tvTrack = label("Música", 12.5f, Pal.textDim, true).apply {
+            gravity = Gravity.CENTER_HORIZONTAL
+            maxLines = 1
+        }
+        player.addView(tvTrack)
+
+        val controls = row().apply {
+            gravity = Gravity.CENTER
+            setPadding(0, dp(12), 0, 0)
+        }
+        val prev = mediaButton("\u23EE") { mediaKey(KeyEvent.KEYCODE_MEDIA_PREVIOUS) }
+        val play = mediaButton("\u25B6") { mediaKey(KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE) }
+        btnPlay = play
+        val next = mediaButton("\u23ED") { mediaKey(KeyEvent.KEYCODE_MEDIA_NEXT) }
+        controls.addView(prev)
+        controls.addView(View(this).apply { layoutParams = LinearLayout.LayoutParams(dp(18), 1) })
+        controls.addView(play)
+        controls.addView(View(this).apply { layoutParams = LinearLayout.LayoutParams(dp(18), 1) })
+        controls.addView(next)
+        player.addView(controls)
+        col.addView(player)
+
+        // Gemini
+        val gemini = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER
+            background = pressable(gradientBox(Pal.violet, 0xFF4B7BFF.toInt(), 26))
+            setPadding(dp(18), dp(15), dp(18), dp(15))
+            isClickable = true
+            layoutParams = LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
+            ).apply { topMargin = dp(12) }
+            setOnClickListener { openGemini() }
+        }
+        gemini.addView(label("\u2726", 17, 0xFF08080F.toInt(), true).apply { setPadding(0, 0, dp(8), 0) })
+        gemini.addView(label("Abrir Gemini", 15, 0xFF08080F.toInt(), true))
+        col.addView(gemini)
+
+        val note = label(
+            if (preview) "Así se ve el teléfono durante una sesión."
+            else "Solo Gemini, música y el tiempo que queda. Nada más.",
+            11.5f, Pal.textDim
+        ).apply {
+            gravity = Gravity.CENTER_HORIZONTAL
+            setPadding(0, dp(14), 0, dp(4))
+        }
+        col.addView(note)
+
+        val exit = label(if (preview) "Cerrar" else "Salir de la sesión", 11.5f, Pal.textDim).apply {
+            gravity = Gravity.CENTER_HORIZONTAL
+            setPadding(dp(10), dp(12), dp(10), dp(12))
+            isClickable = true
+            setOnClickListener {
+                if (preview) {
+                    finish()
+                } else {
+                    ConfirmFlow.run(
+                        this@LockActivity,
+                        "Terminar la sesión antes",
+                        "Se suelta el bloqueo hasta el final de este tramo. ¿Seguro?",
+                    ) {
+                        state.sessionSkippedUntil = Schedule.endOfCurrentWindow(state)
+                        Store.save(this@LockActivity, state)
+                        finish()
+                    }
+                }
+            }
+        }
+        col.addView(exit)
+
+        return scroll
+    }
+
+    private fun mediaButton(symbol: String, onClick: () -> Unit): TextView =
+        label(symbol, 17, Pal.text, false).apply {
+            gravity = Gravity.CENTER
+            background = pressable(outlined(0x22FFFFFF, 40, 1f, 0x33FFFFFF), 0x33FFFFFF)
+            isClickable = true
+            layoutParams = LinearLayout.LayoutParams(dp(56), dp(56))
+            setOnClickListener {
+                it.animate().scaleX(0.9f).scaleY(0.9f).setDuration(60).withEndAction {
+                    it.animate().scaleX(1f).scaleY(1f).setDuration(120).start()
+                }.start()
+                onClick()
+            }
+        }
+
+    private fun mediaKey(code: Int) {
+        try {
+            val am = getSystemService(Context.AUDIO_SERVICE) as AudioManager
+            am.dispatchMediaKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, code))
+            am.dispatchMediaKeyEvent(KeyEvent(KeyEvent.ACTION_UP, code))
+            handler.postDelayed({ refresh() }, 350L)
+        } catch (e: Exception) {
+        }
+    }
+
+    private fun openGemini() {
+        val pkg = BlockRules.geminiPackage(this)
+        if (pkg == null) {
+            android.widget.Toast.makeText(this, "No encontré Gemini instalado.", android.widget.Toast.LENGTH_LONG).show()
+            return
+        }
+        val i = packageManager.getLaunchIntentForPackage(pkg)
+        if (i != null) startActivity(i)
+    }
+
+    companion object {
+        @Volatile
+        var isShowing = false
+    }
+}

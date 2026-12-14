@@ -1,98 +1,89 @@
 package com.estudio.focus.model
 
-enum class Difficulty(val label: String, val weight: Double) {
-    ALTA("Pesada · Alta", 1.35),
-    MEDIA("Media", 1.0),
-    BAJA("Liviana · Baja", 0.75);
+import java.util.Calendar
 
-    fun next(): Difficulty = when (this) {
-        ALTA -> MEDIA
-        MEDIA -> BAJA
-        BAJA -> ALTA
-    }
-}
-
-enum class MacroBlockType(val label: String, val pomodoros: Int) {
-    MANANA("Macro-Bloque Mañana (10:30–13:20)", 3),
-    TARDE("Macro-Bloque Tarde (16:00–17:50)", 2)
-}
-
-enum class YieldLevel(val code: Int, val label: String, val multiplier: Double) {
-    MUY_POCO(1, "Muy poco · Trabado (0.4x)", 0.4),
-    POCO(2, "Poco · Lento (0.7x)", 0.7),
-    NORMAL(3, "Normal · Estándar (1.0x)", 1.0),
-    MUCHO(4, "Mucho · Rindió harto (1.3x)", 1.3),
-    EXCELENTE(5, "Excelente · Volé (1.6x)", 1.6)
-}
-
-data class Course(
+/** Un ramo del semestre. El avance se marca clase por clase y ayudantia por ayudantia. */
+class Course(
     val id: String,
     val name: String,
-    var difficulty: Difficulty,
-    val totalClasses: Int,
+    val shortName: String,
+    val totalClases: Int,
     val totalAyudantias: Int,
-    val totalEjercicios: Int,
-    val canvasDetail: String,
-    var completedClasses: Int = 0,
-    var completedAyudantias: Int = 0,
-    var completedEjercicios: Int = 0,
-    var effectiveBlocksWeighted: Double = 0.0,
-    var rawBlocksCount: Int = 0,
-    var lastStudiedEpochMillis: Long = 0L,
-    var manualOverridePercent: Int? = null
+    val accent: Int,
+    val doneClases: MutableSet<Int> = LinkedHashSet(),
+    val doneAyudantias: MutableSet<Int> = LinkedHashSet(),
+    var lastStudied: Long = 0L
 ) {
-    val totalItems: Int
-        get() = (totalClasses + totalAyudantias + totalEjercicios).coerceAtLeast(1)
+    val clasesHechas: Int get() = doneClases.size
+    val ayudantiasHechas: Int get() = doneAyudantias.size
+    val totalItems: Int get() = totalClases + totalAyudantias
+    val hechos: Int get() = clasesHechas + ayudantiasHechas
+    val faltan: Int get() = (totalItems - hechos).coerceAtLeast(0)
+    val pct: Int get() = if (totalItems <= 0) 0 else (hechos * 100 / totalItems)
 
-    val completedItems: Int
-        get() = (completedClasses + completedAyudantias + completedEjercicios).coerceAtMost(totalItems)
+    fun toggleClase(n: Int) {
+        if (!doneClases.remove(n)) doneClases.add(n)
+    }
 
-    fun computedEstimatedPercent(): Int {
-        manualOverridePercent?.let { return it.coerceIn(0, 100) }
-        val itemRatio = completedItems.toDouble() / totalItems.toDouble()
-        // Target reference: ~1 weighted macro-block per ~6 academic items adjusted by difficulty
-        val targetWeightedBlocks = (totalItems / 5.5) * difficulty.weight
-        val effortRatio = if (targetWeightedBlocks > 0) {
-            (effectiveBlocksWeighted / targetWeightedBlocks).coerceIn(0.0, 1.0)
-        } else 0.0
-
-        val blended = if (completedItems > 0) {
-            (itemRatio * 0.65) + (effortRatio * 0.35)
-        } else {
-            effortRatio * 0.85
-        }
-        return (blended * 100.0).toInt().coerceIn(0, 100)
+    fun toggleAyudantia(n: Int) {
+        if (!doneAyudantias.remove(n)) doneAyudantias.add(n)
     }
 }
 
-data class StudySessionLog(
-    val id: Long,
-    val timestampMillis: Long,
-    val dateKey: String,
-    val macroBlock: MacroBlockType,
-    val courseId: String,
-    val courseName: String,
-    val studiedClasses: Boolean,
-    val studiedAyudantias: Boolean,
-    val studiedEjercicios: Boolean,
-    val classesDelta: Int,
-    val ayudantiasDelta: Int,
-    val ejerciciosDelta: Int,
-    val yieldLevel: YieldLevel,
-    val note: String
-)
-
-data class AppState(
+class AppState(
     val courses: MutableList<Course>,
-    val logs: MutableList<StudySessionLog> = mutableListOf(),
+    var examMillis: Long,
     var activeCourseId: String? = null,
-    var activeBlockDateKey: String? = null,
-    var activeBlockType: MacroBlockType? = null,
-    var selClasses: Boolean = true,
-    var selAyudantias: Boolean = false,
-    var selEjercicios: Boolean = true,
-    var totalStudyDaysPlanned: Int = 24,
-    var startEpochMillis: Long = System.currentTimeMillis(),
     var lockEnabled: Boolean = true,
-    var testLockUntilMillis: Long = 0L
-)
+    var testLockUntil: Long = 0L,
+    var sessionSkippedUntil: Long = 0L
+) {
+    val totalHechos: Int get() = courses.fold(0) { acc, c -> acc + c.hechos }
+    val totalItems: Int get() = courses.fold(0) { acc, c -> acc + c.totalItems }
+    val pctGlobal: Int get() = if (totalItems <= 0) 0 else (totalHechos * 100 / totalItems)
+
+    fun course(id: String?): Course? = courses.firstOrNull { it.id == id }
+
+    fun activeCourse(): Course? = course(activeCourseId) ?: courses.firstOrNull()
+
+    fun daysToExam(now: Long = System.currentTimeMillis()): Int {
+        val a = startOfDay(now)
+        val b = startOfDay(examMillis)
+        return Math.round((b - a).toDouble() / 86_400_000.0).toInt()
+    }
+
+    companion object {
+        fun startOfDay(millis: Long): Long {
+            val c = Calendar.getInstance()
+            c.timeInMillis = millis
+            c.set(Calendar.HOUR_OF_DAY, 0)
+            c.set(Calendar.MINUTE, 0)
+            c.set(Calendar.SECOND, 0)
+            c.set(Calendar.MILLISECOND, 0)
+            return c.timeInMillis
+        }
+    }
+}
+
+object Catalog {
+
+    fun defaultExamMillis(): Long {
+        val c = Calendar.getInstance()
+        c.set(2027, Calendar.JANUARY, 15, 9, 0, 0)
+        c.set(Calendar.MILLISECOND, 0)
+        return c.timeInMillis
+    }
+
+    fun courses(): MutableList<Course> = mutableListOf(
+        Course("corp_fin", "Corporate Finance", "Corporate", 17, 10, 0xFF7C6CFF.toInt()),
+        Course("fin_analysis", "Financial Analysis", "Fin. Analysis", 20, 5, 0xFF2ED3B7.toInt()),
+        Course("intl_fin", "International Finance", "Intl Finance", 25, 0, 0xFFFF8A5C.toInt()),
+        Course("supply_chain", "Supply Chain Management", "Supply Chain", 20, 0, 0xFF4FA8FF.toInt()),
+        Course("intl_trade", "International Trade", "Intl Trade", 22, 5, 0xFFFFC94D.toInt()),
+        Course("dyn_global", "Dynamic Global Forces", "Dyn. Global", 15, 0, 0xFFFF6B9A.toInt()),
+        Course("global_bus_env", "Global Business Environments", "Global Env.", 22, 0, 0xFF9BE15D.toInt()),
+        Course("marketing_1", "Marketing I", "Marketing", 11, 0, 0xFFB388FF.toInt())
+    )
+
+    fun accentFor(id: String): Int = courses().firstOrNull { it.id == id }?.accent ?: 0xFF7C6CFF.toInt()
+}

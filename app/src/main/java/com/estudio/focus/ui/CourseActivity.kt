@@ -1,0 +1,216 @@
+package com.estudio.focus.ui
+
+import android.app.Activity
+import android.content.Intent
+import android.os.Bundle
+import android.view.Gravity
+import android.view.View
+import android.view.ViewGroup
+import android.widget.ImageView
+import android.widget.LinearLayout
+import android.widget.ScrollView
+import android.widget.TextView
+import com.estudio.focus.data.Store
+import com.estudio.focus.model.AppState
+import com.estudio.focus.model.Course
+
+class CourseActivity : Activity() {
+
+    private lateinit var state: AppState
+    private lateinit var course: Course
+    private lateinit var chipsHost: LinearLayout
+    private lateinit var tvCounts: TextView
+    private lateinit var bar: BarView
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        window.statusBarColor = Pal.bg
+        window.navigationBarColor = Pal.bg
+        state = Store.load(this)
+        val id = intent.getStringExtra("courseId")
+        val found = state.course(id)
+        if (found == null) {
+            finish()
+            return
+        }
+        course = found
+        setContentView(build())
+    }
+
+    private fun build(): View {
+        val scroll = ScrollView(this)
+        val col = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(0, 0, 0, dp(28))
+        }
+        scroll.addView(col)
+
+        // Portada con la imagen del ramo
+        val cover = android.widget.FrameLayout(this).apply {
+            layoutParams = LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(190)
+            )
+        }
+        val img = Images.cover(this, course.id, 190).apply {
+            layoutParams = android.widget.FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT
+            )
+        }
+        cover.addView(img)
+        val scrim = View(this).apply {
+            background = gradientBox(
+                0xCC08080F.toInt(), 0x1108080F.toInt(), 0,
+                android.graphics.drawable.GradientDrawable.Orientation.BOTTOM_TOP
+            )
+            layoutParams = android.widget.FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT
+            )
+        }
+        cover.addView(scrim)
+
+        val back = label("\u2190", 20, Pal.text, true).apply {
+            background = pressable(outlined(0x66000000, 40, 1f, 0x33FFFFFF))
+            setPadding(dp(11), dp(5), dp(13), dp(7))
+            isClickable = true
+            setOnClickListener { finish() }
+        }
+        val backLp = android.widget.FrameLayout.LayoutParams(
+            ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT
+        ).apply {
+            setMargins(dp(16), dp(42), 0, 0)
+        }
+        cover.addView(back, backLp)
+
+        val titles = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+        }
+        titles.addView(label(course.shortName.uppercase(), 10.5f, course.accent, true, 0.14f))
+        titles.addView(label(course.name, 22, Pal.text, true).apply { setPadding(0, dp(4), 0, 0) })
+        val titlesLp = android.widget.FrameLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
+        ).apply {
+            setMargins(dp(18), 0, dp(18), dp(16))
+            gravity = Gravity.BOTTOM
+        }
+        cover.addView(titles, titlesLp)
+        col.addView(cover)
+
+        val body = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(16), dp(16), dp(16), 0)
+        }
+        col.addView(body)
+
+        val stats = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            background = outlined(Pal.surface, 22, 1f, Pal.stroke)
+            setPadding(dp(16), dp(14), dp(16), dp(16))
+            layoutParams = LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
+            ).apply { bottomMargin = dp(14) }
+        }
+        val head = row()
+        head.addView(label("Avance del ramo", 14, Pal.text, true).apply {
+            layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+        })
+        tvCounts = label("", 13, course.accent, true)
+        head.addView(tvCounts)
+        stats.addView(head)
+        bar = BarView(this).apply {
+            startColor = course.accent
+            endColor = Pal.mint
+        }
+        stats.addView(bar, LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, dp(8)
+        ).apply { topMargin = dp(10) })
+        val detail = label("", 11.5f, Pal.textDim).apply { setPadding(0, dp(8), 0, 0) }
+        detail.tag = "detail"
+        stats.addView(detail)
+        body.addView(stats)
+
+        chipsHost = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        body.addView(chipsHost)
+
+        refresh()
+        return scroll
+    }
+
+    private fun refresh() {
+        chipsHost.removeAllViews()
+        val faltan = course.faltan
+        tvCounts.text = "${course.pct}%"
+        bar.progress = course.pct / 100f
+        (chipsHost.tag)
+        val statsCard = chipsHost.parent as? LinearLayout
+        statsCard?.findViewWithTag<TextView>("detail")?.text =
+            "${course.clasesHechas}/${course.totalClases} clases · ${course.ayudantiasHechas}/${course.totalAyudantias} ayudantías · faltan $faltan"
+
+        chipsHost.addView(sectionTitle("Clases", course.clasesHechas, course.totalClases))
+        chipsHost.addView(chipGrid(course.totalClases, course.doneClases) { n -> course.toggleClase(n) })
+        if (course.totalAyudantias > 0) {
+            chipsHost.addView(sectionTitle("Ayudantías", course.ayudantiasHechas, course.totalAyudantias))
+            chipsHost.addView(
+                chipGrid(course.totalAyudantias, course.doneAyudantias) { n -> course.toggleAyudantia(n) }
+            )
+        }
+        chipsHost.addView(
+            label(
+                "Marca lo que ya viste. El porcentaje es simple: ítems marcados sobre el total del ramo.",
+                11.5f, Pal.textDim
+            ).apply { setPadding(0, dp(14), 0, dp(4)) }
+        )
+    }
+
+    private fun sectionTitle(title: String, done: Int, total: Int): View {
+        val row = row().apply { setPadding(0, dp(10), 0, dp(10)) }
+        row.addView(label(title, 15, Pal.text, true).apply {
+            layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+        })
+        row.addView(label("$done de $total", 12, Pal.textDim, true))
+        return row
+    }
+
+    private fun chipGrid(total: Int, done: Set<Int>, toggle: (Int) -> Unit): View {
+        val host = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        val perRow = 5
+        var i = 1
+        while (i <= total) {
+            val row = row()
+            for (k in 0 until perRow) {
+                val n = i + k
+                if (n > total) break
+                row.addView(chip(n, done.contains(n)) {
+                    toggle(n)
+                    Store.save(this, state)
+                    refresh()
+                })
+            }
+            host.addView(row)
+            i += perRow
+        }
+        return host
+    }
+
+    private fun chip(n: Int, isDone: Boolean, onClick: () -> Unit): View {
+        val tv = label(if (isDone) "\u2713" else n.toString(), 13, if (isDone) 0xFF08080F.toInt() else Pal.textDim, true).apply {
+            gravity = Gravity.CENTER
+            background = pressable(
+                if (isDone) gradientBox(course.accent, Pal.mint, 16)
+                else outlined(Pal.surfaceHi, 16, 1f, Pal.stroke)
+            )
+            isClickable = true
+            setOnClickListener {
+                it.animate().scaleX(0.88f).scaleY(0.88f).setDuration(70).withEndAction {
+                    it.animate().scaleX(1f).scaleY(1f).setDuration(110).start()
+                }.start()
+                onClick()
+            }
+        }
+        val lp = LinearLayout.LayoutParams(dp(56), dp(46)).apply {
+            marginEnd = dp(8)
+            bottomMargin = dp(8)
+        }
+        tv.layoutParams = lp
+        return tv
+    }
+}
