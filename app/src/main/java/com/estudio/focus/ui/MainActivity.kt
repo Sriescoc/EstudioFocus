@@ -21,8 +21,11 @@ import android.widget.TextView
 import android.widget.Toast
 import com.estudio.focus.data.Store
 import com.estudio.focus.logic.BlockRules
+import com.estudio.focus.logic.Pace
+import com.estudio.focus.logic.PaceState
 import com.estudio.focus.logic.Phase
 import com.estudio.focus.logic.Schedule
+import com.estudio.focus.logic.Seed
 import com.estudio.focus.logic.Status
 import com.estudio.focus.model.AppState
 import com.estudio.focus.model.Course
@@ -63,6 +66,11 @@ class MainActivity : Activity() {
             Store.save(this, state)
         }
 
+        intent?.getStringExtra("seed")?.let { kind ->
+            Seed.apply(state, kind)
+            Store.save(this, state)
+        }
+
         when (intent?.getStringExtra("tab")) {
             "avance" -> tab = TAB_PROGRESS
             "bloqueo" -> tab = TAB_BLOCK
@@ -81,6 +89,12 @@ class MainActivity : Activity() {
         if (intent?.getBooleanExtra("testlock", false) == true) {
             state.testLockUntil = System.currentTimeMillis() + 30 * 60_000L
             Store.save(this, state)
+        }
+        intent?.getStringExtra("seed")?.let { kind ->
+            state = Store.load(this)
+            Seed.apply(state, kind)
+            Store.save(this, state)
+            selectTab(TAB_HOME)
         }
         when (intent?.getStringExtra("tab")) {
             "avance" -> selectTab(TAB_PROGRESS)
@@ -298,32 +312,70 @@ class MainActivity : Activity() {
 
     private fun todayCard(): View {
         val card = card()
-        val target = state.dailyTarget()
-        val done = state.marksToday()
+        val p = state.pace()
+        val color = when (p.state) {
+            PaceState.MUY_ATRASADO -> Pal.danger
+            PaceState.ATRASADO -> Pal.amber
+            PaceState.AL_DIA -> Pal.mint
+            PaceState.ADELANTADO -> Pal.violet
+            PaceState.MUY_ADELANTADO -> 0xFF4FA8FF.toInt()
+        }
+
         val head = row()
         head.addView(label("HOY", 10.5f, Pal.mint, true, 0.14f))
         head.addView(View(this).apply { layoutParams = LinearLayout.LayoutParams(0, 1, 1f) })
-        head.addView(label("meta: $target ítems", 11.5f, Pal.textDim, true))
-        card.addView(head)
-        card.addView(
-            label(
-                if (target == 0) "Meta cumplida" else "$done de $target ítems marcados hoy",
-                17, Pal.text, true
-            ).apply { setPadding(0, dp(6), 0, dp(10)) }
-        )
-        val bar = BarView(this).apply {
-            progress = if (target <= 0) 1f else done.toFloat() / target.toFloat()
-            startColor = Pal.mint
-            endColor = Pal.violet
+        val chip = label(p.state.label, 10f, color, true, 0.10f).apply {
+            background = outlined(0x1AFFFFFF, 30, 1f, color)
+            setPadding(dp(10), dp(5), dp(10), dp(5))
         }
-        card.addView(bar, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(8)))
+        head.addView(chip)
+        card.addView(head)
+
+        card.addView(
+            label(p.mensaje, 17, Pal.text, true).apply { setPadding(0, dp(9), 0, dp(4)) }
+        )
+        card.addView(label(p.detalle, 11.5f, Pal.textDim))
+
+        val bar = BarView(this).apply {
+            progress = when {
+                p.expected <= 0 -> if (p.done > 0) 1f else 0f
+                else -> p.done.toFloat() / p.expected.toFloat()
+            }
+            startColor = color
+            endColor = Pal.mint
+        }
+        card.addView(
+            bar,
+            LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(8)).apply { topMargin = dp(10) }
+        )
+        card.addView(
+            label("Hoy: ${state.marksToday()} marcados · te toca ${p.todayTarget}", 11.5f, Pal.textDim)
+                .apply { setPadding(0, dp(8), 0, 0) }
+        )
+
+        val caja = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            background = outlined(0x14FFFFFF, 18, 1f, color)
+            setPadding(dp(14), dp(12), dp(14), dp(12))
+            layoutParams = LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
+            ).apply { topMargin = dp(12) }
+        }
+        caja.addView(label("Mañana: ${p.tomorrowTarget} ítem(s)", 15, Pal.text, true))
+        caja.addView(
+            label(
+                "Para volver al promedio con los ${p.daysLeft} días de estudio que quedan · el plan es ${Pace.num(p.planPerDay)} por día",
+                11, Pal.textDim
+            ).apply { setPadding(0, dp(3), 0, 0) }
+        )
+        card.addView(caja)
 
         val racha = state.streak()
         card.addView(
             label(
                 if (racha > 0) "Racha: $racha día(s) marcando ítems" else "Marca algo hoy para empezar la racha",
                 11.5f, Pal.textDim
-            ).apply { setPadding(0, dp(8), 0, 0) }
+            ).apply { setPadding(0, dp(10), 0, 0) }
         )
         card.addView(weekChart())
 

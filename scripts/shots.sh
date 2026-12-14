@@ -161,6 +161,43 @@ startapp -n $PKG/.ui.MainActivity --ez lock true
 wait_for "LockActivity" || true
 shot 10-pantalla-bloqueo
 
+# 7) Ritmo: tres casos sembrados a proposito (atrasado, al dia y adelantado).
+# La misma cuenta que hace la app, para que quede en el log junto a las capturas.
+python3 - <<'EOF'
+import datetime
+exam = datetime.date(2027, 1, 15)
+today = datetime.date(2026, 12, 14)
+feriados = {datetime.date(2026, 12, 25), datetime.date(2026, 12, 31), datetime.date(2027, 1, 1)}
+def estudio(d): return d.weekday() != 6 and d not in feriados
+# el plan parte seis dias de estudio atras
+inicio = today
+n = 0
+while n < 6:
+    inicio -= datetime.timedelta(days=1)
+    if estudio(inicio): n += 1
+pasados = sum(1 for i in range((today - inicio).days) if estudio(inicio + datetime.timedelta(days=i)))
+quedan = sum(1 for i in range(1, (exam - today).days + 1) if estudio(today + datetime.timedelta(days=i)))
+total_dias = pasados + quedan + (1 if estudio(today) else 0)
+items = 172
+esperado = round(items * pasados / total_dias)
+print(f"RITMO: inicio={inicio} pasados={pasados} quedan={quedan} dias_totales={total_dias} plan_por_dia={items/total_dias:.2f} esperado={esperado}")
+for nombre, hechos in (("atrasado", 8), ("aldia", 28), ("adelantado", 70)):
+    faltan = items - hechos
+    print(f"  {nombre}: hechos={hechos} ratio={hechos/esperado:.2f} mañana={-(-faltan//quedan)} hoy={-(-faltan//(quedan+1))}")
+EOF
+
+startapp -n $PKG/.ui.MainActivity --es seed atrasado
+wait_for "$PKG" || true
+shot 11-ritmo-atrasado
+
+startapp -n $PKG/.ui.MainActivity --es seed aldia
+wait_for "$PKG" || true
+shot 12-ritmo-al-dia
+
+startapp -n $PKG/.ui.MainActivity --es seed adelantado
+wait_for "$PKG" || true
+shot 13-ritmo-adelantado
+
 adb shell dumpsys accessibility | grep -iE "estudiofocus" | head -3 || true
 adb logcat -d > logcat.txt || true
 grep -iE "estudio|AndroidRuntime|FATAL|not responding" logcat.txt | tail -40 || true

@@ -1,9 +1,21 @@
-# EstudioFocus v3
+# EstudioFocus v4
 
 App Android nativa (Kotlin, sin dependencias externas) para estudiar con el telefono bloqueado.
 Materias, clases y ayudantias marcadas a mano, avance medido contra el examen del 15 de enero en dias
 de estudio de verdad (sin domingos ni feriados), y una pantalla de bloqueo con cuenta regresiva, musica
 y Gemini.
+
+## Que cambio en la v4
+
+- **Ritmo dinamico.** La tarjeta de HOY compara lo marcado contra lo que deberia llevar a esta
+  altura del plan y dice en que situacion estas: MUY ATRASADO, ATRASADO, AL DIA, ADELANTADO o MUY
+  ADELANTADO. El esperado sale de los items totales repartidos en los dias de estudio del plan
+  (desde el primer dia con marcas hasta el examen, sin domingos ni feriados).
+- **Meta recalculada para mañana.** Muestra cuantos items marcar mañana para volver al promedio:
+  lo que falta repartido en los dias de estudio que quedan. Si vas adelantado la meta baja sola;
+  si vas atrasado sube.
+- Los casos de las capturas se siembran con un intent explicito (`--es seed atrasado|aldia|adelantado`);
+  en uso normal no se ejecuta.
 
 ## Que cambio en la v3
 
@@ -72,6 +84,8 @@ app/src/main/java/com/estudio/focus/
   data/Store.kt        persistencia en SharedPreferences (JSON del framework)
   logic/Schedule.kt    horario de tramos y estado actual
   logic/StudyCalendar.kt  dias de estudio: domingos y feriados no cuentan
+  logic/Pace.kt        ritmo (atrasado/al dia/adelantado) y meta recalculada
+  logic/Seed.kt        datos de ejemplo solo para las capturas del build
   logic/BlockRules.kt  lista estricta de paquetes permitidos
   service/BlockerService.kt   servicio de accesibilidad con revision cada 600 ms
   service/NowPlaying.kt       lectura de la cancion actual (opcional)

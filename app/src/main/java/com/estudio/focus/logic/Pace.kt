@@ -1,0 +1,123 @@
+package com.estudio.focus.logic
+
+import com.estudio.focus.model.AppState
+import java.util.Calendar
+import java.util.Locale
+import kotlin.math.ceil
+import kotlin.math.roundToInt
+
+/** Como va el avance contra lo que deberia llevar a esta altura del plan. */
+enum class PaceState(val label: String) {
+    MUY_ATRASADO("MUY ATRASADO"),
+    ATRASADO("ATRASADO"),
+    AL_DIA("AL DÍA"),
+    ADELANTADO("ADELANTADO"),
+    MUY_ADELANTADO("MUY ADELANTADO")
+}
+
+/**
+ * Foto del ritmo: lo que deberia llevar hecho, lo que lleva, y cuantos items tiene que marcar
+ * mañana para volver al promedio con los dias de estudio que quedan.
+ */
+class Pace(
+    val state: PaceState,
+    val expected: Int,
+    val done: Int,
+    val diff: Int,
+    val dayNumber: Int,
+    val daysTotal: Int,
+    val daysLeft: Int,
+    val planPerDay: Double,
+    val todayTarget: Int,
+    val tomorrowTarget: Int,
+    val totalItems: Int
+) {
+    val mensaje: String
+        get() = when {
+            expected <= 0 && done <= 0 -> "Partimos hoy: la meta del plan es ${num(planPerDay)} ítems por día."
+            expected <= 0 -> "Vas $done ítem(s) marcados y el plan todavía no te pedía nada."
+            diff == 0 -> "Vas justo en el promedio del plan."
+            diff < 0 -> "Vas ${-diff} ítem(s) bajo el promedio."
+            else -> "Vas $diff ítem(s) sobre el promedio."
+        }
+
+    val detalle: String
+        get() = "Deberías llevar $expected a esta altura · día $dayNumber de $daysTotal de estudio."
+
+    companion object {
+        fun num(v: Double): String = String.format(Locale.US, "%.1f", v)
+    }
+}
+
+object PaceCalculator {
+
+    /**
+     * El plan arranca el dia en que la app vio el primer avance (o el primer dia con marcas).
+     * Los dias se cuentan de estudio: sin domingos ni feriados.
+     */
+    fun compute(state: AppState, now: Long = System.currentTimeMillis()): Pace {
+        val total = state.totalItems
+        val done = state.totalHechos
+        val start = state.planStart(now)
+        val hoy = AppState.startOfDay(now)
+        val examen = AppState.startOfDay(state.examMillis)
+
+        // Dias de estudio ya pasados (sin contar hoy) y dias de estudio que quedan (sin hoy).
+        val ayer = Calendar.getInstance().apply {
+            timeInMillis = hoy
+            add(Calendar.DAY_OF_YEAR, -1)
+        }.timeInMillis
+        val pasados = if (start > ayer) 0 else StudyCalendar.studyDaysBetween(start, ayer)
+        val manana = Calendar.getInstance().apply {
+            timeInMillis = hoy
+            add(Calendar.DAY_OF_YEAR, 1)
+        }.timeInMillis
+        val quedan = if (manana > examen) 0 else StudyCalendar.studyDaysBetween(manana, examen)
+
+        val hoyEsEstudio = StudyCalendar.isStudyDay(hoy)
+        val diasTotales = pasados + quedan + (if (hoyEsEstudio) 1 else 0)
+        val planPorDia = if (diasTotales > 0) total.toDouble() / diasTotales.toDouble() else 0.0
+
+        // Lo que deberia llevar hecho al empezar hoy.
+        val esperado = if (diasTotales > 0) {
+            (total.toDouble() * pasados.toDouble() / diasTotales.toDouble()).roundToInt()
+        } else 0
+
+        val faltan = (total - done).coerceAtLeast(0)
+        val diasQueQuedanContandoHoy = quedan + (if (hoyEsEstudio) 1 else 0)
+        val metaHoy = when {
+            faltan == 0 -> 0
+            diasQueQuedanContandoHoy <= 0 -> faltan
+            else -> ceil(faltan.toDouble() / diasQueQuedanContandoHoy.toDouble()).toInt()
+        }
+        val metaManana = when {
+            faltan == 0 -> 0
+            quedan <= 0 -> faltan
+            else -> ceil(faltan.toDouble() / quedan.toDouble()).toInt()
+        }
+
+        val ratio = if (esperado <= 0) 1.0 else done.toDouble() / esperado.toDouble()
+        val estado = when {
+            esperado <= 0 -> PaceState.AL_DIA
+            ratio < 0.40 -> PaceState.MUY_ATRASADO
+            ratio < 0.75 -> PaceState.ATRASADO
+            ratio <= 1.25 -> PaceState.AL_DIA
+            ratio <= 1.80 -> PaceState.ADELANTADO
+            else -> PaceState.MUY_ADELANTADO
+        }
+
+        return Pace(
+            state = estado,
+            expected = esperado,
+            done = done,
+            diff = done - esperado,
+            dayNumber = (pasados + 1).coerceAtMost(diasTotales.coerceAtLeast(1)),
+            daysTotal = diasTotales,
+            daysLeft = quedan,
+            planPerDay = planPorDia,
+            todayTarget = metaHoy,
+            tomorrowTarget = metaManana,
+            totalItems = total
+        )
+    }
+}

@@ -45,6 +45,7 @@ object Store {
         root.put("lockEnabled", state.lockEnabled)
         root.put("testLockUntil", state.testLockUntil)
         root.put("sessionSkippedUntil", state.sessionSkippedUntil)
+        root.put("planStart", state.planStartMillis)
         val arr = JSONArray()
         for (c in state.courses) {
             val o = JSONObject()
@@ -86,7 +87,8 @@ object Store {
                 activeCourseId = root.optString("activeCourseId").ifBlank { null },
                 lockEnabled = root.optBoolean("lockEnabled", true),
                 testLockUntil = root.optLong("testLockUntil", 0L),
-                sessionSkippedUntil = root.optLong("sessionSkippedUntil", 0L)
+                sessionSkippedUntil = root.optLong("sessionSkippedUntil", 0L),
+                planStartMillis = root.optLong("planStart", 0L)
             )
             val marks = root.optJSONObject("marksByDay")
             if (marks != null) {

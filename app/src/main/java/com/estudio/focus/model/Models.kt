@@ -1,5 +1,7 @@
 package com.estudio.focus.model
 
+import com.estudio.focus.logic.Pace
+import com.estudio.focus.logic.PaceCalculator
 import com.estudio.focus.logic.StudyCalendar
 import java.util.Calendar
 
@@ -56,7 +58,9 @@ class AppState(
     var testLockUntil: Long = 0L,
     var sessionSkippedUntil: Long = 0L,
     /** Items marcados por dia, con la fecha como clave (aaaa-mm-dd). */
-    val marksByDay: MutableMap<String, Int> = LinkedHashMap()
+    val marksByDay: MutableMap<String, Int> = LinkedHashMap(),
+    /** Primer dia del plan (cuando empezo a contar el avance). 0 = se deduce. */
+    var planStartMillis: Long = 0L
 ) {
     val totalHechos: Int get() = courses.fold(0) { acc, c -> acc + c.hechos }
     val totalItems: Int get() = courses.fold(0) { acc, c -> acc + c.totalItems }
@@ -111,6 +115,26 @@ class AppState(
         }
         return out
     }
+
+    /** Primer dia del plan: el guardado, o el dia de la primera marca, o hoy. */
+    fun planStart(now: Long = System.currentTimeMillis()): Long {
+        if (planStartMillis > 0L) return planStartMillis
+        val primera = marksByDay.keys.minOrNull()
+        if (primera != null) {
+            try {
+                val partes = primera.split("-")
+                val c = Calendar.getInstance()
+                c.set(partes[0].toInt(), partes[1].toInt() - 1, partes[2].toInt(), 0, 0, 0)
+                c.set(Calendar.MILLISECOND, 0)
+                return c.timeInMillis
+            } catch (e: Exception) {
+            }
+        }
+        return now
+    }
+
+    /** Como va el ritmo: atrasado, al dia o adelantado, y la meta para mañana. */
+    fun pace(now: Long = System.currentTimeMillis()): Pace = PaceCalculator.compute(this, now)
 
     /** Cuantos items hay que marcar por dia de estudio para llegar al examen. */
     fun dailyTarget(now: Long = System.currentTimeMillis()): Int {

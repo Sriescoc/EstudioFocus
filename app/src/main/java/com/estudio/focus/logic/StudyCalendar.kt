@@ -49,6 +49,19 @@ object StudyCalendar {
         val holidays: Int
     )
 
+    /** Dias de estudio entre dos fechas, contando las dos puntas. */
+    fun studyDaysBetween(fromMillis: Long, toMillis: Long): Int {
+        val end = midnight(toMillis)
+        val c = midnight(fromMillis)
+        if (c.after(end)) return 0
+        var n = 0
+        while (!c.after(end)) {
+            if (isStudyDay(c.timeInMillis)) n++
+            c.add(Calendar.DAY_OF_YEAR, 1)
+        }
+        return n
+    }
+
     /**
      * Cuenta desde manana hasta el dia del examen incluido.
      * Un domingo cuenta como domingo libre; un feriado que cae domingo se cuenta como domingo.
