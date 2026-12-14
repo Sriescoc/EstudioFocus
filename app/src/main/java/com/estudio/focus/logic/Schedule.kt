@@ -38,17 +38,23 @@ object Schedule {
         val subtitle: String
     )
 
+    // Horario que la app ya tenia: dos bloques (manana y tarde) de 50 minutos con descansos de 10.
+    // La reparticion nueva queda pendiente de lo que elija Santiago.
     private val windows = listOf(
-        // Antes de las 16:00 el telefono es libre.
-        Window(0, 960, Phase.LIBRE, "Libre", "El teléfono es tuyo hasta las 16:00."),
-        Window(960, 1005, Phase.SESION, "Sesión 1 de 3", "Hasta las 16:45 · después, descanso."),
-        Window(1005, 1012, Phase.PAUSA, "Descanso 1", "7 minutos."),
-        Window(1012, 1057, Phase.SESION, "Sesión 2 de 3", "Hasta las 17:37 · después, descanso."),
-        Window(1057, 1064, Phase.PAUSA, "Descanso 2", "7 minutos."),
-        // La tercera cierra a las 18:30 para que el bloque termine a la hora acordada.
-        Window(1064, 1110, Phase.SESION, "Sesión 3 de 3", "Hasta las 18:30."),
-        // Despues de las 18:30 el telefono vuelve a ser libre.
-        Window(1110, 1440, Phase.LIBRE, "Día terminado", "Mañana el bloque parte a las 16:00.")
+        Window(0, 600, Phase.LIBRE, "Libre", "El teléfono es tuyo hasta las 10:00."),
+        Window(600, 630, Phase.LIBRE, "Libre", "El primer bloque parte a las 10:30."),
+        Window(630, 680, Phase.SESION, "Sesión 1 de 3", "Hasta las 11:20 · después, descanso."),
+        Window(680, 690, Phase.PAUSA, "Descanso 1", "10 minutos."),
+        Window(690, 740, Phase.SESION, "Sesión 2 de 3", "Hasta las 12:20 · después, descanso."),
+        Window(740, 750, Phase.PAUSA, "Descanso 2", "10 minutos."),
+        Window(750, 800, Phase.SESION, "Sesión 3 de 3", "Hasta las 13:20."),
+        Window(800, 810, Phase.PAUSA, "Descanso 3", "10 minutos."),
+        Window(810, 960, Phase.LIBRE, "Libre", "El bloque de la tarde parte a las 16:00."),
+        Window(960, 1010, Phase.SESION, "Sesión 1 de 2", "Hasta las 16:50 · después, descanso."),
+        Window(1010, 1020, Phase.PAUSA, "Descanso 1", "10 minutos."),
+        Window(1020, 1070, Phase.SESION, "Sesión 2 de 2", "Hasta las 17:50."),
+        Window(1070, 1080, Phase.PAUSA, "Descanso 2", "10 minutos."),
+        Window(1080, 1440, Phase.LIBRE, "Día terminado", "Mañana el primer bloque es a las 10:30.")
     )
 
     fun hhmm(minuteOfDay: Int): String =
