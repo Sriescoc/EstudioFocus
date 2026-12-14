@@ -8,6 +8,7 @@ import kotlin.math.roundToInt
 
 /** Como va el avance contra lo que deberia llevar a esta altura del plan. */
 enum class PaceState(val label: String) {
+    DIA_UNO("DÍA 1"),
     MUY_ATRASADO("MUY ATRASADO"),
     ATRASADO("ATRASADO"),
     AL_DIA("AL DÍA"),
@@ -32,17 +33,24 @@ class Pace(
     val tomorrowTarget: Int,
     val totalItems: Int
 ) {
+    /** El primer dia del plan no se compara con nada: solo importa lo de hoy. */
+    val firstDay: Boolean get() = state == PaceState.DIA_UNO
+
     val mensaje: String
         get() = when {
-            expected <= 0 && done <= 0 -> "Partimos hoy: la meta del plan es ${num(planPerDay)} ítems por día."
-            expected <= 0 -> "Vas $done ítem(s) marcados y el plan todavía no te pedía nada."
+            firstDay -> "Hoy te toca $todayTarget ítem(s)."
             diff == 0 -> "Vas justo en el promedio del plan."
-            diff < 0 -> "Vas ${-diff} ítem(s) bajo el promedio."
-            else -> "Vas $diff ítem(s) sobre el promedio."
+            diff < 0 -> "Vas ${-diff} ítem(s) bajo el promedio del plan."
+            else -> "Vas $diff ítem(s) sobre el promedio del plan."
         }
 
+    /** Solo se muestra cuando el plan ya lleva dias: el primer dia no tiene comparacion. */
     val detalle: String
-        get() = "Deberías llevar $expected a esta altura · día $dayNumber de $daysTotal de estudio."
+        get() = if (firstDay) {
+            "El plan es ${num(planPerDay)} ítems por día · quedan $daysLeft días de estudio después de hoy."
+        } else {
+            "Deberías llevar $expected a esta altura · día $dayNumber de $daysTotal de estudio."
+        }
 
     companion object {
         fun num(v: Double): String = String.format(Locale.US, "%.1f", v)
@@ -68,11 +76,8 @@ object PaceCalculator {
             add(Calendar.DAY_OF_YEAR, -1)
         }.timeInMillis
         val pasados = if (start > ayer) 0 else StudyCalendar.studyDaysBetween(start, ayer)
-        val manana = Calendar.getInstance().apply {
-            timeInMillis = hoy
-            add(Calendar.DAY_OF_YEAR, 1)
-        }.timeInMillis
-        val quedan = if (manana > examen) 0 else StudyCalendar.studyDaysBetween(manana, examen)
+        // Dias de estudio que quedan, sin contar hoy ni el dia del examen.
+        val quedan = StudyCalendar.countLeft(hoy, examen).studyDays
 
         val hoyEsEstudio = StudyCalendar.isStudyDay(hoy)
         val diasTotales = pasados + quedan + (if (hoyEsEstudio) 1 else 0)
@@ -98,7 +103,7 @@ object PaceCalculator {
 
         val ratio = if (esperado <= 0) 1.0 else done.toDouble() / esperado.toDouble()
         val estado = when {
-            esperado <= 0 -> PaceState.AL_DIA
+            pasados <= 0 -> PaceState.DIA_UNO
             ratio < 0.40 -> PaceState.MUY_ATRASADO
             ratio < 0.75 -> PaceState.ATRASADO
             ratio <= 1.25 -> PaceState.AL_DIA

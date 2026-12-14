@@ -10,14 +10,33 @@ import java.util.Calendar
 object Seed {
 
     fun apply(state: AppState, kind: String, now: Long = System.currentTimeMillis()) {
-        // Plan que empezo hace seis dias de estudio.
-        val inicio = atras(now, 6)
-        state.planStartMillis = inicio
+        if (kind == "limpio") {
+            // Solo saca el bloqueo de prueba: deja el avance real como esta.
+            state.testLockUntil = 0L
+            return
+        }
+        state.testLockUntil = 0L
         state.marksByDay.clear()
         for (c in state.courses) {
             c.doneClases.clear()
             c.doneAyudantias.clear()
         }
+        if (kind == "dia1") {
+            // Primer dia del plan: dos items marcados ayer y uno hoy (el caso que reporto).
+            state.planStartMillis = now
+            marcar(state, "corp_fin", 2, 0)
+            marcar(state, "fin_analysis", 1, 0)
+            val ayer = Calendar.getInstance().apply {
+                timeInMillis = now
+                add(Calendar.DAY_OF_YEAR, -1)
+            }.timeInMillis
+            state.marksByDay[state.dayKey(ayer)] = 2
+            state.marksByDay[state.dayKey(now)] = 1
+            state.activeCourseId = state.courses.firstOrNull()?.id
+            return
+        }
+        // Plan que empezo hace seis dias de estudio.
+        state.planStartMillis = atras(now, 6)
         when (kind) {
             "atrasado" -> {
                 // 8 items: el plan ya pedia 28 a esta altura.

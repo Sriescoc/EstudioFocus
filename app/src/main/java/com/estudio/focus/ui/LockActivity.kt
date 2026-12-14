@@ -108,27 +108,30 @@ class LockActivity : Activity() {
         }
     }
 
-    private fun remainingMillis(): Long {
-        val st = Schedule.status(state)
-        return if (st.locked) (st.secondsLeft * 1000L).coerceAtLeast(0L) else (fallbackEnd - System.currentTimeMillis())
-    }
-
     private fun refresh() {
         val st = Schedule.status(state)
-        val left = remainingMillis()
         val r = ring ?: return
-        // El anillo baja segun el largo real del tramo (50 min de sesion, 10 de descanso).
-        val total = if (st.locked) {
-            if (st.phase == Phase.PAUSA) 10 * 60_000L else 50 * 60_000L
+
+        if (preview) {
+            // La vista previa muestra un ejemplo fijo de una sesion, no la hora real.
+            r.bigText = "12:34"
+            r.smallText = "para el descanso"
+            r.fraction = 12.57f / 50f
         } else {
-            (fallbackEnd - System.currentTimeMillis()).coerceAtLeast(1L)
+            // Cuenta el tiempo real del tramo en el que esta: sesion o descanso.
+            val left = (st.secondsLeft * 1000L).coerceAtLeast(0L)
+            val total = if (st.phase == Phase.PAUSA) 10 * 60_000L else 50 * 60_000L
+            val secs = left / 1000L
+            r.bigText = String.format(
+                "%02d:%02d", (secs / 60).coerceAtLeast(0), (secs % 60).coerceAtLeast(0)
+            )
+            r.smallText = when (st.phase) {
+                Phase.SESION -> "para el descanso"
+                Phase.PAUSA -> "de descanso"
+                else -> ""
+            }
+            r.fraction = (left.toFloat() / total.toFloat()).coerceIn(0f, 1f)
         }
-        val secs = left / 1000L
-        r.bigText = String.format(
-            "%02d:%02d", (secs / 60).coerceAtLeast(0), (secs % 60).coerceAtLeast(0)
-        )
-        r.smallText = if (st.phase == Phase.PAUSA) "de descanso" else "para el break"
-        r.fraction = (left.toFloat() / total.toFloat()).coerceIn(0f, 1f)
         tvRamo?.text = state.activeCourse()?.name ?: "Elige un ramo"
 
         val track = NowPlaying.read(this)
@@ -166,6 +169,23 @@ class LockActivity : Activity() {
         head.addView(View(this).apply { layoutParams = LinearLayout.LayoutParams(0, 1, 1f) })
         head.addView(label(if (preview) "VISTA PREVIA" else "SESIÓN ACTIVA", 10.5f, Pal.textDim, true, 0.1f))
         col.addView(head)
+
+        if (preview) {
+            val aviso = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                background = outlined(0x1AFFC94D, 16, 1f, Pal.amber)
+                setPadding(dp(14), dp(10), dp(14), dp(10))
+                layoutParams = LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
+                ).apply { topMargin = dp(8) }
+            }
+            aviso.addView(label("ESTO ES UN EJEMPLO", 11, Pal.amber, true, 0.10f))
+            aviso.addView(
+                label("Así se ve el teléfono durante una sesión de estudio. No es una sesión real.", 11.5f, Pal.textDim)
+                    .apply { setPadding(0, dp(4), 0, 0) }
+            )
+            col.addView(aviso)
+        }
 
         col.addView(
             label("Teléfono bloqueado", 26, Pal.text, true).apply {
@@ -246,7 +266,7 @@ class LockActivity : Activity() {
         col.addView(gemini)
 
         val note = label(
-            if (preview) "Así se ve el teléfono durante una sesión."
+            if (preview) "La cuenta de arriba es de ejemplo. En una sesión real baja sola."
             else "Solo Gemini y esta app. El resto está bloqueado, también la pantalla de inicio.",
             11.5f, Pal.textDim
         ).apply {

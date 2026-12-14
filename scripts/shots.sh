@@ -165,6 +165,15 @@ startapp -n $PKG/.ui.MainActivity --ez lock true
 wait_for "LockActivity" || true
 shot 10-pantalla-bloqueo
 
+# 8) El dia terminado (18:15) para ver el texto en castellano simple.
+adb shell date 12141815.00 || adb shell "su 0 date 12141815.00" || true
+adb shell date
+adb shell am force-stop $PKG >/dev/null 2>&1 || true
+sleep 2
+startapp -n $PKG/.ui.MainActivity --es seed limpio
+wait_for "MainActivity" || true
+shot 11-dia-terminado
+
 # 7) Ritmo: tres casos sembrados a proposito (atrasado, al dia y adelantado).
 # La misma cuenta que hace la app, para que quede en el log junto a las capturas.
 python3 - <<'EOF'

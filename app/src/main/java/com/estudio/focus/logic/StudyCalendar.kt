@@ -46,7 +46,9 @@ object StudyCalendar {
         val studyDays: Int,
         val calendarDays: Int,
         val sundays: Int,
-        val holidays: Int
+        val holidays: Int,
+        /** 1 si el dia del examen cayo dentro del rango: nunca cuenta como dia de estudio. */
+        val examDay: Int
     )
 
     /** Dias de estudio entre dos fechas, contando las dos puntas. */
@@ -74,13 +76,19 @@ object StudyCalendar {
         var calendar = 0
         var sundays = 0
         var holidays = 0
+        var examDay = 0
         while (!c.after(end)) {
             calendar++
-            if (isSunday(c.timeInMillis)) sundays++
+            if (c.timeInMillis == end.timeInMillis) examDay++
+            else if (isSunday(c.timeInMillis)) sundays++
             else if (isHoliday(c.timeInMillis)) holidays++
             else study++
             c.add(Calendar.DAY_OF_YEAR, 1)
         }
-        return Count(study, calendar, sundays, holidays)
+        return Count(study, calendar, sundays, holidays, examDay)
     }
+
+    /** True si ese dia es el dia del examen: no es dia de estudio ni hay bloqueo. */
+    fun isExamDay(millis: Long, examMillis: Long): Boolean =
+        midnight(millis).timeInMillis == midnight(examMillis).timeInMillis
 }

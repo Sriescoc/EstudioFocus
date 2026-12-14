@@ -3,7 +3,7 @@ package com.estudio.focus.logic
 import com.estudio.focus.model.AppState
 import java.util.Calendar
 
-enum class Phase { SESION, PAUSA, LIBRE, DOMINGO, FERIADO, PRUEBA }
+enum class Phase { SESION, PAUSA, LIBRE, DOMINGO, FERIADO, EXAMEN, PRUEBA }
 
 class Status(
     val phase: Phase,
@@ -39,40 +39,107 @@ object Schedule {
     private val windows = listOf(
         Window(600, 630, Phase.LIBRE, "Preparación", "Elige el ramo del bloque de la mañana."),
         Window(630, 680, Phase.SESION, "Mañana · Sesión 1 de 3", "Enfoque activo. El bloqueo se suelta en el mini-break."),
-        Window(680, 690, Phase.PAUSA, "Mini-break 1", "10 minutos libres. Después vuelve el bloqueo."),
+        Window(680, 690, Phase.PAUSA, "Descanso 1", "10 minutos libres. Después vuelve el bloqueo."),
         Window(690, 740, Phase.SESION, "Mañana · Sesión 2 de 3", "Mismo ramo, sigue donde quedaste."),
-        Window(740, 750, Phase.PAUSA, "Mini-break 2", "10 minutos libres. Última sesión de la mañana después."),
+        Window(740, 750, Phase.PAUSA, "Descanso 2", "10 minutos libres. Última sesión de la mañana después."),
         Window(750, 800, Phase.SESION, "Mañana · Sesión 3 de 3", "Cierre de la mañana."),
         Window(800, 810, Phase.PAUSA, "Pausa", "Marca lo que alcanzaste a ver antes de almorzar."),
         Window(810, 960, Phase.LIBRE, "Almuerzo", "Teléfono libre. El bloque de la tarde parte a las 16:00."),
         Window(960, 1010, Phase.SESION, "Tarde · Sesión 1 de 2", "Enfoque activo."),
-        Window(1010, 1020, Phase.PAUSA, "Mini-break 3", "10 minutos libres."),
+        Window(1010, 1020, Phase.PAUSA, "Descanso 3", "10 minutos libres."),
         Window(1020, 1070, Phase.SESION, "Tarde · Sesión 2 de 2", "Última sesión del día."),
-        Window(1070, 1080, Phase.PAUSA, "Pre-cierre", "Marca el avance del bloque de la tarde."),
+        Window(1070, 1080, Phase.PAUSA, "Pausa antes de cerrar", "Marca el avance del bloque de la tarde."),
         Window(1080, 1110, Phase.LIBRE, "Cierre del día", "Revisa tu avance y el plan de mañana.")
     )
+
+    fun hhmm(minuteOfDay: Int): String =
+        String.format(java.util.Locale.US, "%02d:%02d", minuteOfDay / 60, minuteOfDay % 60)
+
+    fun minuteOfDay(now: Long = System.currentTimeMillis()): Int {
+        val c = Calendar.getInstance()
+        c.timeInMillis = now
+        return c.get(Calendar.HOUR_OF_DAY) * 60 + c.get(Calendar.MINUTE)
+    }
+
+    private val primeraSesion: Int by lazy { windows.first { it.phase == Phase.SESION }.start }
+
+    private fun siguienteSesion(despuesDe: Int): Int? =
+        windows.filter { it.phase == Phase.SESION && it.start > despuesDe }.minOfOrNull { it.start }
+
+    /** Un tramo del dia tal como se le muestra a la persona. */
+    class PlanRow(val startMinute: Int, val endMinute: Int, val estudio: Boolean, val finDelDia: Boolean)
+
+    /** El dia agrupado: estudio (con sus descansos adentro) y ratos libres, con horarios. */
+    fun dayPlan(): List<PlanRow> {
+        val out = ArrayList<PlanRow>()
+        var i = 0
+        while (i < windows.size) {
+            val w = windows[i]
+            val esEstudio = w.phase == Phase.SESION || w.phase == Phase.PAUSA
+            var j = i
+            while (j + 1 < windows.size) {
+                val n = windows[j + 1]
+                val nEstudio = n.phase == Phase.SESION || n.phase == Phase.PAUSA
+                if (nEstudio == esEstudio && n.start == windows[j].end) j++ else break
+            }
+            val ultimo = !esEstudio && j == windows.size - 1
+            out.add(PlanRow(w.start, windows[j].end, esEstudio, ultimo))
+            i = j + 1
+        }
+        return out
+    }
 
     fun status(state: AppState, now: Long = System.currentTimeMillis()): Status {
         if (state.testLockUntil > now) {
             val left = (state.testLockUntil - now) / 1000L
-            return Status(Phase.PRUEBA, true, "Prueba de bloqueo", "Se suelta solo cuando termine la cuenta.", left, 1f)
+            return Status(
+                Phase.PRUEBA, true, "Prueba de bloqueo",
+                "Esto es una prueba: se suelta solo cuando termine la cuenta.", left, 1f
+            )
         }
 
         val cal = Calendar.getInstance()
         cal.timeInMillis = now
         if (cal.get(Calendar.DAY_OF_WEEK) == Calendar.SUNDAY) {
-            return Status(Phase.DOMINGO, false, "Domingo libre", "Hoy no hay bloqueo ni cuenta como día de estudio.", 0L, 0f)
+            return Status(
+                Phase.DOMINGO, false, "Domingo libre",
+                "Hoy no hay bloqueo. Mañana el primer bloque es a las ${hhmm(primeraSesion)}.", 0L, 0f
+            )
+        }
+        if (StudyCalendar.isExamDay(now, state.examMillis)) {
+            return Status(
+                Phase.EXAMEN, false, "Día del examen",
+                "Hoy no hay bloqueo ni cuenta como día de estudio.", 0L, 0f
+            )
         }
         if (StudyCalendar.isHoliday(now)) {
             return Status(
                 Phase.FERIADO, false, "Feriado libre",
-                "Hoy no hay bloqueo ni cuenta como día de estudio.", 0L, 0f
+                "Hoy no hay bloqueo. Mañana el primer bloque es a las ${hhmm(primeraSesion)}.", 0L, 0f
             )
         }
 
         val minutes = cal.get(Calendar.HOUR_OF_DAY) * 60 + cal.get(Calendar.MINUTE)
         val w = windows.firstOrNull { minutes >= it.start && minutes < it.end }
-            ?: return Status(Phase.LIBRE, false, "Fuera de horario", "Sin bloqueo. Puedes adelantar materia cuando quieras.", 0L, 0f)
+            ?: return Status(
+                Phase.LIBRE, false, "Día terminado",
+                "No queda nada por bloquear hoy. Mañana el primer bloque es a las ${hhmm(primeraSesion)}.", 0L, 0f
+            )
+
+        if (w.phase == Phase.LIBRE) {
+            val proximo = siguienteSesion(minutes)
+            return if (proximo != null) {
+                Status(
+                    Phase.LIBRE, false, "Libre hasta las ${hhmm(proximo)}",
+                    "El próximo bloque de estudio empieza a las ${hhmm(proximo)}.", 0L, 0f
+                )
+            } else {
+                Status(
+                    Phase.LIBRE, false, "Día terminado",
+                    "No queda nada por bloquear hoy. Mañana el primer bloque es a las ${hhmm(primeraSesion)}.", 0L, 0f
+                )
+            }
+        }
 
         val endMillis = atMinuteOfDay(now, w.end)
         val startMillis = atMinuteOfDay(now, w.start)
@@ -83,13 +150,18 @@ object Schedule {
         val skipped = state.sessionSkippedUntil >= endMillis
         val locked = w.phase == Phase.SESION && state.lockEnabled && !skipped
 
+        val titulo = if (w.phase == Phase.PAUSA) "Descanso" else "Estudio"
+        val proximo = siguienteSesion(minutes)
         val subtitle = when {
-            skipped -> "Sesión terminada antes. El bloqueo vuelve en el próximo tramo."
-            w.phase == Phase.SESION && !state.lockEnabled -> "Bloqueo desactivado en Ajustes."
-            else -> w.subtitle
+            skipped -> "Terminaste la sesión antes. El bloqueo vuelve en el próximo bloque."
+            w.phase == Phase.SESION && !state.lockEnabled -> "El bloqueo está desactivado en la pestaña Bloqueo."
+            w.phase == Phase.PAUSA && proximo != null -> "Vuelve el bloqueo a las ${hhmm(proximo)}."
+            w.phase == Phase.PAUSA -> "A las ${hhmm(w.end)} se termina el día."
+            proximo != null && proximo == w.end -> "Hasta las ${hhmm(w.end)} · después, descanso."
+            else -> "Hasta las ${hhmm(w.end)}."
         }
 
-        return Status(w.phase, locked, w.title, subtitle, secondsLeft, fraction, skipped)
+        return Status(w.phase, locked, titulo, subtitle, secondsLeft, fraction, skipped)
     }
 
     fun endOfCurrentWindow(state: AppState, now: Long = System.currentTimeMillis()): Long {

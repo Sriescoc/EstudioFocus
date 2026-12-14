@@ -121,14 +121,14 @@ class MainActivity : Activity() {
     private fun tick() {
         val r = ring ?: return
         val st = Schedule.status(state)
-        r.bigText = if (st.phase == Phase.LIBRE || st.phase == Phase.DOMINGO || st.phase == Phase.FERIADO) "Libre" else st.countdown
+        r.bigText = if (st.phase == Phase.LIBRE || st.phase == Phase.DOMINGO || st.phase == Phase.FERIADO || st.phase == Phase.EXAMEN) "Libre" else st.countdown
         r.smallText = when (st.phase) {
-            Phase.SESION -> "para el break"
+            Phase.SESION -> "para el descanso"
             Phase.PAUSA -> "de descanso"
             Phase.PRUEBA -> "de prueba"
             else -> ""
         }
-        r.fraction = if (st.phase == Phase.LIBRE || st.phase == Phase.DOMINGO || st.phase == Phase.FERIADO) 1f else 1f - st.fraction
+        r.fraction = if (st.phase == Phase.LIBRE || st.phase == Phase.DOMINGO || st.phase == Phase.FERIADO || st.phase == Phase.EXAMEN) 1f else 1f - st.fraction
         tvPhase?.text = phaseLabel(st)
         tvPhase?.setTextColor(if (st.locked) Pal.mint else Pal.textDim)
         tvTitle?.text = st.title
@@ -136,12 +136,13 @@ class MainActivity : Activity() {
     }
 
     private fun phaseLabel(st: Status): String = when {
-        st.locked -> "BLOQUEO ACTIVO"
+        st.locked -> "ESTUDIO ACTIVO"
         st.phase == Phase.SESION -> "SESIÓN SIN BLOQUEO"
         st.phase == Phase.PAUSA -> "DESCANSO"
         st.phase == Phase.DOMINGO -> "DOMINGO LIBRE"
         st.phase == Phase.FERIADO -> "FERIADO LIBRE"
-        else -> "TELÉFONO LIBRE"
+        st.phase == Phase.EXAMEN -> "DÍA DEL EXAMEN"
+        else -> "LIBRE"
     }
 
     // ---------------------------------------------------------------- shell
@@ -253,8 +254,8 @@ class MainActivity : Activity() {
                 topMargin = dp(14)
             }
             fraction = 1f - st.fraction
-            bigText = if (st.phase == Phase.LIBRE || st.phase == Phase.DOMINGO || st.phase == Phase.FERIADO) "Libre" else st.countdown
-            smallText = if (st.phase == Phase.SESION) "para el break" else if (st.phase == Phase.PAUSA) "de descanso" else ""
+            bigText = if (st.phase == Phase.LIBRE || st.phase == Phase.DOMINGO || st.phase == Phase.FERIADO || st.phase == Phase.EXAMEN) "Libre" else st.countdown
+            smallText = if (st.phase == Phase.SESION) "para el descanso" else if (st.phase == Phase.PAUSA) "de descanso" else ""
             accentStart = if (st.locked) Pal.violet else 0xFF3A3A5C.toInt()
             accentEnd = if (st.locked) Pal.mint else 0xFF4A4A70.toInt()
         }
@@ -276,6 +277,8 @@ class MainActivity : Activity() {
         actions.addView(pillOutline("Pantalla de bloqueo") { openLockScreen() })
         hero.addView(actions)
         col.addView(hero)
+
+        col.addView(dayCard())
 
         col.addView(todayCard())
 
@@ -310,10 +313,52 @@ class MainActivity : Activity() {
         return scroll
     }
 
+    private fun dayCard(): View {
+        val card = card()
+        card.addView(label("TU DÍA", 10.5f, Pal.mint, true, 0.14f))
+        card.addView(
+            label("El bloqueo se arma solo en los bloques de estudio.", 11.5f, Pal.textDim)
+                .apply { setPadding(0, dp(4), 0, dp(8)) }
+        )
+        val ahora = Schedule.minuteOfDay()
+        for (fila in Schedule.dayPlan()) {
+            val actual = ahora >= fila.startMinute && ahora < fila.endMinute
+            val linea = row().apply { setPadding(0, dp(6), 0, dp(6)) }
+            val hora = if (fila.finDelDia) Schedule.hhmm(fila.startMinute)
+            else "${Schedule.hhmm(fila.startMinute)}–${Schedule.hhmm(fila.endMinute)}"
+            linea.addView(
+                label(hora, 11.5f, if (actual) Pal.text else Pal.textDim, true).apply {
+                    layoutParams = LinearLayout.LayoutParams(dp(100), ViewGroup.LayoutParams.WRAP_CONTENT)
+                }
+            )
+            val texto = when {
+                fila.finDelDia -> "Fin del día"
+                fila.estudio -> "Estudio"
+                else -> "Libre"
+            }
+            linea.addView(
+                label(texto, 12.5f, if (actual) Pal.text else Pal.textDim, actual).apply {
+                    layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+                }
+            )
+            if (actual) {
+                linea.addView(label("AHORA", 9.5f, Pal.mint, true, 0.10f))
+            }
+            card.addView(linea)
+        }
+        card.addView(
+            label("Los descansos de 10 minutos van dentro de cada bloque de estudio.", 11, Pal.textDim)
+                .apply { setPadding(0, dp(8), 0, 0) }
+        )
+        return card
+    }
+
     private fun todayCard(): View {
         val card = card()
         val p = state.pace()
+        val hoy = state.marksToday()
         val color = when (p.state) {
+            PaceState.DIA_UNO -> Pal.mint
             PaceState.MUY_ATRASADO -> Pal.danger
             PaceState.ATRASADO -> Pal.amber
             PaceState.AL_DIA -> Pal.mint
@@ -336,11 +381,9 @@ class MainActivity : Activity() {
         )
         card.addView(label(p.detalle, 11.5f, Pal.textDim))
 
+        // La barra es solo de hoy: items marcados hoy sobre lo que toca hoy.
         val bar = BarView(this).apply {
-            progress = when {
-                p.expected <= 0 -> if (p.done > 0) 1f else 0f
-                else -> p.done.toFloat() / p.expected.toFloat()
-            }
+            progress = if (p.todayTarget <= 0) 1f else hoy.toFloat() / p.todayTarget.toFloat()
             startColor = color
             endColor = Pal.mint
         }
@@ -349,8 +392,12 @@ class MainActivity : Activity() {
             LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(8)).apply { topMargin = dp(10) }
         )
         card.addView(
-            label("Hoy: ${state.marksToday()} marcados · te toca ${p.todayTarget}", 11.5f, Pal.textDim)
+            label("Hoy llevas $hoy ítem(s) · te toca ${p.todayTarget}", 12.5f, Pal.text, true)
                 .apply { setPadding(0, dp(8), 0, 0) }
+        )
+        card.addView(
+            label("En total: ${p.done} de ${p.totalItems} marcados", 11.5f, Pal.textDim)
+                .apply { setPadding(0, dp(3), 0, 0) }
         )
 
         val caja = LinearLayout(this).apply {
@@ -488,7 +535,7 @@ class MainActivity : Activity() {
         )
         hero.addView(
             label(
-                "De ${cd.calendarDays} días corridos: ${cd.sundays} domingos y ${cd.holidays} feriados no cuentan.",
+                "De ${cd.calendarDays} días corridos: ${cd.sundays} domingos, ${cd.holidays} feriados y el día del examen no cuentan.",
                 11.5f, Pal.textDim
             ).apply { setPadding(0, dp(4), 0, 0) }
         )
