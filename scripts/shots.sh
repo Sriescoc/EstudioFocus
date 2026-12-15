@@ -408,9 +408,11 @@ shot 18b-tras-salir
 startapp -n $PKG/.ui.MainActivity --ez testlock true
 wait_for "MainActivity" || true
 sleep 3
+echo "PRUEBA accesibilidad: $(adb shell settings get secure enabled_accessibility_services 2>/dev/null | tr -d '\r')"
 adb shell am start -a android.settings.SETTINGS >/dev/null 2>&1 || true
-sleep 5
+sleep 6
 echo "PRUEBA vuelve: app adelante=$(arriba_app)"
+adb shell dumpsys activity activities 2>/dev/null | grep -m1 -o 'topResumedActivity.*' || true
 shot 18c-vuelve-la-app
 
 adb shell am force-stop $PKG >/dev/null 2>&1 || true

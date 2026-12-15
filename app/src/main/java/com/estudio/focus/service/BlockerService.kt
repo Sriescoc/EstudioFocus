@@ -115,7 +115,9 @@ class BlockerService : AccessibilityService() {
         if (BlockRules.isAllowed(this, pkg)) return
         // La pantalla de estudio ya esta arriba: no la relanzamos (evita parpadeo y que el
         // lanzador se caiga a golpes de actividad).
-        if (MainActivity.sessionVisible) return
+        // Si la app ya esta arriba no se relanza (evita parpadeo); el limite de abajo
+        // se encarga de no repetir el lanzamiento cuando el evento llega antes del onPause.
+        if (MainActivity.sessionVisible && System.currentTimeMillis() - lastShowAt < 1500L) return
         if (!locked()) return
 
         val now = System.currentTimeMillis()
