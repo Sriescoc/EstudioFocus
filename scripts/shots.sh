@@ -381,7 +381,7 @@ sleep 2
 adb shell screenrecord --time-limit 34 --bit-rate 12000000 --size 720x1600 /sdcard/demo.mp4 &
 REC=$!
 sleep 2
-startapp -n $PKG/.ui.MainActivity --ez testlock true
+startapp -n $PKG/.ui.MainActivity --ez testlock true --ez sheet true
 wait_for "MainActivity" || true
 sleep 7
 # La manija queda justo arriba del dock (y ~1996 en 1080x2400): de ahi se agarra.
@@ -430,6 +430,9 @@ shot 18b-tras-salir
 startapp -n $PKG/.ui.MainActivity --ez testlock true
 wait_for "MainActivity" || true
 sleep 3
+# Con la app ya corriendo, el servicio se activa y se comprueba antes de medir.
+activar_accesibilidad
+sleep 2
 echo "PRUEBA accesibilidad: $(adb shell settings get secure enabled_accessibility_services 2>/dev/null | tr -d '\r')"
 adb shell am start -a android.settings.SETTINGS >/dev/null 2>&1 || true
 sleep 6

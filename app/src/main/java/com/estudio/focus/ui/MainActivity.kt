@@ -494,6 +494,10 @@ class MainActivity : Activity() {
         cards.add(sum); sheetCol.addView(sum)
         val sheet = DragSheet(this)
         this.sheet = sheet
+        // Para las capturas y el video: la hoja se abre sola, con su misma animacion.
+        if (intent?.getBooleanExtra("sheet", false) == true) {
+            sheet.postDelayed({ sheet.open() }, 900)
+        }
         sheet.setContent(sheetCol)
         sheet.onOpened = { staggerIn(cards) }
         root.addView(sheet, FrameLayout.LayoutParams(
