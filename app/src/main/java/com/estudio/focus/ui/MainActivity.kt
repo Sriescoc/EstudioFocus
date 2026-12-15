@@ -55,6 +55,7 @@ class MainActivity : Activity() {
     private var tvSub: TextView? = null
     private var mascot: MascotView? = null
     private var dock: SegmentedDock? = null
+    private var sheet: DragSheet? = null
     private var mascotClip = 0
 
 
@@ -452,6 +453,7 @@ class MainActivity : Activity() {
         sum.addView(goBtn)
         cards.add(sum); sheetCol.addView(sum)
         val sheet = DragSheet(this)
+        this.sheet = sheet
         sheet.setContent(sheetCol)
         sheet.onOpened = { staggerIn(cards) }
         root.addView(sheet, FrameLayout.LayoutParams(
@@ -482,11 +484,12 @@ class MainActivity : Activity() {
                 action = { openLockScreen() }
             }
             else -> {
-                text = "Empezar bloque"
+                // El inicio no arranca bloqueos: se arman solos con el horario.
+                // La prueba vive en Ajustes, con confirmacion y salida de un toque.
+                text = "Ver el horario de hoy"
                 action = {
-                    DemoLock.start(25)
-                    Store.save(this, state)
-                    selectTab(TAB_HOME)
+                    val hoja = sheet
+                    if (hoja != null) hoja.open() else selectTab(TAB_HOME)
                 }
             }
         }
