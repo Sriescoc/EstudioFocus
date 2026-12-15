@@ -103,22 +103,22 @@ class CourseActivity : Activity() {
 
         val stats = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            background = outlined(Pal.surface, 22, 1f, Pal.stroke)
-            setPadding(dp(16), dp(14), dp(16), dp(16))
+            background = outlined(Theme.surface, Theme.R.card, 1f, Theme.stroke)
+            setPadding(dp(Theme.Sp.l), dp(Theme.Sp.l), dp(Theme.Sp.l), dp(Theme.Sp.l))
             layoutParams = LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
-            ).apply { bottomMargin = dp(14) }
+            ).apply { bottomMargin = dp(Theme.Sp.m) }
         }
         val head = row()
-        head.addView(label("Avance del ramo", 14, Pal.text, true).apply {
+        head.addView(label("Avance del ramo", Theme.T.body, Theme.text, true).apply {
             layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
         })
-        tvCounts = label("", 13, course.accent, true)
+        tvCounts = label("", Theme.T.h2, Theme.accent, true)
         head.addView(tvCounts)
         stats.addView(head)
         bar = BarView(this).apply {
-            startColor = course.accent
-            endColor = Pal.mint
+            startColor = Theme.accent
+            endColor = Theme.accent
         }
         stats.addView(bar, LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, dp(8)
@@ -159,17 +159,17 @@ class CourseActivity : Activity() {
         chipsHost.addView(
             label(
                 "Marca lo que ya viste. El porcentaje es simple: ítems marcados sobre el total del ramo.",
-                11.5f, Pal.textDim
+                Theme.T.label, Theme.textDim
             ).apply { setPadding(0, dp(14), 0, dp(4)) }
         )
     }
 
     private fun sectionTitle(title: String, done: Int, total: Int): View {
         val row = row().apply { setPadding(0, dp(10), 0, dp(10)) }
-        row.addView(label(title, 15, Pal.text, true).apply {
+        row.addView(label(title, Theme.T.h2, Theme.text, true).apply {
             layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
         })
-        row.addView(label("$done de $total", 12, Pal.textDim, true))
+        row.addView(label("$done de $total", Theme.T.label, Theme.textDim, true))
         return row
     }
 
@@ -198,8 +198,8 @@ class CourseActivity : Activity() {
         val tv = label(if (isDone) "\u2713" else n.toString(), 13, if (isDone) 0xFF08080F.toInt() else Pal.textDim, true).apply {
             gravity = Gravity.CENTER
             background = pressable(
-                if (isDone) gradientBox(course.accent, Pal.mint, 16)
-                else outlined(Pal.surfaceHi, 16, 1f, Pal.stroke)
+                if (isDone) rounded(Theme.accent, Theme.R.inner)
+                else outlined(Theme.surfaceHi, Theme.R.inner, 1f, Theme.stroke)
             )
             isClickable = true
             setOnClickListener {

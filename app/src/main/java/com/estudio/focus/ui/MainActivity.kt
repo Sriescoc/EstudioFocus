@@ -27,6 +27,7 @@ import com.estudio.focus.R
 import com.estudio.focus.data.Store
 import com.estudio.focus.logic.BlockRules
 import com.estudio.focus.logic.Pace
+import com.estudio.focus.logic.PaceCalculator
 import com.estudio.focus.logic.PaceState
 import com.estudio.focus.logic.Phase
 import com.estudio.focus.logic.Schedule
@@ -388,16 +389,16 @@ class MainActivity : Activity() {
         // Hero
         val hero = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            background = pressable(gradientBox(0xFF2B1F63.toInt(), 0xFF14142B.toInt(), 26), 0x22FFFFFF)
-            setPadding(dp(18), dp(12), dp(18), dp(14))
+            background = outlined(Theme.surface, Theme.R.card, 1f, Theme.stroke)
+            setPadding(dp(Theme.Sp.l), dp(Theme.Sp.m), dp(Theme.Sp.l), dp(Theme.Sp.l))
             layoutParams = LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
-            ).apply { bottomMargin = dp(14) }
+            ).apply { bottomMargin = dp(Theme.Sp.m) }
         }
 
         val topRow = row()
-        tvPhase = label(phaseLabel(st), 10.5f, if (st.locked) Pal.mint else Pal.textDim, true, 0.12f)
-        tvPhase?.background = outlined(0x1AFFFFFF, 30, 1, 0x33FFFFFF)
+        tvPhase = label(phaseLabel(st), Theme.T.caption, if (st.locked) Theme.accent else Theme.textDim, true, 0.12f)
+        tvPhase?.background = outlined(0x1443E0C8, Theme.R.chip, 1, if (st.locked) Theme.accent else Theme.stroke)
         tvPhase?.setPadding(dp(10), dp(5), dp(10), dp(5))
         topRow.addView(tvPhase)
         topRow.addView(View(this).apply { layoutParams = LinearLayout.LayoutParams(0, 1, 1f) })
@@ -741,10 +742,13 @@ class MainActivity : Activity() {
                 .apply { setPadding(0, dp(2), 0, dp(14)) }
         )
         val faltan = state.totalItems - state.totalHechos
-        val perDay = if (days > 0) String.format(Locale.US, "%.1f", faltan.toDouble() / days) else "-"
+        val ritmo = PaceCalculator.compute(state)
         hero.addView(
-            label("Te faltan $faltan ítems · $perDay por día de estudio", 13, Pal.text, true)
-                .apply { setPadding(0, dp(10), 0, 0) }
+            label(
+                "Te faltan ${Pace.items(faltan)} · un día de semana pide ${Pace.items(ritmo.weekdayTarget)} " +
+                    "y un sábado ${Pace.items(ritmo.saturdayTarget)}",
+                Theme.T.bodyS, Theme.text, true
+            ).apply { setPadding(0, dp(10), 0, 0) }
         )
         val bar = BarView(this).apply {
             progress = if (state.totalItems == 0) 0f else state.totalHechos.toFloat() / state.totalItems

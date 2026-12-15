@@ -252,6 +252,18 @@ sleep 1
 adb shell input swipe 540 2100 540 1500 400 || true
 sleep 2
 shot 14c-hoy-dia1-palabras
+# Avance con el mismo estado sembrado: los numeros tienen que cuadrar con la tarjeta de Hoy.
+adb shell am force-stop $PKG >/dev/null 2>&1 || true
+sleep 2
+startapp -n $PKG/.ui.MainActivity --es seed dia1 --es tab avance
+wait_for "MainActivity" || true
+sleep 3
+shot 14d-avance-dia1
+adb shell am force-stop $PKG >/dev/null 2>&1 || true
+sleep 2
+startapp -n $PKG/.ui.MainActivity --es seed dia1
+wait_for "MainActivity" || true
+sleep 2
 for i in 1 2 3 4; do
   adb shell input swipe 540 1500 540 2100 300 || true
   sleep 1
