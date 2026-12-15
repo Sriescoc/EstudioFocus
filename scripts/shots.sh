@@ -25,7 +25,7 @@ sleep 3
 adb shell cmd alarm set-timezone America/Santiago || true
 adb shell setprop persist.sys.timezone America/Santiago || true
 sleep 1
-adb shell date 12141800.00 || adb shell "su 0 date 12141800.00" || true
+adb shell date 121418002026.00 || adb shell "su 0 date 121418002026.00" || true
 adb shell date
 
 # La misma cuenta que hace la app: del 14 de diciembre al 14 de enero.
@@ -166,7 +166,7 @@ wait_for "LockActivity" || true
 shot 10-pantalla-bloqueo
 
 # 8) Despues del bloque (18:45) para ver el texto en castellano simple.
-adb shell date 12141845.00 || adb shell "su 0 date 12141845.00" || true
+adb shell date 121418452026.00 || adb shell "su 0 date 121418452026.00" || true
 adb shell date
 adb shell am force-stop $PKG >/dev/null 2>&1 || true
 sleep 2
@@ -210,7 +210,7 @@ for caso in atrasado aldia adelantado; do
 done
 
 # 12) El personaje en el reloj: un clip real corriendo en sesion y otro en descanso.
-adb shell date 12141800.00 || adb shell "su 0 date 12141800.00" || true
+adb shell date 121418002026.00 || adb shell "su 0 date 121418002026.00" || true
 adb shell am force-stop $PKG >/dev/null 2>&1 || true
 sleep 2
 startapp -n $PKG/.ui.MainActivity
@@ -220,7 +220,7 @@ shot 12-personaje-sesion
 sleep 2
 shot 12b-personaje-sesion-dos
 
-adb shell date 12141122.00 || adb shell "su 0 date 12141122.00" || true
+adb shell date 121411222026.00 || adb shell "su 0 date 121411222026.00" || true
 adb shell am force-stop $PKG >/dev/null 2>&1 || true
 sleep 2
 startapp -n $PKG/.ui.MainActivity
@@ -232,7 +232,7 @@ shot 13b-personaje-descanso-dos
 
 # 14) El caso que reporto: dia 1 del plan con 10 items marcados (dos sin fecha, de una version
 # anterior). "Hoy llevas" y "En total" tienen que decir lo mismo.
-adb shell date 12141800.00 || adb shell "su 0 date 12141800.00" || true
+adb shell date 121418002026.00 || adb shell "su 0 date 121418002026.00" || true
 adb shell am force-stop $PKG >/dev/null 2>&1 || true
 sleep 2
 startapp -n $PKG/.ui.MainActivity --es seed dia1
@@ -292,7 +292,7 @@ EOF
 
 # 15) Sabado liviano: 12:00-12:50, 13:00-13:50, 16:00-16:50 y 17:00-17:50, con la meta del dia
 # calculada por capacidad (200 minutos el sabado contra 280 un dia de semana).
-adb shell date 12191230.00 || adb shell "su 0 date 12191230.00" || true
+adb shell date 121912302026.00 || adb shell "su 0 date 121912302026.00" || true
 adb shell date
 adb shell am force-stop $PKG >/dev/null 2>&1 || true
 sleep 2
@@ -313,7 +313,7 @@ shot 15b-sabado-meta
 
 # 16) La cuenta de dias sale de la fecha del telefono, no del inicio del plan.
 #     Dos fechas distintas para ver que los numeros se mueven solos.
-adb shell date 12151800.00 || adb shell "su 0 date 12151800.00" || true
+adb shell date 121518002026.00 || adb shell "su 0 date 121518002026.00" || true
 adb shell date
 adb shell am force-stop $PKG >/dev/null 2>&1 || true
 sleep 2
@@ -336,7 +336,7 @@ adb shell input swipe 540 2100 540 1500 400 || true
 sleep 2
 shot 16a-hoy-dic15
 
-adb shell date 01021800.00 || adb shell "su 0 date 01021800.00" || true
+adb shell date 010218002027.00 || adb shell "su 0 date 010218002027.00" || true
 adb shell date
 adb shell am force-stop $PKG >/dev/null 2>&1 || true
 sleep 2
@@ -352,7 +352,7 @@ adb shell settings put global transition_animation_scale 1 || true
 adb shell settings put global animator_duration_scale 1 || true
 adb shell am force-stop com.android.chrome >/dev/null 2>&1 || true
 adb shell am force-stop $PKG >/dev/null 2>&1 || true
-adb shell date 12141800.00 || adb shell "su 0 date 12141800.00" || true
+adb shell date 121418002026.00 || adb shell "su 0 date 121418002026.00" || true
 sleep 2
 startapp -n $PKG/.ui.MainActivity --es seed dia1
 wait_for "MainActivity" || true
@@ -492,7 +492,7 @@ wait_for "LockActivity" || true
 shot 10-pantalla-bloqueo
 
 # 8) Despues del bloque (18:45) para ver el texto en castellano simple.
-adb shell date 12141845.00 || adb shell "su 0 date 12141845.00" || true
+adb shell date 121418452026.00 || adb shell "su 0 date 121418452026.00" || true
 adb shell date
 adb shell am force-stop $PKG >/dev/null 2>&1 || true
 sleep 2
@@ -536,7 +536,7 @@ for caso in atrasado aldia adelantado; do
 done
 
 # 12) El personaje en el reloj: un clip real corriendo en sesion y otro en descanso.
-adb shell date 12141800.00 || adb shell "su 0 date 12141800.00" || true
+adb shell date 121418002026.00 || adb shell "su 0 date 121418002026.00" || true
 adb shell am force-stop $PKG >/dev/null 2>&1 || true
 sleep 2
 startapp -n $PKG/.ui.MainActivity
@@ -546,7 +546,7 @@ shot 12-personaje-sesion
 sleep 2
 shot 12b-personaje-sesion-dos
 
-adb shell date 12141122.00 || adb shell "su 0 date 12141122.00" || true
+adb shell date 121411222026.00 || adb shell "su 0 date 121411222026.00" || true
 adb shell am force-stop $PKG >/dev/null 2>&1 || true
 sleep 2
 startapp -n $PKG/.ui.MainActivity
@@ -558,7 +558,7 @@ shot 13b-personaje-descanso-dos
 
 # 14) El caso que reporto: dia 1 del plan con 10 items marcados (dos sin fecha, de una version
 # anterior). "Hoy llevas" y "En total" tienen que decir lo mismo.
-adb shell date 12141800.00 || adb shell "su 0 date 12141800.00" || true
+adb shell date 121418002026.00 || adb shell "su 0 date 121418002026.00" || true
 adb shell am force-stop $PKG >/dev/null 2>&1 || true
 sleep 2
 startapp -n $PKG/.ui.MainActivity --es seed dia1
@@ -618,7 +618,7 @@ EOF
 
 # 15) Sabado liviano: 12:00-12:50, 13:00-13:50, 16:00-16:50 y 17:00-17:50, con la meta del dia
 # calculada por capacidad (200 minutos el sabado contra 280 un dia de semana).
-adb shell date 12191230.00 || adb shell "su 0 date 12191230.00" || true
+adb shell date 121912302026.00 || adb shell "su 0 date 121912302026.00" || true
 adb shell date
 adb shell am force-stop $PKG >/dev/null 2>&1 || true
 sleep 2
@@ -639,7 +639,7 @@ shot 15b-sabado-meta
 
 # 16) La cuenta de dias sale de la fecha del telefono, no del inicio del plan.
 #     Dos fechas distintas para ver que los numeros se mueven solos.
-adb shell date 12151800.00 || adb shell "su 0 date 12151800.00" || true
+adb shell date 121518002026.00 || adb shell "su 0 date 121518002026.00" || true
 adb shell date
 adb shell am force-stop $PKG >/dev/null 2>&1 || true
 sleep 2
@@ -662,7 +662,7 @@ adb shell input swipe 540 2100 540 1500 400 || true
 sleep 2
 shot 16a-hoy-dic15
 
-adb shell date 01021800.00 || adb shell "su 0 date 01021800.00" || true
+adb shell date 010218002027.00 || adb shell "su 0 date 010218002027.00" || true
 adb shell date
 adb shell am force-stop $PKG >/dev/null 2>&1 || true
 sleep 2
@@ -676,7 +676,7 @@ shot 16b-avance-ene2
 adb shell settings put global window_animation_scale 1 || true
 adb shell settings put global transition_animation_scale 1 || true
 adb shell settings put global animator_duration_scale 1 || true
-adb shell date 12141800.00 || adb shell "su 0 date 12141800.00" || true
+adb shell date 121418002026.00 || adb shell "su 0 date 121418002026.00" || true
 adb shell am force-stop $PKG >/dev/null 2>&1 || true
 sleep 2
 adb shell screenrecord --time-limit 30 --bit-rate 6000000 /sdcard/demo.mp4 &

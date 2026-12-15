@@ -215,6 +215,27 @@ class RingView(context: Context) : View(context) {
     }
 }
 
+/** Sube un numero desde cero hasta el valor final, con la misma curva en toda la app. */
+fun countUp(view: TextView, target: Int, prefix: String = "", suffix: String = "", duration: Long = 760) {
+    if (target <= 0) {
+        view.text = "$prefix$target$suffix"
+        return
+    }
+    val anim = android.animation.ValueAnimator.ofInt(0, target)
+    anim.duration = duration
+    anim.interpolator = android.view.animation.DecelerateInterpolator(1.7f)
+    anim.addUpdateListener { a -> view.text = "$prefix${a.animatedValue as Int}$suffix" }
+    view.setTag(0x7F0F0001, anim)
+    anim.start()
+}
+
+/** Velo degradado de tres tramos: arranca transparente y cierra abajo. */
+fun scrimBox(radius: Number): android.graphics.drawable.GradientDrawable =
+    android.graphics.drawable.GradientDrawable(
+        android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
+        intArrayOf(0x00000000, 0x59000000, 0xF0000000.toInt())
+    ).apply { cornerRadius = dpx(radius) }
+
 /** Barra de avance redondeada con degradado. */
 class BarView(context: Context) : View(context) {
 
@@ -223,6 +244,18 @@ class BarView(context: Context) : View(context) {
             field = value.coerceIn(0f, 1f)
             invalidate()
         }
+
+    /** Llena la barra desde donde esta hasta el valor nuevo. */
+    fun animateTo(target: Float, duration: Long = 800) {
+        val from = progress
+        val to = target.coerceIn(0f, 1f)
+        if (from == to) return
+        val anim = android.animation.ValueAnimator.ofFloat(from, to)
+        anim.duration = duration
+        anim.interpolator = android.view.animation.DecelerateInterpolator()
+        anim.addUpdateListener { a -> progress = a.animatedValue as Float }
+        anim.start()
+    }
 
     var startColor: Int = Pal.violet
     var endColor: Int = Pal.mint

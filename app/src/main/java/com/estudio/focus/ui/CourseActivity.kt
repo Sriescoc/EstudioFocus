@@ -26,6 +26,7 @@ class CourseActivity : Activity() {
         super.onCreate(savedInstanceState)
         window.statusBarColor = Pal.bg
         window.navigationBarColor = Pal.bg
+        window.sharedElementsUseOverlay = true
         state = Store.load(this)
         val id = intent.getStringExtra("courseId")
         val found = state.course(id)
@@ -55,6 +56,7 @@ class CourseActivity : Activity() {
             layoutParams = android.widget.FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT
             )
+            transitionName = "ramo-${course.id}"
         }
         cover.addView(img)
         val scrim = View(this).apply {

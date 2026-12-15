@@ -388,11 +388,8 @@ class MainActivity : Activity() {
 
         // Velo corto abajo: el reloj tiene que leerse sobre el video.
         hero.addView(View(this).apply {
-            background = gradientBox(
-                0x00000000, 0xCC000000.toInt(), 24,
-                android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM
-            )
-            layoutParams = FrameLayout.LayoutParams(w, (h * 0.5f).toInt()).apply {
+            background = scrimBox(24)
+            layoutParams = FrameLayout.LayoutParams(w, (h * 0.62f).toInt()).apply {
                 gravity = Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL
             }
         })
@@ -406,7 +403,7 @@ class MainActivity : Activity() {
             }
         }
         tvPhase = label(phaseLabel(st), Theme.T.caption, if (st.locked) Theme.accent else Theme.text, true, 0.12f)
-        tvPhase?.background = outlined(0x66000000, Theme.R.chip, 1, if (st.locked) Theme.accent else 0x33FFFFFF)
+        tvPhase?.background = outlined(0xC8000000.toInt(), Theme.R.chip, 1, if (st.locked) Theme.accent else 0x33FFFFFF)
         tvPhase?.setPadding(dp(10), dp(5), dp(10), dp(5))
         val chipRow = row()
         chipRow.addView(tvPhase, LinearLayout.LayoutParams(
@@ -633,11 +630,13 @@ class MainActivity : Activity() {
         card.addView(label(p.detalle, 11.5f, Pal.textDim))
 
         // La barra es solo de hoy: items marcados hoy sobre lo que toca hoy.
+        val hoyFraction = if (p.todayTarget <= 0) 1f else hoy.toFloat() / p.todayTarget.toFloat()
         val bar = BarView(this).apply {
-            progress = if (p.todayTarget <= 0) 1f else hoy.toFloat() / p.todayTarget.toFloat()
+            progress = 0f
             startColor = color
             endColor = Pal.mint
         }
+        bar.post { bar.animateTo(hoyFraction, 700) }
         card.addView(
             bar,
             LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(8)).apply { topMargin = dp(10) }
@@ -653,10 +652,12 @@ class MainActivity : Activity() {
             label(lineaHoy, 12.5f, Pal.text, true)
                 .apply { setPadding(0, dp(8), 0, 0) }
         )
-        card.addView(
-            label("En total: ${p.done} de ${p.totalItems} ítems marcados", 11.5f, Pal.textDim)
-                .apply { setPadding(0, dp(3), 0, 0) }
-        )
+        val total = label("En total: ${p.done} de ${p.totalItems} ítems marcados", 11.5f, Pal.textDim)
+            .apply { setPadding(0, dp(3), 0, 0) }
+        card.addView(total)
+        if (p.done > 0) total.post {
+            countUp(total, p.done, prefix = "En total: ", suffix = " de ${p.totalItems} ítems marcados", duration = 700)
+        }
 
         val caja = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -785,10 +786,10 @@ class MainActivity : Activity() {
         val days = cd.studyDays
         val hero = cardBox(Theme.Sp.xl, Theme.Sp.xl, bottom = Theme.Sp.m)
         hero.addView(section("Días de estudio hasta el examen"))
-        hero.addView(
-            number(if (days >= 0) "$days" else "—", 40f, Theme.text)
-                .apply { setPadding(0, dp(6), 0, 0) }
-        )
+        val numDias = number(if (days >= 0) "$days" else "—", 40f, Theme.text)
+            .apply { setPadding(0, dp(6), 0, 0) }
+        hero.addView(numDias)
+        if (days > 0) numDias.post { countUp(numDias, days) }
         hero.addView(
             body(if (days >= 0) "días antes del examen" else "el examen ya pasó", Theme.textDim, Theme.T.bodyS)
                 .apply { setPadding(0, dp(2), 0, 0) }
@@ -813,11 +814,13 @@ class MainActivity : Activity() {
                 Theme.T.bodyS, Theme.text, true
             ).apply { setPadding(0, dp(10), 0, 0) }
         )
+        val avance = if (state.totalItems == 0) 0f else state.totalHechos.toFloat() / state.totalItems
         val bar = BarView(this).apply {
-            progress = if (state.totalItems == 0) 0f else state.totalHechos.toFloat() / state.totalItems
+            progress = 0f
             startColor = Pal.mint
             endColor = Pal.violet
         }
+        bar.post { bar.animateTo(avance, 900) }
         hero.addView(bar, LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, dp(8)
         ).apply { topMargin = dp(10) })
@@ -844,13 +847,19 @@ class MainActivity : Activity() {
             isClickable = true
             pressFeedback(0.985f)
             setOnClickListener {
+                // La portada del ramo viaja de la fila a la pantalla del ramo.
+                val opts = android.app.ActivityOptions.makeSceneTransitionAnimation(
+                    this@MainActivity, img, "ramo-${c.id}"
+                )
                 startActivity(
-                    Intent(this@MainActivity, CourseActivity::class.java).putExtra("courseId", c.id)
+                    Intent(this@MainActivity, CourseActivity::class.java).putExtra("courseId", c.id),
+                    opts.toBundle()
                 )
             }
         }
         val img = Images.cover(this, c.id, 64).apply {
             layoutParams = LinearLayout.LayoutParams(dp(64), dp(64))
+            transitionName = "ramo-${c.id}"
         }
         card.addView(img)
         val info = LinearLayout(this).apply {
