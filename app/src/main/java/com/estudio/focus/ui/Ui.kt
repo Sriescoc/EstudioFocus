@@ -167,10 +167,6 @@ class RingView(context: Context) : View(context) {
     private val smallPaint = Paint(Paint.ANTI_ALIAS_FLAG)
 
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
-        if (fit) {
-            super.onMeasure(widthMeasureSpec, heightMeasureSpec)
-            return
-        }
         val w = MeasureSpec.getSize(widthMeasureSpec)
         val h = MeasureSpec.getSize(heightMeasureSpec)
         val size = if (h > 0) minOf(w, h) else w
@@ -753,6 +749,11 @@ class MascotView(context: Context) : FrameLayout(context) {
      * si no, el hijo mide 0 y el video nunca tiene superficie donde dibujar.
      */
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
+        if (fit) {
+            // De fondo ocupa lo que le den, sin forzar la proporcion del video.
+            super.onMeasure(widthMeasureSpec, heightMeasureSpec)
+            return
+        }
         val w = MeasureSpec.getSize(widthMeasureSpec)
         val h = if (w > 0) (w * 16f / 9f).toInt() else MeasureSpec.getSize(heightMeasureSpec)
         super.onMeasure(widthMeasureSpec, MeasureSpec.makeMeasureSpec(h, MeasureSpec.EXACTLY))
