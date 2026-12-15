@@ -20,6 +20,9 @@ object Store {
         val v2 = prefs.getString(KEY_V2, null)
         if (!v2.isNullOrBlank()) {
             parseV2(v2)?.let {
+                // Se cuadra en cada arranque de la app y en cada pantalla que carga el estado.
+                // Es idempotente: solo ajusta la diferencia entre el total y el libro por dia,
+                // asi que una actualizacion futura no puede volver a dejar los numeros distintos.
                 it.reconcileMarks()
                 return it
             }

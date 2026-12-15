@@ -107,6 +107,11 @@ sobrevivir al modo seguro o a un reinicio con el servicio apagado, ni impedir qu
 notificaciones. Con device owner si se puede, pero hay que configurarlo con el telefono recien
 formateado y por cable.
 
+## v13 (14 dic 2026)
+
+- El personaje ocupa todo el ancho de su tarjeta y el alto sale de la proporcion del video (9:16): se ve grande, centrado y completo, sin recortarle la cabeza ni las manos. La tarjeta sigue redondeada.
+- El cuadre del contador corre en cada arranque de la app (Store.load), no una sola vez: es idempotente, solo ajusta la diferencia entre el total y el libro por dia, asi que ninguna actualizacion futura puede volver a descuadrar "hoy" contra "en total".
+
 ## v12 (14 dic 2026)
 
 - Arreglo del contador: el libro de marcas por dia se cuadra con el total al abrir la app. Las marcas que quedaron sin fecha (de versiones anteriores) o anteriores al primer dia del plan se cuentan en el primer dia del plan, asi "Hoy llevas" y "En total" nunca dicen cosas distintas. En el dia 1 los dos numeros son iguales.

@@ -343,10 +343,11 @@ class MainActivity : Activity() {
         hero.addView(topRow)
 
         val mascotBox = MascotView(this).apply {
-            layoutParams = LinearLayout.LayoutParams(dp(140), dp(249)).apply {
-                gravity = Gravity.CENTER_HORIZONTAL
-                topMargin = dp(16)
-            }
+            // Ocupa todo el ancho de la tarjeta y toma su alto de la proporcion del video (9:16),
+            // asi el personaje se ve grande y centrado, sin recortarle la cabeza ni las manos.
+            layoutParams = LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
+            ).apply { topMargin = dp(16) }
             background = rounded(Pal.surfaceHi, 22)
         }
         hero.addView(mascotBox)

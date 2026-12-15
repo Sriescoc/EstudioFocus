@@ -489,6 +489,13 @@ class MascotView(context: Context) : FrameLayout(context) {
         texture.setTransform(m)
     }
 
+    /** El alto sale del ancho: el video es 9:16 y se muestra completo, sin recortes. */
+    override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
+        val w = MeasureSpec.getSize(widthMeasureSpec)
+        val h = if (w > 0) (w * 16f / 9f).toInt() else MeasureSpec.getSize(heightMeasureSpec)
+        setMeasuredDimension(w, h)
+    }
+
     override fun onSizeChanged(w: Int, h: Int, ow: Int, oh: Int) {
         super.onSizeChanged(w, h, ow, oh)
         crop()
