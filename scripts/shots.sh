@@ -438,12 +438,10 @@ wait_for "LockActivity" || true
 sleep 3
 tap_texto "Salir de la sesión"
 sleep 3
-tap_texto "Continuar"
-sleep 3
-adb shell input tap 540 1300 || true
-adb shell input text "ESTUDIAR" || true
+# El campo ya viene con el foco: se escribe y se confirma con el teclado, sin tocar botones.
+adb shell input text "estudiar" || true
 sleep 1
-tap_texto "Confirmar"
+adb shell input keyevent 66 || true
 sleep 4
 echo "PRUEBA palabra: lock arriba=$(lock_arriba)"
 shot 18c-prueba-tras-palabra

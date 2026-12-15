@@ -1147,29 +1147,16 @@ class MainActivity : Activity() {
 object ConfirmFlow {
 
     fun run(activity: Activity, title: String, message: String, onConfirm: () -> Unit) {
-        AlertDialog.Builder(activity, android.R.style.Theme_Material_Dialog_Alert)
-            .setTitle(title)
-            .setMessage(message)
-            .setNegativeButton("Cancelar", null)
-            .setPositiveButton("Continuar") { _, _ -> secondStep(activity, onConfirm) }
-            .show()
-    }
-
-    /** Deja solo letras minusculas: sin acentos, sin mayusculas, sin espacios ni signos. */
-    private fun normalizar(texto: String): String {
-        val sinAcentos = java.text.Normalizer.normalize(texto, java.text.Normalizer.Form.NFD)
-            .replace(Regex("\\p{Mn}+"), "")
-        return sinAcentos.lowercase().replace(Regex("[^a-z]"), "")
-    }
-
-    private fun secondStep(activity: Activity, onConfirm: () -> Unit) {
+        // Un solo paso: el mensaje, la palabra y el boton. Sin esperas ni dialogos encadenados.
         val ctx = activity
         val col = LinearLayout(ctx).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(ctx.dp(20), ctx.dp(16), ctx.dp(20), ctx.dp(4))
+            setPadding(ctx.dp(20), ctx.dp(8), ctx.dp(20), ctx.dp(4))
         }
+        col.addView(ctx.label(message, 13, Pal.textDim))
         col.addView(
             ctx.label("Escribe ESTUDIAR o ELIMINAR para confirmar", 13, Pal.text, true)
+                .apply { setPadding(0, ctx.dp(14), 0, ctx.dp(6)) }
         )
         val ed = EditText(ctx).apply {
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_CHARACTERS
@@ -1177,33 +1164,37 @@ object ConfirmFlow {
             hint = "ESTUDIAR"
         }
         col.addView(ed)
-        val waitLabel = ctx.label("El botón ya está activo.", 11, Pal.textDim).apply {
-            setPadding(0, ctx.dp(10), 0, 0)
-        }
-        col.addView(waitLabel)
 
         val dialog = AlertDialog.Builder(ctx, android.R.style.Theme_Material_Dialog_Alert)
-            .setTitle("Confirmación final")
+            .setTitle(title)
             .setView(col)
             .setNegativeButton("Cancelar", null)
             .setPositiveButton("Confirmar", null)
             .create()
         dialog.show()
 
-        // Sin espera: si alguien esta encerrado, un boton muerto sin explicacion se siente roto.
-        val btn = dialog.getButton(AlertDialog.BUTTON_POSITIVE)
-        btn.isEnabled = true
-        btn.text = "Confirmar"
-
-        btn.setOnClickListener {
+        fun confirmar(): Boolean {
             if (normalizar(ed.text.toString()) !in setOf("estudiar", "eliminar")) {
                 Toast.makeText(ctx, "Escribe ESTUDIAR o ELIMINAR.", Toast.LENGTH_SHORT).show()
-                return@setOnClickListener
+                return false
             }
             dialog.dismiss()
             onConfirm()
+            return true
         }
+
+        dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener { confirmar() }
+        // Con el teclado tambien se confirma, y el campo queda listo para escribir sin tocar nada.
+        ed.setOnEditorActionListener { _, _, _ -> confirmar() }
+        ed.requestFocus()
     }
+}
+
+/** Deja solo letras minusculas: sin acentos, sin mayusculas, sin espacios ni signos. */
+private fun normalizar(texto: String): String {
+    val sinAcentos = java.text.Normalizer.normalize(texto, java.text.Normalizer.Form.NFD)
+        .replace(Regex("\\p{Mn}+"), "")
+    return sinAcentos.lowercase().replace(Regex("[^a-z]"), "")
 }
 
 private const val TAB_HOME = 0
