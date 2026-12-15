@@ -408,7 +408,12 @@ class MainActivity : Activity() {
         tvPhase = label(phaseLabel(st), Theme.T.caption, if (st.locked) Theme.accent else Theme.text, true, 0.12f)
         tvPhase?.background = outlined(0x66000000, Theme.R.chip, 1, if (st.locked) Theme.accent else 0x33FFFFFF)
         tvPhase?.setPadding(dp(10), dp(5), dp(10), dp(5))
-        overlay.addView(tvPhase)
+        val chipRow = row()
+        chipRow.addView(tvPhase, LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT
+        ))
+        chipRow.addView(View(this).apply { layoutParams = LinearLayout.LayoutParams(0, 1, 1f) })
+        overlay.addView(chipRow)
 
         val ringRow = row().apply { setPadding(0, dp(10), 0, 0) }
         ring = RingView(this).apply {
@@ -425,8 +430,11 @@ class MainActivity : Activity() {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(Theme.Sp.l), 0, 0, 0)
         }
-        tvTitle = label(st.title, 20, Theme.text, true)
-        tvSub = label(st.subtitle, 12.5f, Theme.textDim)
+        tvTitle = label(st.title, 18, Theme.text, true).apply { maxLines = 2 }
+        tvSub = label(st.subtitle, Theme.T.label, Theme.textDim).apply {
+            maxLines = 2
+            ellipsize = android.text.TextUtils.TruncateAt.END
+        }
         textos.addView(tvTitle)
         textos.addView(tvSub)
         ringRow.addView(textos)

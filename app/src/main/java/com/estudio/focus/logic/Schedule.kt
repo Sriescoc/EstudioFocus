@@ -170,7 +170,7 @@ object Schedule {
             val left = (state.testLockUntil - now) / 1000L
             return Status(
                 Phase.PRUEBA, true, "Prueba de bloqueo",
-                "Esto es una prueba: se suelta solo cuando termine la cuenta.", left, 1f
+                "Se suelta solo cuando termina la cuenta.", left, 1f
             )
         }
 
