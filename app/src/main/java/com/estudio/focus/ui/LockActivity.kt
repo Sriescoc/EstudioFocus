@@ -150,10 +150,7 @@ class LockActivity : Activity() {
 
     private fun build(): View {
         val scroll = ScrollView(this)
-        scroll.background = gradientBox(
-            0xFF1A1040.toInt(), 0xFF06060C.toInt(), 0,
-            android.graphics.drawable.GradientDrawable.Orientation.TL_BR
-        )
+        scroll.setBackgroundColor(Theme.bg)
         val col = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER_HORIZONTAL
