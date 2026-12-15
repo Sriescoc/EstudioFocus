@@ -2,6 +2,7 @@ package com.estudio.focus.ui
 
 import android.app.Activity
 import android.app.AlertDialog
+import android.app.Dialog
 import android.content.Intent
 import android.graphics.Outline
 import android.graphics.Typeface
@@ -718,29 +719,26 @@ class MainActivity : Activity() {
 
         val cd = state.countdown()
         val days = cd.studyDays
-        val hero = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            background = gradientBox(0xFF12303A.toInt(), 0xFF101024.toInt(), 26)
-            setPadding(dp(18), dp(16), dp(18), dp(18))
-            layoutParams = LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
-            ).apply { bottomMargin = dp(14) }
-        }
-        hero.addView(label("DÍAS DE ESTUDIO HASTA EL EXAMEN", 10.5f, Pal.mint, true, 0.12f))
+        val hero = cardBox(Theme.Sp.xl, Theme.Sp.xl, bottom = Theme.Sp.m)
+        hero.addView(section("Días de estudio hasta el examen"))
         hero.addView(
-            label(if (days >= 0) "$days días" else "Examen pasado", 34, Pal.text, true)
+            number(if (days >= 0) "$days" else "—", 40f, Theme.text)
                 .apply { setPadding(0, dp(6), 0, 0) }
         )
         hero.addView(
-            label(
+            body(if (days >= 0) "días antes del examen" else "el examen ya pasó", Theme.textDim, Theme.T.bodyS)
+                .apply { setPadding(0, dp(2), 0, 0) }
+        )
+        hero.addView(
+            body(
                 "De ${cd.calendarDays} días (hoy al 14 de enero): ${cd.sundays} domingos y ${cd.holidays} feriados no cuentan. El 15 es el examen.",
-                11.5f, Pal.textDim
-            ).apply { setPadding(0, dp(4), 0, 0) }
+                Theme.textDim, Theme.T.label
+            ).apply { setPadding(0, dp(6), 0, 0) }
         )
         val fmt = SimpleDateFormat("d 'de' MMMM", Locale("es", "CL"))
         hero.addView(
-            label("Examen el ${fmt.format(Date(state.examMillis))}", 12.5f, Pal.textDim)
-                .apply { setPadding(0, dp(2), 0, dp(12)) }
+            body("Examen el ${fmt.format(Date(state.examMillis))}", Theme.textDim, Theme.T.label)
+                .apply { setPadding(0, dp(2), 0, dp(14)) }
         )
         val faltan = state.totalItems - state.totalHechos
         val perDay = if (days > 0) String.format(Locale.US, "%.1f", faltan.toDouble() / days) else "-"
@@ -771,12 +769,13 @@ class MainActivity : Activity() {
     private fun courseRow(c: Course): View {
         val card = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
-            background = pressable(outlined(Pal.surface, 22, 1f, Pal.stroke))
-            setPadding(dp(12), dp(12), dp(12), dp(12))
+            background = pressable(outlined(Theme.surface, Theme.R.card, 1f, Theme.stroke))
+            setPadding(dp(Theme.Sp.m), dp(Theme.Sp.m), dp(Theme.Sp.m), dp(Theme.Sp.m))
             layoutParams = LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
-            ).apply { bottomMargin = dp(10) }
+            ).apply { bottomMargin = dp(Theme.Sp.s) }
             isClickable = true
+            pressFeedback(0.985f)
             setOnClickListener {
                 startActivity(
                     Intent(this@MainActivity, CourseActivity::class.java).putExtra("courseId", c.id)
@@ -1027,33 +1026,52 @@ class MainActivity : Activity() {
     }
 
     private fun showSettings() {
-        val dlg = AlertDialog.Builder(this, android.R.style.Theme_Material_Dialog_Alert)
         val col = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(20), dp(18), dp(20), dp(8))
+            background = outlined(Theme.surface, Theme.R.card, 1f, Theme.stroke)
+            setPadding(dp(Theme.Sp.xl), dp(Theme.Sp.xl), dp(Theme.Sp.xl), dp(Theme.Sp.l))
         }
-        col.addView(label("Ajustes", 18, Pal.text, true))
+        col.addView(title("Ajustes", Theme.T.h2, Theme.text))
         col.addView(
-            label("El examen está fijado el 15 de enero. Todo el avance se mide contra esa fecha.", 12, Pal.textDim)
-                .apply { setPadding(0, dp(6), 0, dp(14)) }
+            body(
+                "El examen está fijado el 15 de enero. Todo el avance se mide contra esa fecha.",
+                Theme.textDim, Theme.T.bodyS
+            ).apply { setPadding(0, dp(6), 0, dp(Theme.Sp.xl)) }
         )
+        col.addView(section("Días para el examen"))
         val ed = EditText(this).apply {
             inputType = InputType.TYPE_CLASS_NUMBER
             setText(state.daysToExam().toString())
             hint = "Días que faltan"
-            setTextColor(Pal.text)
+            setTextColor(Theme.text)
+            setHintTextColor(Theme.textFaint)
+            backgroundTintList = android.content.res.ColorStateList.valueOf(Theme.accent)
+            setPadding(0, dp(Theme.Sp.s), 0, dp(Theme.Sp.s))
         }
-        col.addView(label("Días para el examen", 12, Pal.text, true))
         col.addView(ed)
-        dlg.setView(col)
-        dlg.setNegativeButton("Cerrar", null)
-        dlg.setPositiveButton("Guardar") { _, _ ->
+        val actions = row().apply { setPadding(0, dp(Theme.Sp.xl), 0, 0) }
+        val dlg = Dialog(this).apply { setContentView(col) }
+        val close = buttonGhost("Cerrar") { dlg.dismiss() }.apply {
+            layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+        }
+        val save = buttonPrimary("Guardar") {
             val d = ed.text.toString().toIntOrNull()
             if (d != null && d >= 0) {
                 state.examMillis = System.currentTimeMillis() + d * 86_400_000L
                 Store.save(this, state)
                 selectTab(tab)
             }
+            dlg.dismiss()
+        }.apply {
+            layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+                .apply { marginStart = dp(Theme.Sp.s) }
+        }
+        actions.addView(close)
+        actions.addView(save)
+        col.addView(actions)
+        dlg.window?.apply {
+            setBackgroundDrawable(android.graphics.drawable.ColorDrawable(android.graphics.Color.TRANSPARENT))
+            setLayout((resources.displayMetrics.widthPixels * 0.88f).toInt(), ViewGroup.LayoutParams.WRAP_CONTENT)
         }
         dlg.show()
     }

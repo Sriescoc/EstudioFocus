@@ -296,14 +296,14 @@ object Catalog {
     }
 
     fun courses(): MutableList<Course> = mutableListOf(
-        Course("corp_fin", "Corporate Finance", "Corporate", 17, 10, 0xFF7C6CFF.toInt()),
-        Course("fin_analysis", "Financial Analysis", "Fin. Analysis", 20, 5, 0xFF2ED3B7.toInt()),
-        Course("intl_fin", "International Finance", "Intl Finance", 25, 0, 0xFFFF8A5C.toInt()),
-        Course("supply_chain", "Supply Chain Management", "Supply Chain", 20, 0, 0xFF4FA8FF.toInt()),
-        Course("intl_trade", "International Trade", "Intl Trade", 22, 5, 0xFFFFC94D.toInt()),
-        Course("dyn_global", "Dynamic Global Forces", "Dyn. Global", 15, 0, 0xFFFF6B9A.toInt()),
-        Course("global_bus_env", "Global Business Environments", "Global Env.", 22, 0, 0xFF9BE15D.toInt()),
-        Course("marketing_1", "Marketing I", "Marketing", 11, 0, 0xFFB388FF.toInt())
+        Course("corp_fin", "Corporate Finance", "Corporate", 17, 10, 0xFF43E0C8.toInt()),
+        Course("fin_analysis", "Financial Analysis", "Fin. Analysis", 20, 5, 0xFF43E0C8.toInt()),
+        Course("intl_fin", "International Finance", "Intl Finance", 25, 0, 0xFF43E0C8.toInt()),
+        Course("supply_chain", "Supply Chain Management", "Supply Chain", 20, 0, 0xFF43E0C8.toInt()),
+        Course("intl_trade", "International Trade", "Intl Trade", 22, 5, 0xFF43E0C8.toInt()),
+        Course("dyn_global", "Dynamic Global Forces", "Dyn. Global", 15, 0, 0xFF43E0C8.toInt()),
+        Course("global_bus_env", "Global Business Environments", "Global Env.", 22, 0, 0xFF43E0C8.toInt()),
+        Course("marketing_1", "Marketing I", "Marketing", 11, 0, 0xFF43E0C8.toInt())
     )
 
     fun accentFor(id: String): Int = courses().firstOrNull { it.id == id }?.accent ?: 0xFF7C6CFF.toInt()
