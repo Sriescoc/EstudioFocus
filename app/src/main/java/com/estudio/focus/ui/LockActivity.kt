@@ -334,6 +334,8 @@ class LockActivity : Activity() {
                         "Terminar la sesión antes",
                         "Se suelta el bloqueo hasta el final de este tramo. ¿Seguro?",
                     ) {
+                        // Si lo que corre es la prueba, se apaga de verdad: si no, vuelve sola.
+                        DemoLock.end()
                         state.sessionSkippedUntil = Schedule.endOfCurrentWindow(state)
                         Store.save(this@LockActivity, state)
                         finish()
@@ -350,7 +352,7 @@ class LockActivity : Activity() {
         // Salida de la prueba: siempre a la vista, un solo toque, sin escribir nada.
         if (preview || DemoLock.active()) {
             root.addView(label(
-                if (preview) "Cerrar la vista previa" else "Salir de la prueba",
+                if (DemoLock.active()) "Salir de la prueba" else "Cerrar la vista previa",
                 15, 0xFF06110F.toInt(), true
             ).apply {
                 gravity = Gravity.CENTER

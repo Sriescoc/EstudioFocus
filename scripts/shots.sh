@@ -428,7 +428,7 @@ echo "PRUEBA arranque: lock arriba=$(lock_arriba) (tiene que ser 1)"
 shot 18a-prueba-arrancada
 
 tap_texto "Salir de la prueba" || true
-if [ "$(lock_arriba)" != "0" ]; then adb shell input tap 540 110 || true; fi
+if [ "$(lock_arriba)" != "0" ]; then adb shell input tap 540 220 || true; fi
 sleep 4
 echo "PRUEBA boton: lock arriba=$(lock_arriba)"
 shot 18b-prueba-tras-boton

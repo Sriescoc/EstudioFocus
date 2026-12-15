@@ -1085,7 +1085,10 @@ class MainActivity : Activity() {
     }
 
     private fun openLockScreen() {
-        startActivity(Intent(this, LockActivity::class.java).putExtra("preview", true))
+        // Con una prueba activa se abre la pantalla real, no el ejemplo: es la que hay que poder salir.
+        startActivity(
+            Intent(this, LockActivity::class.java).putExtra("preview", !DemoLock.active())
+        )
     }
 
     private fun showSettings() {
