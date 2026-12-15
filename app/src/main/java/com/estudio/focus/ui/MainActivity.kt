@@ -82,6 +82,8 @@ class MainActivity : Activity() {
         if (intent?.getBooleanExtra("testlock", false) == true) {
             DemoLock.start(1)
             Store.save(this, state)
+            // La prueba abre su pantalla, igual que si se empezara desde Ajustes.
+            openLockScreen()
         }
 
         intent?.getStringExtra("seed")?.let { kind ->
@@ -107,6 +109,7 @@ class MainActivity : Activity() {
         if (intent?.getBooleanExtra("testlock", false) == true) {
             DemoLock.start(1)
             Store.save(this, state)
+            openLockScreen()
         }
         intent?.getStringExtra("seed")?.let { kind ->
             state = Store.load(this)

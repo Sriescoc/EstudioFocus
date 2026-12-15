@@ -16,6 +16,9 @@ adb shell svc power stayon true || true
 adb shell settings put system screen_off_timeout 1800000 || true
 # El emulador de CI es lento: los avisos de "no responde" tapan las capturas.
 adb shell settings put global hide_error_dialogs 1 || true
+adb shell input keyevent KEYCODE_WAKEUP || true
+adb shell wm dismiss-keyguard || true
+adb shell svc power stayon true || true
 
 adb install -r "$APK"
 
@@ -414,12 +417,18 @@ adb shell settings put global animator_duration_scale 0 || true
 adb shell date 121518002026.00 || adb shell "su 0 date 121518002026.00" || true
 adb shell am force-stop $PKG >/dev/null 2>&1 || true
 sleep 2
+adb shell input keyevent KEYCODE_WAKEUP || true
+adb shell wm dismiss-keyguard || true
+adb shell am force-stop $PKG >/dev/null 2>&1 || true
+sleep 2
 startapp -n $PKG/.ui.MainActivity --ez testlock true
 wait_for "LockActivity" || true
 sleep 4
+echo "PRUEBA arranque: lock arriba=$(lock_arriba) (tiene que ser 1)"
 shot 18a-prueba-arrancada
 
-tap_texto "Salir de la prueba"
+tap_texto "Salir de la prueba" || true
+if [ "$(lock_arriba)" != "0" ]; then adb shell input tap 540 110 || true; fi
 sleep 4
 echo "PRUEBA boton: lock arriba=$(lock_arriba)"
 shot 18b-prueba-tras-boton
