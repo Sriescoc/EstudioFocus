@@ -38,10 +38,10 @@ class Pace(
 
     val mensaje: String
         get() = when {
-            firstDay -> "Hoy te toca $todayTarget ítem(s)."
+            firstDay -> "Hoy te toca ${items(todayTarget)}."
             diff == 0 -> "Vas justo en el promedio del plan."
-            diff < 0 -> "Vas ${-diff} ítem(s) bajo el promedio del plan."
-            else -> "Vas $diff ítem(s) sobre el promedio del plan."
+            diff < 0 -> "Vas ${items(-diff)} bajo el promedio del plan."
+            else -> "Vas ${items(diff)} sobre el promedio del plan."
         }
 
     /** Solo se muestra cuando el plan ya lleva dias: el primer dia no tiene comparacion. */
@@ -55,6 +55,12 @@ class Pace(
     companion object {
         fun num(v: Double): String =
             String.format(Locale.US, "%.1f", v).replace('.', ',')
+
+        /** "1 ítem" / "3 ítems", sin el feo "(s)". */
+        fun items(n: Int): String = "$n " + (if (n == 1) "ítem" else "ítems")
+
+        /** "1 día" / "5 días". */
+        fun days(n: Int): String = "$n " + (if (n == 1) "día" else "días")
     }
 }
 

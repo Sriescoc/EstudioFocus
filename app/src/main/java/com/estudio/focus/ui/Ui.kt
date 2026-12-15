@@ -227,8 +227,13 @@ class BarView(context: Context) : View(context) {
         canvas.drawRoundRect(RectF(0f, 0f, width.toFloat(), h), r, r, paint)
         val w = width * progress
         if (w > 1f) {
+            // El color de la pista deja su alfa en el pincel: con el shader puesto se comeria el
+            // relleno y la barra se veria casi negra. Se vuelve a alfa lleno antes de pintar.
+            paint.alpha = 255
             paint.shader = LinearGradient(0f, 0f, width.toFloat(), 0f, startColor, endColor, Shader.TileMode.CLAMP)
             canvas.drawRoundRect(RectF(0f, 0f, maxOf(w, h), h), r, r, paint)
+            paint.shader = null
+            paint.alpha = 255
         }
     }
 }

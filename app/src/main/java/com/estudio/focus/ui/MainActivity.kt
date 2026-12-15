@@ -578,7 +578,7 @@ class MainActivity : Activity() {
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
             ).apply { topMargin = dp(12) }
         }
-        caja.addView(label("Mañana te tocan ${p.tomorrowTarget} ítem(s)", 15, Pal.text, true))
+        caja.addView(label("Mañana te tocan ${Pace.items(p.tomorrowTarget)}", 15, Pal.text, true))
         caja.addView(
             label(
                 "Así vuelves al promedio del plan. El plan pide ${Pace.num(p.planPerDay)} ítems por día de estudio " +
@@ -591,7 +591,7 @@ class MainActivity : Activity() {
         val racha = state.streak()
         card.addView(
             label(
-                if (racha > 0) "Racha: $racha día(s) marcando ítems" else "Marca algo hoy para empezar la racha",
+                if (racha > 0) "Racha: ${Pace.days(racha)} marcando ítems" else "Marca algo hoy para empezar la racha",
                 11.5f, Pal.textDim
             ).apply { setPadding(0, dp(10), 0, 0) }
         )
