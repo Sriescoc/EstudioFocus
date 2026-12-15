@@ -7,6 +7,13 @@ set -uxo pipefail
 APK=apk/app-release.apk
 PKG=com.estudio.focus
 SVC="$PKG/$PKG.service.BlockerService"
+
+# Matar la app con force-stop le saca el servicio de accesibilidad al sistema:
+# hay que volver a activarlo despues de cada force-stop o el bloqueo no existe.
+activar_accesibilidad() {
+  adb shell settings put secure enabled_accessibility_services "$SVC" >/dev/null 2>&1 || true
+  adb shell settings put secure accessibility_enabled 1 >/dev/null 2>&1 || true
+}
 mkdir -p shots
 
 adb shell settings put global window_animation_scale 0 || true
@@ -163,6 +170,7 @@ shot 09-ramo
 # El intent de am start se entrega a la actividad que este arriba (CourseActivity lo ignora),
 # asi que cerramos la app para que cada captura arranque con su estado.
 adb shell am force-stop $PKG >/dev/null 2>&1 || true
+  activar_accesibilidad
 sleep 2
 startapp -n $PKG/.ui.MainActivity --ez lock true
 wait_for "LockActivity" || true
@@ -172,6 +180,7 @@ shot 10-pantalla-bloqueo
 adb shell date 121518452026.00 || adb shell "su 0 date 121518452026.00" || true
 adb shell date
 adb shell am force-stop $PKG >/dev/null 2>&1 || true
+  activar_accesibilidad
 sleep 2
 startapp -n $PKG/.ui.MainActivity --es seed limpio
 wait_for "MainActivity" || true
@@ -206,6 +215,7 @@ EOF
 
 for caso in atrasado aldia adelantado; do
   adb shell am force-stop $PKG >/dev/null 2>&1 || true
+  activar_accesibilidad
   sleep 2
   startapp -n $PKG/.ui.MainActivity --es seed "$caso"
   wait_for "MainActivity" || true
@@ -215,6 +225,7 @@ done
 # 12) El personaje en el reloj: un clip real corriendo en sesion y otro en descanso.
 adb shell date 121518002026.00 || adb shell "su 0 date 121518002026.00" || true
 adb shell am force-stop $PKG >/dev/null 2>&1 || true
+  activar_accesibilidad
 sleep 2
 startapp -n $PKG/.ui.MainActivity
 wait_for "MainActivity" || true
@@ -225,6 +236,7 @@ shot 12b-personaje-sesion-dos
 
 adb shell date 121511222026.00 || adb shell "su 0 date 121511222026.00" || true
 adb shell am force-stop $PKG >/dev/null 2>&1 || true
+  activar_accesibilidad
 sleep 2
 startapp -n $PKG/.ui.MainActivity
 wait_for "MainActivity" || true
@@ -237,6 +249,7 @@ shot 13b-personaje-descanso-dos
 # anterior). "Hoy llevas" y "En total" tienen que decir lo mismo.
 adb shell date 121518002026.00 || adb shell "su 0 date 121518002026.00" || true
 adb shell am force-stop $PKG >/dev/null 2>&1 || true
+  activar_accesibilidad
 sleep 2
 startapp -n $PKG/.ui.MainActivity --es seed dia1
 wait_for "MainActivity" || true
@@ -257,12 +270,14 @@ sleep 2
 shot 14c-hoy-dia1-palabras
 # Avance con el mismo estado sembrado: los numeros tienen que cuadrar con la tarjeta de Hoy.
 adb shell am force-stop $PKG >/dev/null 2>&1 || true
+  activar_accesibilidad
 sleep 2
 startapp -n $PKG/.ui.MainActivity --es seed dia1 --es tab avance
 wait_for "MainActivity" || true
 sleep 3
 shot 14d-avance-dia1
 adb shell am force-stop $PKG >/dev/null 2>&1 || true
+  activar_accesibilidad
 sleep 2
 startapp -n $PKG/.ui.MainActivity --es seed dia1
 wait_for "MainActivity" || true
@@ -298,6 +313,7 @@ EOF
 adb shell date 121912302026.00 || adb shell "su 0 date 121912302026.00" || true
 adb shell date
 adb shell am force-stop $PKG >/dev/null 2>&1 || true
+  activar_accesibilidad
 sleep 2
 startapp -n $PKG/.ui.MainActivity --es seed sabado
 wait_for "MainActivity" || true
@@ -319,12 +335,14 @@ shot 15b-sabado-meta
 adb shell date 121518002026.00 || adb shell "su 0 date 121518002026.00" || true
 adb shell date
 adb shell am force-stop $PKG >/dev/null 2>&1 || true
+  activar_accesibilidad
 sleep 2
 startapp -n $PKG/.ui.MainActivity --es seed dia1 --es tab avance
 wait_for "MainActivity" || true
 sleep 3
 shot 16-avance-dic15
 adb shell am force-stop $PKG >/dev/null 2>&1 || true
+  activar_accesibilidad
 sleep 2
 startapp -n $PKG/.ui.MainActivity --es seed dia1
 wait_for "MainActivity" || true
@@ -342,6 +360,7 @@ shot 16a-hoy-dic15
 adb shell date 010218002027.00 || adb shell "su 0 date 010218002027.00" || true
 adb shell date
 adb shell am force-stop $PKG >/dev/null 2>&1 || true
+  activar_accesibilidad
 sleep 2
 startapp -n $PKG/.ui.MainActivity --es seed dia1 --es tab avance
 wait_for "MainActivity" || true
@@ -354,6 +373,7 @@ adb shell settings put global transition_animation_scale 1 || true
 adb shell settings put global animator_duration_scale 1 || true
 adb shell am force-stop com.android.chrome >/dev/null 2>&1 || true
 adb shell am force-stop $PKG >/dev/null 2>&1 || true
+  activar_accesibilidad
 adb shell date 121518002026.00 || adb shell "su 0 date 121518002026.00" || true
 adb shell input keyevent KEYCODE_WAKEUP || true
 adb shell wm dismiss-keyguard || true
@@ -390,6 +410,7 @@ adb shell date 121518002026.00 || adb shell "su 0 date 121518002026.00" || true
 adb shell input keyevent KEYCODE_WAKEUP || true
 adb shell wm dismiss-keyguard || true
 adb shell am force-stop $PKG >/dev/null 2>&1 || true
+  activar_accesibilidad
 sleep 2
 
 startapp -n $PKG/.ui.MainActivity --ez testlock true
@@ -416,6 +437,7 @@ adb shell dumpsys activity activities 2>/dev/null | grep -m1 -o 'topResumedActiv
 shot 18c-vuelve-la-app
 
 adb shell am force-stop $PKG >/dev/null 2>&1 || true
+  activar_accesibilidad
 sleep 3
 startapp -n $PKG/.ui.MainActivity
 wait_for "MainActivity" || true
@@ -438,6 +460,7 @@ adb shell am start -a android.intent.action.DIAL >/dev/null 2>&1 || true
 sleep 8
 echo "PRUEBA telefono: arriba=$(arriba_es dialer) app=$(arriba_es estudio.focus)"
 adb shell am force-stop $PKG >/dev/null 2>&1 || true
+  activar_accesibilidad
 
 # Capturas en blanco o incompletas: mejor saberlo antes de mandarlas.
 MIN=20000
