@@ -387,112 +387,45 @@ fi
 ffprobe -v error -show_entries stream=width,height,avg_frame_rate -show_entries format=duration \
   -of default=nw=1 shots/demo.mp4 || true
 
-# 18) La prueba de bloqueo no puede dejar a nadie afuera.
-tap_texto() {
-  adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1 || true
-  adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1 || true
-  local xy
-  xy=$(python3 - "$1" <<'PYEOF'
-import re, sys
-que = sys.argv[1]
-try:
-    xml = open('/tmp/ui.xml', encoding='utf-8').read()
-except Exception:
-    print(""); raise SystemExit
-m = re.search(r'text="' + re.escape(que) + r'"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', xml)
-if not m:
-    print(""); raise SystemExit
-x1, y1, x2, y2 = map(int, m.groups())
-print((x1 + x2) // 2, (y1 + y2) // 2)
-PYEOF
-)
-  if [ -n "$xy" ]; then adb shell input tap $xy; echo "toque en '$1' ($xy)"; else echo "NO ENCONTRE '$1'"; fi
+# 18) El bloqueo es la app en estado de sesion, no una pantalla aparte.
+arriba_app() {
+  adb shell dumpsys activity activities 2>/dev/null | grep -m1 -o 'topResumedActivity.*' | grep -c 'estudio.focus' || true
 }
-
-lock_arriba() {
-  adb shell dumpsys activity activities 2>/dev/null | grep -c 'com.estudio.focus.ui.LockActivity' || true
-}
-
 adb shell settings put global animator_duration_scale 0 || true
 adb shell date 121518002026.00 || adb shell "su 0 date 121518002026.00" || true
-adb shell am force-stop $PKG >/dev/null 2>&1 || true
-sleep 2
 adb shell input keyevent KEYCODE_WAKEUP || true
 adb shell wm dismiss-keyguard || true
 adb shell am force-stop $PKG >/dev/null 2>&1 || true
 sleep 2
-startapp -n $PKG/.ui.MainActivity --ez testlock true
-wait_for "LockActivity" || true
-sleep 4
-echo "PRUEBA arranque: lock arriba=$(lock_arriba) (tiene que ser 1)"
-shot 18a-prueba-arrancada
-
-tap_texto "Salir de la prueba" || true
-if [ "$(lock_arriba)" != "0" ]; then adb shell input tap 540 220 || true; fi
-sleep 4
-echo "PRUEBA boton: lock arriba=$(lock_arriba)"
-shot 18b-prueba-tras-boton
 
 startapp -n $PKG/.ui.MainActivity --ez testlock true
-wait_for "LockActivity" || true
-sleep 3
-tap_texto "Salir de la sesión"
-sleep 3
-# El campo ya viene con el foco: se escribe y se confirma con el teclado, sin tocar botones.
-adb shell input text "estudiar" || true
-sleep 1
-adb shell input keyevent 66 || true
+wait_for "MainActivity" || true
 sleep 4
-echo "PRUEBA palabra: lock arriba=$(lock_arriba)"
-shot 18c-prueba-tras-palabra
+echo "PRUEBA sesion: app adelante=$(arriba_app)"
+shot 18a-sesion-en-la-app
+
+tap_texto "Terminar la sesión" || true
+sleep 3
+adb shell input tap 540 2100 || true
+sleep 3
+echo "PRUEBA salir: app adelante=$(arriba_app)"
+shot 18b-tras-salir
 
 startapp -n $PKG/.ui.MainActivity --ez testlock true
-wait_for "LockActivity" || true
+wait_for "MainActivity" || true
 sleep 3
+adb shell am start -a android.settings.SETTINGS >/dev/null 2>&1 || true
+sleep 5
+echo "PRUEBA vuelve: app adelante=$(arriba_app)"
+shot 18c-vuelve-la-app
+
 adb shell am force-stop $PKG >/dev/null 2>&1 || true
 sleep 3
 startapp -n $PKG/.ui.MainActivity
 wait_for "MainActivity" || true
 sleep 4
-echo "PRUEBA force-stop: lock arriba=$(lock_arriba)"
-shot 18d-prueba-tras-force-stop
-
-adb shell input keyevent KEYCODE_HOME || true
-sleep 3
-startapp -n $PKG/.ui.MainActivity
-wait_for "MainActivity" || true
-sleep 3
-echo "PRUEBA fondo: lock arriba=$(lock_arriba)"
-adb shell input keyevent 26 || true
-sleep 3
-adb shell input keyevent 26 || true
-sleep 3
-startapp -n $PKG/.ui.MainActivity
-wait_for "MainActivity" || true
-sleep 3
-echo "PRUEBA pantalla: lock arriba=$(lock_arriba)"
-adb shell settings put system accelerometer_rotation 0 || true
-adb shell settings put system user_rotation 1 || true
-sleep 4
-adb shell settings put system user_rotation 0 || true
-sleep 4
-echo "PRUEBA rotacion: lock arriba=$(lock_arriba)"
-shot 18e-prueba-tras-rotacion
-
-startapp -n $PKG/.ui.MainActivity --ez testlock true
-wait_for "LockActivity" || true
-sleep 3
-adb reboot || true
-sleep 10
-adb wait-for-device || true
-sleep 50
-adb shell settings put global hide_error_dialogs 1 || true
-adb shell date 121518002026.00 || adb shell "su 0 date 121518002026.00" || true
-startapp -n $PKG/.ui.MainActivity
-wait_for "MainActivity" || true
-sleep 4
-echo "PRUEBA reinicio: lock arriba=$(lock_arriba)"
-shot 18f-prueba-tras-reinicio
+echo "PRUEBA force-stop: app adelante=$(arriba_app)"
+shot 18d-tras-force-stop
 
 # 19) Lo que NO se puede arrancar de vuelta durante la sesion.
 arriba_es() {
