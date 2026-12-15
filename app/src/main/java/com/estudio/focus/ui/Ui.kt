@@ -311,7 +311,7 @@ fun FrameLayout.screen(): FrameLayout = this
  * Un solo juego de iconos, dibujados con trazos parejos (sin emojis ni fuentes de iconos).
  * Todos miden 24 dp y comparten el mismo grosor de linea.
  */
-class AppIcon(context: Context, private val kind: Int) : View(context) {
+class AppIcon(context: Context, var kind: Int) : View(context) {
 
     var tint: Int = Theme.textDim
         set(value) {
@@ -332,6 +332,10 @@ class AppIcon(context: Context, private val kind: Int) : View(context) {
         const val BACK = 3
         const val PLUS = 4
         const val CLOSE = 5
+        const val PLAY = 6
+        const val PAUSE = 7
+        const val SKIP_PREV = 8
+        const val SKIP_NEXT = 9
     }
 
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
@@ -387,6 +391,36 @@ class AppIcon(context: Context, private val kind: Int) : View(context) {
             CLOSE -> {
                 canvas.drawLine(w * 0.32f, h * 0.32f, w * 0.68f, h * 0.68f, paint)
                 canvas.drawLine(w * 0.68f, h * 0.32f, w * 0.32f, h * 0.68f, paint)
+            }
+            PLAY -> {
+                paint.style = Paint.Style.FILL
+                val p = android.graphics.Path()
+                p.moveTo(w * 0.38f, h * 0.28f)
+                p.lineTo(w * 0.72f, h * 0.50f)
+                p.lineTo(w * 0.38f, h * 0.72f)
+                p.close()
+                canvas.drawPath(p, paint)
+            }
+            PAUSE -> {
+                paint.style = Paint.Style.FILL
+                val bw = w * 0.09f
+                canvas.drawRoundRect(w * 0.36f, h * 0.28f, w * 0.36f + bw, h * 0.72f, bw / 2, bw / 2, paint)
+                canvas.drawRoundRect(w * 0.55f, h * 0.28f, w * 0.55f + bw, h * 0.72f, bw / 2, bw / 2, paint)
+            }
+            SKIP_PREV, SKIP_NEXT -> {
+                paint.style = Paint.Style.FILL
+                val dir = if (kind == SKIP_NEXT) 1f else -1f
+                val p = android.graphics.Path()
+                val x0 = if (dir > 0) w * 0.36f else w * 0.64f
+                p.moveTo(x0, h * 0.30f)
+                p.lineTo(x0 + dir * w * 0.26f, h * 0.50f)
+                p.lineTo(x0, h * 0.70f)
+                p.close()
+                canvas.drawPath(p, paint)
+                val barX = if (dir > 0) w * 0.64f else w * 0.32f
+                canvas.drawRoundRect(
+                    barX, h * 0.30f, barX + w * 0.06f, h * 0.70f, w * 0.03f, w * 0.03f, paint
+                )
             }
         }
     }

@@ -12,6 +12,7 @@ import android.view.KeyEvent
 import android.view.View
 import android.view.ViewGroup
 import android.view.WindowManager
+import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
@@ -33,7 +34,7 @@ class LockActivity : Activity() {
     private var ring: RingView? = null
     private var tvRamo: TextView? = null
     private var tvTrack: TextView? = null
-    private var btnPlay: TextView? = null
+    private var btnPlay: FrameLayout? = null
     private var tvBlocked: TextView? = null
     private var blockedPkg: String? = null
     private var fallbackEnd = 0L
@@ -140,7 +141,7 @@ class LockActivity : Activity() {
         } else {
             tvTrack?.text = if (track == null) "Música del teléfono" else "Música"
         }
-        btnPlay?.text = if (track?.playing == true) "\u23F8" else "\u25B6"
+        (btnPlay?.getChildAt(0) as? AppIcon)?.kind = if (track?.playing == true) AppIcon.PAUSE else AppIcon.PLAY
 
         if (!preview && !st.locked) {
             finish()
@@ -173,13 +174,13 @@ class LockActivity : Activity() {
         if (preview) {
             val aviso = LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
-                background = outlined(0x1AFFC94D, 16, 1f, Pal.amber)
+                background = outlined(0x1443E0C8, Theme.R.inner, 1f, Theme.accent)
                 setPadding(dp(14), dp(10), dp(14), dp(10))
                 layoutParams = LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
                 ).apply { topMargin = dp(8) }
             }
-            aviso.addView(label("ESTO ES UN EJEMPLO", 11, Pal.amber, true, 0.10f))
+            aviso.addView(label("ESTO ES UN EJEMPLO", Theme.T.caption, Theme.accent, true, 0.10f))
             aviso.addView(
                 label("Así se ve el teléfono durante una sesión de estudio. No es una sesión real.", 11.5f, Pal.textDim)
                     .apply { setPadding(0, dp(4), 0, 0) }
@@ -188,12 +189,12 @@ class LockActivity : Activity() {
         }
 
         col.addView(
-            label("Teléfono bloqueado", 26, Pal.text, true).apply {
+            title("Teléfono bloqueado", 26f, Theme.text).apply {
                 gravity = Gravity.CENTER_HORIZONTAL
                 setPadding(0, dp(6), 0, dp(4))
             }
         )
-        tvRamo = label(state.activeCourse()?.name ?: "Elige un ramo", 13, Pal.mint, true).apply {
+        tvRamo = label(state.activeCourse()?.name ?: "Elige un ramo", Theme.T.bodyS, Theme.accent, true).apply {
             gravity = Gravity.CENTER_HORIZONTAL
         }
         col.addView(tvRamo)
@@ -212,8 +213,8 @@ class LockActivity : Activity() {
                 gravity = Gravity.CENTER_HORIZONTAL
                 topMargin = dp(18)
             }
-            accentStart = Pal.violet
-            accentEnd = Pal.mint
+            accentStart = Theme.accent
+            accentEnd = Theme.accent
         }
         ring = r
         col.addView(r)
@@ -221,7 +222,7 @@ class LockActivity : Activity() {
         // Reproductor
         val player = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            background = outlined(0x14FFFFFF, 24, 1f, 0x22FFFFFF)
+            background = outlined(Theme.surface, Theme.R.card, 1f, Theme.stroke)
             setPadding(dp(16), dp(14), dp(16), dp(16))
             layoutParams = LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
@@ -237,10 +238,10 @@ class LockActivity : Activity() {
             gravity = Gravity.CENTER
             setPadding(0, dp(12), 0, 0)
         }
-        val prev = mediaButton("\u23EE") { mediaKey(KeyEvent.KEYCODE_MEDIA_PREVIOUS) }
-        val play = mediaButton("\u25B6") { mediaKey(KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE) }
+        val prev = mediaButton(AppIcon.SKIP_PREV) { mediaKey(KeyEvent.KEYCODE_MEDIA_PREVIOUS) }
+        val play = mediaButton(AppIcon.PLAY) { mediaKey(KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE) }
         btnPlay = play
-        val next = mediaButton("\u23ED") { mediaKey(KeyEvent.KEYCODE_MEDIA_NEXT) }
+        val next = mediaButton(AppIcon.SKIP_NEXT) { mediaKey(KeyEvent.KEYCODE_MEDIA_NEXT) }
         controls.addView(prev)
         controls.addView(View(this).apply { layoutParams = LinearLayout.LayoutParams(dp(18), 1) })
         controls.addView(play)
@@ -253,16 +254,16 @@ class LockActivity : Activity() {
         val gemini = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER
-            background = pressable(gradientBox(Pal.violet, 0xFF4B7BFF.toInt(), 26))
-            setPadding(dp(18), dp(15), dp(18), dp(15))
+            background = pressable(rounded(Theme.accent, Theme.R.button))
+            setPadding(dp(18), dp(16), dp(18), dp(16))
             isClickable = true
             layoutParams = LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
-            ).apply { topMargin = dp(12) }
+            ).apply { topMargin = dp(Theme.Sp.m) }
+            pressFeedback(0.98f)
             setOnClickListener { openGemini() }
         }
-        gemini.addView(label("\u2726", 17, 0xFF08080F.toInt(), true).apply { setPadding(0, 0, dp(8), 0) })
-        gemini.addView(label("Abrir Gemini", 15, 0xFF08080F.toInt(), true))
+        gemini.addView(label("Abrir Gemini", Theme.T.bodyS, 0xFF06110F.toInt(), true))
         col.addView(gemini)
 
         val note = label(
@@ -300,19 +301,20 @@ class LockActivity : Activity() {
         return scroll
     }
 
-    private fun mediaButton(symbol: String, onClick: () -> Unit): TextView =
-        label(symbol, 17, Pal.text, false).apply {
-            gravity = Gravity.CENTER
-            background = pressable(outlined(0x22FFFFFF, 40, 1f, 0x33FFFFFF), 0x33FFFFFF)
+    private fun mediaButton(icon: Int, onClick: () -> Unit): FrameLayout {
+        val box = FrameLayout(this).apply {
+            background = pressable(rounded(Theme.surfaceHi, Theme.R.chip))
             isClickable = true
             layoutParams = LinearLayout.LayoutParams(dp(56), dp(56))
-            setOnClickListener {
-                it.animate().scaleX(0.9f).scaleY(0.9f).setDuration(60).withEndAction {
-                    it.animate().scaleX(1f).scaleY(1f).setDuration(120).start()
-                }.start()
-                onClick()
-            }
+            pressFeedback(0.92f)
+            setOnClickListener { onClick() }
         }
+        box.addView(AppIcon(this, icon).apply {
+            tint = Theme.text
+            layoutParams = FrameLayout.LayoutParams(dp(22), dp(22)).apply { gravity = Gravity.CENTER }
+        })
+        return box
+    }
 
     private fun mediaKey(code: Int) {
         try {
