@@ -494,6 +494,22 @@ sleep 4
 echo "PRUEBA reinicio: lock arriba=$(lock_arriba)"
 shot 18f-prueba-tras-reinicio
 
+# 19) Lo que NO se puede arrancar de vuelta durante la sesion.
+arriba_es() {
+  adb shell dumpsys activity activities 2>/dev/null | grep -m1 -o 'topResumedActivity.*' | grep -c "$1" || true
+}
+startapp -n $PKG/.ui.MainActivity --ez testlock true
+wait_for "MainActivity" || true
+sleep 4
+adb shell monkey -p com.google.android.googlequicksearchbox -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1 || true
+sleep 10
+echo "PRUEBA gemini: arriba=$(arriba_es googlequicksearchbox) app=$(arriba_es estudio.focus)"
+shot 18g-gemini-diez-segundos
+adb shell am start -a android.intent.action.DIAL >/dev/null 2>&1 || true
+sleep 8
+echo "PRUEBA telefono: arriba=$(arriba_es dialer) app=$(arriba_es estudio.focus)"
+adb shell am force-stop $PKG >/dev/null 2>&1 || true
+
 # Capturas en blanco o incompletas: mejor saberlo antes de mandarlas.
 MIN=20000
 FALLAS=0
