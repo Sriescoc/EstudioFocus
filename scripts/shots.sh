@@ -385,6 +385,31 @@ ffprobe -v error -show_entries stream=width,height,avg_frame_rate -show_entries 
   -of default=nw=1 shots/demo.mp4 || true
 
 # 18) La prueba de bloqueo no puede dejar a nadie afuera.
+tap_texto() {
+  adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1 || true
+  adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1 || true
+  local xy
+  xy=$(python3 - "$1" <<'PYEOF'
+import re, sys
+que = sys.argv[1]
+try:
+    xml = open('/tmp/ui.xml', encoding='utf-8').read()
+except Exception:
+    print(""); raise SystemExit
+m = re.search(r'text="' + re.escape(que) + r'"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', xml)
+if not m:
+    print(""); raise SystemExit
+x1, y1, x2, y2 = map(int, m.groups())
+print((x1 + x2) // 2, (y1 + y2) // 2)
+PYEOF
+)
+  if [ -n "$xy" ]; then adb shell input tap $xy; echo "toque en '$1' ($xy)"; else echo "NO ENCONTRE '$1'"; fi
+}
+
+lock_arriba() {
+  adb shell dumpsys activity activities 2>/dev/null | grep -c 'com.estudio.focus.ui.LockActivity' || true
+}
+
 adb shell settings put global animator_duration_scale 0 || true
 adb shell date 121518002026.00 || adb shell "su 0 date 121518002026.00" || true
 adb shell am force-stop $PKG >/dev/null 2>&1 || true
@@ -393,10 +418,27 @@ startapp -n $PKG/.ui.MainActivity --ez testlock true
 wait_for "LockActivity" || true
 sleep 4
 shot 18a-prueba-arrancada
-adb shell input tap 540 150 || true
+
+tap_texto "Salir de la prueba"
 sleep 4
-echo "PRUEBA boton: LockActivity arriba=$(adb shell dumpsys activity activities | grep -c 'com.estudio.focus.ui.LockActivity' || true)"
+echo "PRUEBA boton: lock arriba=$(lock_arriba)"
 shot 18b-prueba-tras-boton
+
+startapp -n $PKG/.ui.MainActivity --ez testlock true
+wait_for "LockActivity" || true
+sleep 3
+tap_texto "Salir de la sesión"
+sleep 3
+tap_texto "Continuar"
+sleep 3
+adb shell input tap 540 1300 || true
+adb shell input text "ESTUDIAR" || true
+sleep 1
+tap_texto "Confirmar"
+sleep 4
+echo "PRUEBA palabra: lock arriba=$(lock_arriba)"
+shot 18c-prueba-tras-palabra
+
 startapp -n $PKG/.ui.MainActivity --ez testlock true
 wait_for "LockActivity" || true
 sleep 3
@@ -405,8 +447,31 @@ sleep 3
 startapp -n $PKG/.ui.MainActivity
 wait_for "MainActivity" || true
 sleep 4
-echo "PRUEBA force-stop: LockActivity arriba=$(adb shell dumpsys activity activities | grep -c 'com.estudio.focus.ui.LockActivity' || true)"
-shot 18c-prueba-tras-force-stop
+echo "PRUEBA force-stop: lock arriba=$(lock_arriba)"
+shot 18d-prueba-tras-force-stop
+
+adb shell input keyevent KEYCODE_HOME || true
+sleep 3
+startapp -n $PKG/.ui.MainActivity
+wait_for "MainActivity" || true
+sleep 3
+echo "PRUEBA fondo: lock arriba=$(lock_arriba)"
+adb shell input keyevent 26 || true
+sleep 3
+adb shell input keyevent 26 || true
+sleep 3
+startapp -n $PKG/.ui.MainActivity
+wait_for "MainActivity" || true
+sleep 3
+echo "PRUEBA pantalla: lock arriba=$(lock_arriba)"
+adb shell settings put system accelerometer_rotation 0 || true
+adb shell settings put system user_rotation 1 || true
+sleep 4
+adb shell settings put system user_rotation 0 || true
+sleep 4
+echo "PRUEBA rotacion: lock arriba=$(lock_arriba)"
+shot 18e-prueba-tras-rotacion
+
 startapp -n $PKG/.ui.MainActivity --ez testlock true
 wait_for "LockActivity" || true
 sleep 3
@@ -419,8 +484,8 @@ adb shell date 121518002026.00 || adb shell "su 0 date 121518002026.00" || true
 startapp -n $PKG/.ui.MainActivity
 wait_for "MainActivity" || true
 sleep 4
-echo "PRUEBA reinicio: LockActivity arriba=$(adb shell dumpsys activity activities | grep -c 'com.estudio.focus.ui.LockActivity' || true)"
-shot 18d-prueba-tras-reinicio
+echo "PRUEBA reinicio: lock arriba=$(lock_arriba)"
+shot 18f-prueba-tras-reinicio
 
 # Capturas en blanco o incompletas: mejor saberlo antes de mandarlas.
 MIN=20000

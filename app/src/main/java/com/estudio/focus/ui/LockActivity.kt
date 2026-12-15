@@ -317,10 +317,14 @@ class LockActivity : Activity() {
         }
         col.addView(note)
 
-        val exit = label(if (preview) "Cerrar" else "Salir de la sesión", 11.5f, Pal.textDim).apply {
+        val exit = label(if (preview) "Cerrar" else "Salir de la sesión", 13.5f, Pal.text, true).apply {
             gravity = Gravity.CENTER_HORIZONTAL
-            setPadding(dp(10), dp(12), dp(10), dp(12))
+            background = pressable(outlined(0x1AFFFFFF, Theme.R.button, 1f, Pal.textDim))
+            setPadding(dp(14), dp(14), dp(14), dp(14))
             isClickable = true
+            layoutParams = LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
+            ).apply { topMargin = dp(Theme.Sp.s) }
             setOnClickListener {
                 if (preview) {
                     finish()

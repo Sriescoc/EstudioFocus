@@ -949,7 +949,7 @@ class MainActivity : Activity() {
         hard.addView(
             label(
                 "· Se arma solo con el horario, no hay que activarlo.\n" +
-                    "· Salir de una sesión pide confirmar dos veces, escribir ESTUDIAR y esperar 15 segundos.\n" +
+                    "· Salir de una sesión pide confirmar y escribir ESTUDIAR.\n" +
                     "· Ajustes queda bloqueado durante la sesión.\n" +
                     "· Desactivar el bloqueo automático usa el mismo trámite largo.",
                 12, Pal.textDim
@@ -987,7 +987,11 @@ class MainActivity : Activity() {
                 .setTitle("Probar el bloqueo")
                 .setMessage(
                     "Se bloquea todo por 1 minuto como maximo. Arriba de la pantalla vas a tener " +
-                        "un boton \"Salir de la prueba\" que la termina al instante, sin escribir nada."
+                        "un boton \"Salir de la prueba\" que la termina al instante, sin escribir nada." +
+                        if (Schedule.status(state).locked)
+                            "\n\nOjo: ahora mismo hay una sesión de estudio en curso, así que al salir " +
+                                "de la prueba el bloqueo del horario sigue hasta que termine el tramo."
+                        else ""
                 )
                 .setNegativeButton("Cancelar", null)
                 .setPositiveButton("Empezar la prueba") { _, _ ->
@@ -1164,7 +1168,7 @@ object ConfirmFlow {
             hint = "ESTUDIAR"
         }
         col.addView(ed)
-        val waitLabel = ctx.label("El botón se activa en 15 s.", 11, Pal.textDim).apply {
+        val waitLabel = ctx.label("El botón ya está activo.", 11, Pal.textDim).apply {
             setPadding(0, ctx.dp(10), 0, 0)
         }
         col.addView(waitLabel)
@@ -1177,32 +1181,16 @@ object ConfirmFlow {
             .create()
         dialog.show()
 
+        // Sin espera: si alguien esta encerrado, un boton muerto sin explicacion se siente roto.
         val btn = dialog.getButton(AlertDialog.BUTTON_POSITIVE)
-        btn.isEnabled = false
-        var seconds = 15
-        val handler = Handler(Looper.getMainLooper())
-        val countdown = object : Runnable {
-            override fun run() {
-                seconds -= 1
-                if (seconds > 0) {
-                    btn.text = "Espera ${seconds}s"
-                    handler.postDelayed(this, 1000L)
-                } else {
-                    btn.text = "Confirmar"
-                    btn.isEnabled = true
-                    waitLabel.text = "Ya puedes confirmar."
-                }
-            }
-        }
-        btn.text = "Espera ${seconds}s"
-        handler.postDelayed(countdown, 1000L)
+        btn.isEnabled = true
+        btn.text = "Confirmar"
 
         btn.setOnClickListener {
             if (normalizar(ed.text.toString()) !in setOf("estudiar", "eliminar")) {
                 Toast.makeText(ctx, "Escribe ESTUDIAR o ELIMINAR.", Toast.LENGTH_SHORT).show()
                 return@setOnClickListener
             }
-            handler.removeCallbacks(countdown)
             dialog.dismiss()
             onConfirm()
         }
