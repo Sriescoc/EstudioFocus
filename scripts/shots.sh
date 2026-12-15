@@ -384,9 +384,10 @@ sleep 2
 startapp -n $PKG/.ui.MainActivity --ez testlock true
 wait_for "MainActivity" || true
 sleep 7
-adb shell input swipe 540 2270 540 1150 700 || true
+# La manija queda justo arriba del dock (y ~1996 en 1080x2400): de ahi se agarra.
+adb shell input swipe 540 1996 540 1000 700 || true
 sleep 5
-adb shell input swipe 540 200 540 2270 700 || true
+adb shell input swipe 540 200 540 1996 700 || true
 sleep 3
 adb shell input tap 530 2228 || true
 sleep 6
