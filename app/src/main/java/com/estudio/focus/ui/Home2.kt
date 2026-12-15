@@ -38,12 +38,12 @@ class DragSheet(context: Context) : FrameLayout(context) {
     init {
         setWillNotDraw(false)
         handle.layoutParams = LayoutParams(
-            LayoutParams.MATCH_PARENT, context.dp(22)
+            LayoutParams.MATCH_PARENT, context.dp(36)
         ).apply { gravity = android.view.Gravity.TOP }
         addView(handle)
         contentHost.layoutParams = LayoutParams(
             LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT
-        ).apply { topMargin = context.dp(22) }
+        ).apply { topMargin = context.dp(36) }
         contentHost.isVerticalScrollBarEnabled = false
         addView(contentHost)
         // Hasta saber donde va, la hoja no se muestra: nunca puede tapar el personaje.
@@ -65,7 +65,7 @@ class DragSheet(context: Context) : FrameLayout(context) {
         if (h <= 0) return
         // Si el alto cambia, la hoja vuelve a su posicion: cerrada salvo que estuviera abierta.
         val estabaAbierta = ready && isOpen
-        collapsedY = (h - context.dp(22)).toFloat()
+        collapsedY = (h - context.dp(36)).toFloat()
         expandedY = (h * 0.10f)
         translationY = if (estabaAbierta) expandedY else collapsedY
         ready = true
@@ -76,8 +76,8 @@ class DragSheet(context: Context) : FrameLayout(context) {
     fun open(animate: Boolean = true) {
         if (!ready) return
         if (animate) {
-            animate().translationY(expandedY).setDuration(420)
-                .setInterpolator(android.view.animation.OvershootInterpolator(0.7f))
+            animate().translationY(expandedY).setDuration(300)
+                .setInterpolator(android.view.animation.OvershootInterpolator(0.25f))
                 .withEndAction { onOpened?.invoke() }.start()
         } else {
             translationY = expandedY
@@ -87,7 +87,7 @@ class DragSheet(context: Context) : FrameLayout(context) {
 
     fun close() {
         if (!ready) return
-        animate().translationY(collapsedY).setDuration(320)
+        animate().translationY(collapsedY).setDuration(240)
             .setInterpolator(DecelerateInterpolator()).withEndAction { onClosed?.invoke() }.start()
     }
 
@@ -124,7 +124,7 @@ class DragSheet(context: Context) : FrameLayout(context) {
                     // Un toque sin arrastre abre o cierra.
                     toque -> if (isOpen) close() else open()
                     // Un arrastre corto pero rapido decide por la direccion.
-                    Math.abs(v) > 600f -> if (v < 0) open() else close()
+                    Math.abs(v) > 300f -> if (v < 0) open() else close()
                     else -> if (translationY < middle) open() else close()
                 }
             }

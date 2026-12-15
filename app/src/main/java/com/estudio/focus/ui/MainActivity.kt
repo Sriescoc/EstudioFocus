@@ -419,6 +419,9 @@ class MainActivity : Activity() {
             setPadding(dp(Theme.Sp.l), dp(Theme.Sp.xs), dp(Theme.Sp.l), dp(Theme.Sp.xxl))
         }
         val cards = ArrayList<View>()
+        val resumen = resumenHoja()
+        cards.add(resumen)
+        sheetCol.addView(resumen)
         val day = dayCard()
         cards.add(day)
         sheetCol.addView(day)
@@ -474,14 +477,6 @@ class MainActivity : Activity() {
                 text = "Volver al bloqueo"
                 action = { openLockScreen() }
             }
-            st.phase == Phase.PAUSA -> {
-                text = "Saltar descanso"
-                action = {
-                    state.sessionSkippedUntil = Schedule.endOfCurrentWindow(state)
-                    Store.save(this, state)
-                    selectTab(TAB_HOME)
-                }
-            }
             st.phase == Phase.PRUEBA -> {
                 text = "Volver al bloqueo"
                 action = { openLockScreen() }
@@ -522,6 +517,45 @@ class MainActivity : Activity() {
                     .setInterpolator(android.view.animation.AccelerateDecelerateInterpolator())
                     .withEndAction { pulse(v) }.start()
             }.start()
+    }
+
+    /** Las tres cifras que importan, arriba de la hoja y sin tener que deducirlas. */
+    private fun resumenHoja(): View {
+        val card = card()
+        card.addView(label("HOY, EN NÚMEROS", 10.5f, Pal.mint, true, 0.14f))
+        val p = state.pace()
+        val hoy = state.marksToday()
+        val faltaHoy = (p.todayTarget - hoy).coerceAtLeast(0)
+        val pct = if (p.totalItems == 0) 0 else (100 * p.done) / p.totalItems
+
+        val fila = row().apply { setPadding(0, dp(12), 0, dp(2)) }
+        fun bloque(valor: String, etiqueta: String, color: Int): View {
+            val columna = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+            }
+            columna.addView(number(valor, 26f, color))
+            columna.addView(
+                label(etiqueta, 10.5f, Pal.textDim).apply {
+                    setPadding(0, dp(2), dp(6), 0)
+                    maxLines = 2
+                }
+            )
+            return columna
+        }
+        fila.addView(bloque("$faltaHoy", if (faltaHoy == 1) "te falta hoy" else "te faltan hoy", Pal.text))
+        fila.addView(bloque("${p.todayTarget}", "deberías llevar hoy", Pal.text))
+        fila.addView(bloque("$pct%", "${p.done} de ${p.totalItems} en total", Pal.mint))
+        card.addView(fila)
+
+        val estado = when {
+            p.todayTarget == 0 -> "Hoy no toca estudiar."
+            faltaHoy == 0 -> "Ya cumpliste lo de hoy."
+            hoy == 0 -> "Todavía no marcas nada hoy."
+            else -> "Llevas $hoy de ${p.todayTarget}."
+        }
+        card.addView(label(estado, 11.5f, Pal.textDim).apply { setPadding(0, dp(6), 0, 0) })
+        return card
     }
 
     private fun dayCard(): View {
