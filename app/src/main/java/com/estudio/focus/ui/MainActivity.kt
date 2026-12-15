@@ -307,10 +307,17 @@ class MainActivity : Activity() {
 
     private fun buildNav(): View {
         navItems = mutableListOf()
+        val shell = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setBackgroundColor(Theme.bgSoft)
+        }
+        shell.addView(View(this).apply {
+            layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 1)
+            setBackgroundColor(Theme.stroke)
+        })
         val bar = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
-            setPadding(dp(10), dp(8), dp(10), dp(14))
-            background = gradientBox(0xFF0D0D18.toInt(), 0xFF08080F.toInt(), 0, android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM)
+            setPadding(dp(Theme.Sp.m), dp(Theme.Sp.s), dp(Theme.Sp.m), dp(Theme.Sp.l))
         }
         val labels = listOf("Hoy", "Avance", "Bloqueo")
         for (i in labels.indices) {
@@ -318,31 +325,37 @@ class MainActivity : Activity() {
                 orientation = LinearLayout.VERTICAL
                 gravity = Gravity.CENTER
                 layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
-                setPadding(0, dp(8), 0, dp(8))
+                    .apply { marginStart = dp(Theme.Sp.xs); marginEnd = dp(Theme.Sp.xs) }
+                setPadding(0, dp(Theme.Sp.s), 0, dp(Theme.Sp.s))
                 isClickable = true
                 setOnClickListener { selectTab(i) }
+                pressFeedback(0.94f)
             }
-            val icon = NavIcon(this, i)
-            val text = label(labels[i], 11.5f, Pal.textDim, true).apply {
+            val icon = NavIcon(this, i).apply { tint = Theme.textFaint }
+            val text = label(labels[i], Theme.T.caption, Theme.textFaint, true).apply {
                 gravity = Gravity.CENTER
-                setPadding(0, dp(3), 0, 0)
+                setPadding(0, dp(4), 0, 0)
             }
             item.addView(icon)
             item.addView(text)
             bar.addView(item)
             navItems.add(item)
         }
-        return bar
+        shell.addView(bar)
+        return shell
     }
 
     private fun selectTab(index: Int) {
         tab = index
         for (i in navItems.indices) {
             val selected = i == index
-            navItems[i].background = if (selected) rounded(0x1A8B7BFF, 16) else null
+            navItems[i].background =
+                if (selected) rounded(0x1F43E0C8, Theme.R.chip) else null
             val kids = navItems[i]
-            (kids.getChildAt(0) as NavIcon).tint = if (selected) Pal.violet else Pal.textDim
-            (kids.getChildAt(1) as TextView).setTextColor(if (selected) Pal.text else Pal.textDim)
+            (kids.getChildAt(0) as NavIcon).tint = if (selected) Theme.accent else Theme.textFaint
+            (kids.getChildAt(1) as TextView).apply {
+                setTextColor(if (selected) Theme.text else Theme.textFaint)
+            }
         }
         content.removeAllViews()
         ring = null
@@ -352,6 +365,8 @@ class MainActivity : Activity() {
             else -> homeScreen()
         }
         content.addView(screen)
+        // Cambio de pestana: la pantalla nueva entra con un fundido corto y un desplazamiento minimo.
+        screen.enterScreen()
         tick()
     }
 
@@ -411,13 +426,15 @@ class MainActivity : Activity() {
                 gravity = Gravity.CENTER_HORIZONTAL
                 topMargin = dp(8)
             }
-            fraction = 1f - st.fraction
+            fraction = 0f
             bigText = if (st.phase == Phase.LIBRE || st.phase == Phase.DOMINGO || st.phase == Phase.FERIADO || st.phase == Phase.EXAMEN) "Libre" else st.countdown
             smallText = if (st.phase == Phase.SESION) "para el descanso" else if (st.phase == Phase.PAUSA) "de descanso" else ""
-            accentStart = if (st.locked) Pal.violet else 0xFF3A3A5C.toInt()
-            accentEnd = if (st.locked) Pal.mint else 0xFF4A4A70.toInt()
+            accentStart = if (st.locked) Theme.accent else Theme.stroke
+            accentEnd = if (st.locked) Theme.accent else Theme.stroke
         }
         hero.addView(ring)
+        // El arco se llena solo: no aparece de golpe con el tramo ya avanzado.
+        ring?.animateTo(1f - st.fraction, 620)
 
         tvTitle = label(st.title, 17, Pal.text, true).apply {
             gravity = Gravity.CENTER_HORIZONTAL
@@ -954,55 +971,42 @@ class MainActivity : Activity() {
     // ---------------------------------------------------------------- helpers
 
     private fun headerRow(): View {
-        val row = row().apply { setPadding(0, 0, 0, dp(14)) }
+        val row = row().apply { setPadding(0, dp(4), 0, dp(18)) }
         val t = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
         }
-        t.addView(label("EstudioFocus", 21, Pal.text, true))
-        t.addView(label("Examen 15 de enero · 8 ramos", 11.5f, Pal.textDim))
+        t.addView(title("EstudioFocus", Theme.T.h1, Theme.text))
+        t.addView(
+            body("Examen 15 de enero · 8 ramos", Theme.textDim, Theme.T.label)
+                .apply { setPadding(0, dp(2), 0, 0) }
+        )
         row.addView(t)
-        val gear = label("\u2699", 20, Pal.textDim).apply {
-            background = outlined(Pal.surfaceHi, 40, 1f, Pal.stroke)
-            setPadding(dp(10), dp(4), dp(10), dp(6))
+        val gearBox = FrameLayout(this).apply {
+            background = pressable(rounded(Theme.surfaceHi, Theme.R.chip))
             isClickable = true
             setOnClickListener { showSettings() }
+            pressFeedback(0.92f)
         }
-        row.addView(gear)
+        gearBox.addView(AppIcon(this, AppIcon.GEAR).apply {
+            tint = Theme.textDim
+            layoutParams = FrameLayout.LayoutParams(dp(20), dp(20)).apply {
+                gravity = Gravity.CENTER
+            }
+        })
+        row.addView(gearBox, LinearLayout.LayoutParams(dp(40), dp(40)))
         return row
     }
 
-    private fun card(): LinearLayout = LinearLayout(this).apply {
-        orientation = LinearLayout.VERTICAL
-        background = outlined(Pal.surface, 22, 1f, Pal.stroke)
-        setPadding(dp(16), dp(14), dp(16), dp(16))
-        layoutParams = LinearLayout.LayoutParams(
-            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
-        ).apply { bottomMargin = dp(12) }
-    }
+    private fun card(): LinearLayout = cardBox(Theme.Sp.l, Theme.Sp.xl, bottom = Theme.Sp.m)
 
-    private fun pill(text: String, c1: Int, c2: Int, onClick: () -> Unit): TextView {
-        val v = label(text, 13, 0xFF0B0B12.toInt(), true).apply {
-            gravity = Gravity.CENTER
-            background = pressable(gradientBox(c1, c2, 30), 0x44FFFFFF)
-            setPadding(dp(16), dp(11), dp(16), dp(11))
-            isClickable = true
-            setOnClickListener { onClick() }
-        }
-        return v
-    }
+    private fun pill(text: String, c1: Int, c2: Int, onClick: () -> Unit): TextView =
+        buttonPrimary(text, onClick)
 
-    private fun pillOutline(text: String, onClick: () -> Unit): TextView {
-        val v = label(text, 13, Pal.text, true).apply {
-            gravity = Gravity.CENTER
-            background = pressable(outlined(0x14FFFFFF, 30, 1f, 0x44FFFFFF), 0x22FFFFFF)
-            setPadding(dp(16), dp(11), dp(16), dp(11))
-            isClickable = true
-            setOnClickListener { onClick() }
+    private fun pillOutline(text: String, onClick: () -> Unit): TextView =
+        buttonGhost(text, onClick).apply {
+            layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
         }
-        v.layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
-        return v
-    }
 
     private fun openGemini() {
         val pkg = BlockRules.geminiPackage(this)

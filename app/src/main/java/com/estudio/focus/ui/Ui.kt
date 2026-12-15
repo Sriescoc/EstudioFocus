@@ -30,21 +30,25 @@ import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
 
-/** Paleta del tema oscuro de estudio. */
+/**
+ * Paleta de la app. Ahora todo sale del sistema de diseno (Theme): un solo acento y grises.
+ * Los nombres viejos (violet, mint, amber, pink) quedan como alias para no tocar cada pantalla,
+ * pero apuntan al mismo acento: la app deja de tener cinco colores compitiendo.
+ */
 object Pal {
-    val bg = 0xFF08080F.toInt()
-    val bgTop = 0xFF101024.toInt()
-    val bgBottom = 0xFF07070D.toInt()
-    val surface = 0xFF16162A.toInt()
-    val surfaceHi = 0xFF1E1E36.toInt()
-    val stroke = 0xFF2B2B48.toInt()
-    val text = 0xFFF4F4FB.toInt()
-    val textDim = 0xFF9E9EC2.toInt()
-    val violet = 0xFF8B7BFF.toInt()
-    val mint = 0xFF43E0C8.toInt()
-    val amber = 0xFFFFC94D.toInt()
-    val pink = 0xFFFF6B9A.toInt()
-    val danger = 0xFFFF5A6E.toInt()
+    val bg = Theme.bg
+    val bgTop = Theme.bgSoft
+    val bgBottom = Theme.bg
+    val surface = Theme.surface
+    val surfaceHi = Theme.surfaceHi
+    val stroke = Theme.stroke
+    val text = Theme.text
+    val textDim = Theme.textDim
+    val violet = Theme.accent
+    val mint = Theme.accent
+    val amber = Theme.accent
+    val pink = Theme.accent
+    val danger = Theme.danger
 }
 
 fun Context.dp(v: Number): Int = (v.toFloat() * resources.displayMetrics.density).toInt()
@@ -129,6 +133,18 @@ class RingView(context: Context) : View(context) {
             field = value.coerceIn(0f, 1f)
             invalidate()
         }
+
+    /** Mueve el arco hasta la fraccion nueva en vez de saltar. */
+    fun animateTo(target: Float, duration: Long = 500) {
+        val from = fraction
+        val to = target.coerceIn(0f, 1f)
+        if (from == to) return
+        val anim = android.animation.ValueAnimator.ofFloat(from, to)
+        anim.duration = duration
+        anim.interpolator = android.view.animation.DecelerateInterpolator()
+        anim.addUpdateListener { a -> fraction = a.animatedValue as Float }
+        anim.start()
+    }
 
     var bigText: String = "00:00"
         set(value) {
@@ -290,6 +306,91 @@ fun divider(ctx: Context): View = View(ctx).apply {
 
 fun FrameLayout.screen(): FrameLayout = this
 
+
+/**
+ * Un solo juego de iconos, dibujados con trazos parejos (sin emojis ni fuentes de iconos).
+ * Todos miden 24 dp y comparten el mismo grosor de linea.
+ */
+class AppIcon(context: Context, private val kind: Int) : View(context) {
+
+    var tint: Int = Theme.textDim
+        set(value) {
+            field = value
+            invalidate()
+        }
+
+    private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.STROKE
+        strokeCap = Paint.Cap.ROUND
+        strokeJoin = Paint.Join.ROUND
+    }
+
+    companion object {
+        const val GEAR = 0
+        const val CHEVRON = 1
+        const val CHECK = 2
+        const val BACK = 3
+        const val PLUS = 4
+        const val CLOSE = 5
+    }
+
+    override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
+        setMeasuredDimension(context.dp(24), context.dp(24))
+    }
+
+    override fun onDraw(canvas: Canvas) {
+        val w = width.toFloat()
+        val h = height.toFloat()
+        paint.color = tint
+        paint.strokeWidth = h * 0.083f
+        paint.style = Paint.Style.STROKE
+        val cx = w / 2f
+        val cy = h / 2f
+        when (kind) {
+            GEAR -> {
+                val r = w * 0.20f
+                canvas.drawCircle(cx, cy, r, paint)
+                for (i in 0 until 8) {
+                    val a = Math.toRadians(i * 45.0)
+                    val x1 = cx + (r + h * 0.06f) * Math.cos(a).toFloat()
+                    val y1 = cy + (r + h * 0.06f) * Math.sin(a).toFloat()
+                    val x2 = cx + (r + h * 0.16f) * Math.cos(a).toFloat()
+                    val y2 = cy + (r + h * 0.16f) * Math.sin(a).toFloat()
+                    canvas.drawLine(x1, y1, x2, y2, paint)
+                }
+            }
+            CHEVRON -> {
+                val p = android.graphics.Path()
+                p.moveTo(w * 0.40f, h * 0.28f)
+                p.lineTo(w * 0.60f, h * 0.50f)
+                p.lineTo(w * 0.40f, h * 0.72f)
+                canvas.drawPath(p, paint)
+            }
+            CHECK -> {
+                val p = android.graphics.Path()
+                p.moveTo(w * 0.26f, h * 0.52f)
+                p.lineTo(w * 0.44f, h * 0.70f)
+                p.lineTo(w * 0.74f, h * 0.32f)
+                canvas.drawPath(p, paint)
+            }
+            BACK -> {
+                val p = android.graphics.Path()
+                p.moveTo(w * 0.58f, h * 0.28f)
+                p.lineTo(w * 0.38f, h * 0.50f)
+                p.lineTo(w * 0.58f, h * 0.72f)
+                canvas.drawPath(p, paint)
+            }
+            PLUS -> {
+                canvas.drawLine(cx, h * 0.30f, cx, h * 0.70f, paint)
+                canvas.drawLine(w * 0.30f, cy, w * 0.70f, cy, paint)
+            }
+            CLOSE -> {
+                canvas.drawLine(w * 0.32f, h * 0.32f, w * 0.68f, h * 0.68f, paint)
+                canvas.drawLine(w * 0.68f, h * 0.32f, w * 0.32f, h * 0.68f, paint)
+            }
+        }
+    }
+}
 
 /** Iconos de la barra inferior dibujados a mano (sin fuentes ni emojis). */
 class NavIcon(context: Context, private val kind: Int) : View(context) {
