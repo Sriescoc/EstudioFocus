@@ -848,8 +848,9 @@ class MainActivity : Activity() {
             pressFeedback(0.985f)
             setOnClickListener {
                 // La portada del ramo viaja de la fila a la pantalla del ramo.
+                val cover = getChildAt(0)
                 val opts = android.app.ActivityOptions.makeSceneTransitionAnimation(
-                    this@MainActivity, img, "ramo-${c.id}"
+                    this@MainActivity, cover, "ramo-${c.id}"
                 )
                 startActivity(
                     Intent(this@MainActivity, CourseActivity::class.java).putExtra("courseId", c.id),
