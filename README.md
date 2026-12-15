@@ -107,6 +107,11 @@ sobrevivir al modo seguro o a un reinicio con el servicio apagado, ni impedir qu
 notificaciones. Con device owner si se puede, pero hay que configurarlo con el telefono recien
 formateado y por cable.
 
+## v16 (14 dic 2026)
+
+- Arreglo del video que no se movia: al calcular el alto de la tarjeta por su cuenta, la vista no medía al TextureView hijo, asi que el video se quedaba sin superficie y solo se veia la foto. Ahora se mide al hijo con el alto exacto y el video vuelve a dibujar.
+- Se mantiene el aviso visible y el reintento sin recorte redondeado de la v15.
+
 ## v15 (14 dic 2026)
 
 - Reproductor con diagnostico a la vista: si el video no arranca, la tarjeta escribe el nombre del clip y el codigo de error (o "no arranco"), para poder mandar una foto. Antes el fallo era silencioso y solo se veia la foto.

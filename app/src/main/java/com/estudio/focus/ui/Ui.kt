@@ -552,11 +552,15 @@ class MascotView(context: Context) : FrameLayout(context) {
         texture.setTransform(m)
     }
 
-    /** El alto sale del ancho: el video es 9:16 y se muestra completo, sin recortes. */
+    /**
+     * El alto sale del ancho: el video es 9:16 y se muestra completo, sin recortes.
+     * Importante: se llama a super.onMeasure para que el TextureView hijo quede medido;
+     * si no, el hijo mide 0 y el video nunca tiene superficie donde dibujar.
+     */
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
         val w = MeasureSpec.getSize(widthMeasureSpec)
         val h = if (w > 0) (w * 16f / 9f).toInt() else MeasureSpec.getSize(heightMeasureSpec)
-        setMeasuredDimension(w, h)
+        super.onMeasure(widthMeasureSpec, MeasureSpec.makeMeasureSpec(h, MeasureSpec.EXACTLY))
     }
 
     override fun onSizeChanged(w: Int, h: Int, ow: Int, oh: Int) {
