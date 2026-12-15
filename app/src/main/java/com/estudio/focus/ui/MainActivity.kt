@@ -58,6 +58,12 @@ class MainActivity : Activity() {
     private var sheet: DragSheet? = null
     private var mascotClip = 0
 
+    companion object {
+        /** El servicio mira esto para no relanzar la app si ya esta adelante. */
+        @Volatile
+        var sessionVisible = false
+    }
+
 
     private val handler = Handler(Looper.getMainLooper())
     private val ticker = object : Runnable {
@@ -129,6 +135,7 @@ class MainActivity : Activity() {
 
     override fun onResume() {
         super.onResume()
+        sessionVisible = true
         state = Store.load(this)
         selectTab(tab)
         handler.post(ticker)
@@ -137,6 +144,7 @@ class MainActivity : Activity() {
 
     override fun onPause() {
         super.onPause()
+        sessionVisible = false
         handler.removeCallbacks(ticker)
         mascot?.pause()
     }
@@ -152,6 +160,8 @@ class MainActivity : Activity() {
             else -> ""
         }
         r.fraction = if (st.phase == Phase.LIBRE || st.phase == Phase.DOMINGO || st.phase == Phase.FERIADO || st.phase == Phase.EXAMEN) 1f else 1f - st.fraction
+        // Con sesión en curso, cada segundo sale una bolita del anillo.
+        if (st.locked) r.pulseBall()
         tvPhase?.text = phaseLabel(st)
         tvPhase?.setTextColor(if (st.locked) Pal.mint else Pal.textDim)
         tvTitle?.text = st.title
@@ -418,6 +428,24 @@ class MainActivity : Activity() {
         col.addView(hero)
 
         col.addView(primaryAction(st))
+        if (st.locked) {
+            col.addView(label("Terminar la sesión", 13.5f, Pal.text, true).apply {
+                gravity = Gravity.CENTER
+                background = pressable(outlined(0x1AFFFFFF, Theme.R.button, 1f, Theme.textDim))
+                setPadding(dp(14), dp(13), dp(14), dp(13))
+                isClickable = true
+                setOnClickListener {
+                    // Un toque, sin escribir nada: nadie queda encerrado.
+                    DemoLock.end()
+                    state.sessionSkippedUntil = Schedule.endOfCurrentWindow(state)
+                    Store.save(this@MainActivity, state)
+                    selectTab(TAB_HOME)
+                }
+                layoutParams = LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
+                ).apply { topMargin = dp(Theme.Sp.s) }
+            })
+        }
 
         // Las tarjetas ya no se apilan en la pantalla: viven en la hoja de abajo.
         val sheetCol = LinearLayout(this).apply {
@@ -1121,11 +1149,9 @@ class MainActivity : Activity() {
         }
     }
 
+    /** Ya no hay pantalla de bloqueo: la app se trae adelante en su estado de sesion. */
     private fun openLockScreen() {
-        // Con una prueba activa se abre la pantalla real, no el ejemplo: es la que hay que poder salir.
-        startActivity(
-            Intent(this, LockActivity::class.java).putExtra("preview", !DemoLock.active())
-        )
+        selectTab(TAB_HOME)
     }
 
     private fun showSettings() {

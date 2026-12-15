@@ -13,7 +13,7 @@ import android.view.accessibility.AccessibilityWindowInfo
 import com.estudio.focus.data.Store
 import com.estudio.focus.logic.BlockRules
 import com.estudio.focus.logic.Schedule
-import com.estudio.focus.ui.LockActivity
+import com.estudio.focus.ui.MainActivity
 
 /**
  * Bloqueador con dos redes: escucha los cambios de ventana y ademas revisa cada 600 ms cual es
@@ -107,7 +107,7 @@ class BlockerService : AccessibilityService() {
     private fun evaluate(pkg: String) {
         // Sin pantalla de bloqueo aparte no hay superficie que tapar otras apps:
         // el bloqueo ahora es un estado dentro de la app, asi que el servicio no cubre nada.
-        if (pkg.isBlank() || true) return
+        if (pkg.isBlank()) return
         // Ya estamos en la pantalla de estudio.
         if (pkg == packageName) return
         // Si tres veces seguidas Android no dejo abrir el bloqueo, no dejamos el telefono atrapado.
@@ -115,7 +115,7 @@ class BlockerService : AccessibilityService() {
         if (BlockRules.isAllowed(this, pkg)) return
         // La pantalla de estudio ya esta arriba: no la relanzamos (evita parpadeo y que el
         // lanzador se caiga a golpes de actividad).
-        if (LockActivity.isShowing) return
+        if (MainActivity.sessionVisible) return
         if (!locked()) return
 
         val now = System.currentTimeMillis()
@@ -125,13 +125,14 @@ class BlockerService : AccessibilityService() {
     }
 
     private fun show(pkg: String) {
-        val intent = Intent(this, LockActivity::class.java).apply {
+        // El bloqueo es la propia app en estado de sesion, no una pantalla aparte.
+        val intent = Intent(this, MainActivity::class.java).apply {
             addFlags(
                 Intent.FLAG_ACTIVITY_NEW_TASK or
                     Intent.FLAG_ACTIVITY_SINGLE_TOP or
                     Intent.FLAG_ACTIVITY_REORDER_TO_FRONT
             )
-            putExtra("blocked", pkg)
+            putExtra("session", true)
         }
         try {
             startActivity(intent)

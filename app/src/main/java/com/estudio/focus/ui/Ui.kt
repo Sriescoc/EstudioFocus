@@ -161,6 +161,25 @@ class RingView(context: Context) : View(context) {
     var accentStart: Int = Pal.violet
     var accentEnd: Int = Pal.mint
 
+    /** 0 a 1: cuanto avanzo la bolita que sale del anillo. */
+    private var ballT = 0f
+    private val ballPaint = Paint(Paint.ANTI_ALIAS_FLAG)
+    private var ballAnim: android.animation.ValueAnimator? = null
+
+    /** Lanza una bolita desde el anillo hacia afuera. */
+    fun pulseBall() {
+        ballAnim?.cancel()
+        ballAnim = android.animation.ValueAnimator.ofFloat(0f, 1f).apply {
+            duration = 900
+            interpolator = android.view.animation.DecelerateInterpolator()
+            addUpdateListener { a ->
+                ballT = a.animatedValue as Float
+                invalidate()
+            }
+            start()
+        }
+    }
+
     private val bgPaint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val arcPaint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val bigPaint = Paint(Paint.ANTI_ALIAS_FLAG)
@@ -196,6 +215,18 @@ class RingView(context: Context) : View(context) {
             intArrayOf(accentStart, accentEnd), null, Shader.TileMode.CLAMP
         )
         canvas.drawArc(rect, -90f, 360f * fraction, false, arcPaint)
+
+        // Bolita que sale del anillo y se apaga: el tiempo que corre se ve, no solo se lee.
+        if (ballT > 0f && ballT < 1f) {
+            val angulo = Math.toRadians(-90.0 + 360.0 * fraction.toDouble())
+            val salida = radius + (radius * 0.45f) * ballT
+            val bx = cx + (Math.cos(angulo) * salida).toFloat()
+            val by = cy + (Math.sin(angulo) * salida).toFloat()
+            val rr = stroke * 0.55f * (1f - ballT * 0.5f)
+            ballPaint.color = accentEnd
+            ballPaint.alpha = (255 * (1f - ballT)).toInt().coerceIn(0, 255)
+            canvas.drawCircle(bx, by, rr, ballPaint)
+        }
 
         bigPaint.color = Pal.text
         bigPaint.textAlign = Paint.Align.CENTER
