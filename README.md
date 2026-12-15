@@ -107,6 +107,10 @@ sobrevivir al modo seguro o a un reinicio con el servicio apagado, ni impedir qu
 notificaciones. Con device owner si se puede, pero hay que configurarlo con el telefono recien
 formateado y por cable.
 
+## v14 (14 dic 2026)
+
+- Personaje mas grande sin perder el reloj: 186 dp de ancho (alto por proporcion 9:16, sin recortes), reloj a 168 dp y margenes mas ajustados, para que el reloj, la linea de la sesion y los dos botones se vean sin bajar la pantalla en un telefono de 1080x2400.
+
 ## v13 (14 dic 2026)
 
 - El personaje ocupa todo el ancho de su tarjeta y el alto sale de la proporcion del video (9:16): se ve grande, centrado y completo, sin recortarle la cabeza ni las manos. La tarjeta sigue redondeada.

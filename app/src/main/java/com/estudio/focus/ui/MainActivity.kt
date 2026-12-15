@@ -312,7 +312,7 @@ class MainActivity : Activity() {
         val scroll = ScrollView(this)
         val col = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(16), dp(18), dp(16), dp(20))
+            setPadding(dp(16), dp(12), dp(16), dp(14))
         }
         scroll.addView(col)
 
@@ -324,7 +324,7 @@ class MainActivity : Activity() {
         val hero = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             background = pressable(gradientBox(0xFF2B1F63.toInt(), 0xFF14142B.toInt(), 26), 0x22FFFFFF)
-            setPadding(dp(18), dp(16), dp(18), dp(18))
+            setPadding(dp(18), dp(12), dp(18), dp(14))
             layoutParams = LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
             ).apply { bottomMargin = dp(14) }
@@ -343,11 +343,12 @@ class MainActivity : Activity() {
         hero.addView(topRow)
 
         val mascotBox = MascotView(this).apply {
-            // Ocupa todo el ancho de la tarjeta y toma su alto de la proporcion del video (9:16),
-            // asi el personaje se ve grande y centrado, sin recortarle la cabeza ni las manos.
-            layoutParams = LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
-            ).apply { topMargin = dp(16) }
+            // El tamano justo para que el reloj, la linea de la sesion y los dos botones queden
+            // a la vista sin bajar la pantalla. El alto sale del ancho (video 9:16, sin recortes).
+            layoutParams = LinearLayout.LayoutParams(dp(186), ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+                gravity = Gravity.CENTER_HORIZONTAL
+                topMargin = dp(10)
+            }
             background = rounded(Pal.surfaceHi, 22)
         }
         hero.addView(mascotBox)
@@ -356,10 +357,10 @@ class MainActivity : Activity() {
         mascotClip = 0
 
         ring = RingView(this).apply {
-            val size = dp(196)
+            val size = dp(168)
             layoutParams = LinearLayout.LayoutParams(size, size).apply {
                 gravity = Gravity.CENTER_HORIZONTAL
-                topMargin = dp(14)
+                topMargin = dp(8)
             }
             fraction = 1f - st.fraction
             bigText = if (st.phase == Phase.LIBRE || st.phase == Phase.DOMINGO || st.phase == Phase.FERIADO || st.phase == Phase.EXAMEN) "Libre" else st.countdown
@@ -371,7 +372,7 @@ class MainActivity : Activity() {
 
         tvTitle = label(st.title, 17, Pal.text, true).apply {
             gravity = Gravity.CENTER_HORIZONTAL
-            setPadding(0, dp(12), 0, dp(2))
+            setPadding(0, dp(8), 0, dp(2))
         }
         hero.addView(tvTitle)
         tvSub = label(st.subtitle, 12.5f, Pal.textDim).apply {
@@ -379,7 +380,7 @@ class MainActivity : Activity() {
         }
         hero.addView(tvSub)
 
-        val actions = row().apply { setPadding(0, dp(14), 0, 0) }
+        val actions = row().apply { setPadding(0, dp(10), 0, 0) }
         actions.addView(pill("Abrir Gemini", Pal.violet, 0xFF6B5BFF.toInt()) { openGemini() })
         actions.addView(View(this).apply { layoutParams = LinearLayout.LayoutParams(dp(8), 1) })
         actions.addView(pillOutline("Pantalla de bloqueo") { openLockScreen() })
