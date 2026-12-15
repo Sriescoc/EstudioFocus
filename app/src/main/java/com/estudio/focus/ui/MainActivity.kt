@@ -510,7 +510,13 @@ class MainActivity : Activity() {
             card.addView(linea)
         }
         card.addView(
-            label("Son 6 sesiones: cinco de 50 minutos y la última de 30, con descansos de 10.", 11, Pal.textDim)
+            label(
+                if (Schedule.isSaturday())
+                    "El sábado son 4 sesiones de 50 minutos, con descansos de 10."
+                else
+                    "Son 6 sesiones: cinco de 50 minutos y la última de 30, con descansos de 10.",
+                11, Pal.textDim
+            )
                 .apply { setPadding(0, dp(8), 0, 0) }
         )
         return card

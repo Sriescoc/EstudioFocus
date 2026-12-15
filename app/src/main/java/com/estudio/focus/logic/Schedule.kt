@@ -76,7 +76,7 @@ object Schedule {
     const val WEEKDAY_MINUTES = 280
     const val SATURDAY_MINUTES = 200
 
-    private fun isSaturday(now: Long): Boolean {
+    fun isSaturday(now: Long = System.currentTimeMillis()): Boolean {
         val c = Calendar.getInstance()
         c.timeInMillis = now
         return c.get(Calendar.DAY_OF_WEEK) == Calendar.SATURDAY
