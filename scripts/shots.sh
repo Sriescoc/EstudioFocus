@@ -348,38 +348,32 @@ wait_for "MainActivity" || true
 sleep 3
 shot 16b-avance-ene2
 
-# 17) Grabacion: la hoja sube, se queda abierta un momento y baja; cambio de pestana y
-#     numeros que cuentan. El emulador corre con las animaciones apagadas para las capturas:
-#     aca se prenden y se graba a 30 cuadros por segundo para que el movimiento se pueda juzgar.
+# 17) Grabacion: arranque, sesion con la bolita, la hoja y el cambio de pestana.
 adb shell settings put global window_animation_scale 1 || true
 adb shell settings put global transition_animation_scale 1 || true
 adb shell settings put global animator_duration_scale 1 || true
 adb shell am force-stop com.android.chrome >/dev/null 2>&1 || true
 adb shell am force-stop $PKG >/dev/null 2>&1 || true
 adb shell date 121518002026.00 || adb shell "su 0 date 121518002026.00" || true
+adb shell input keyevent KEYCODE_WAKEUP || true
+adb shell wm dismiss-keyguard || true
 sleep 2
-startapp -n $PKG/.ui.MainActivity --es seed dia1
-wait_for "MainActivity" || true
-sleep 6
-adb shell screenrecord --time-limit 30 --bit-rate 12000000 --size 720x1600 /sdcard/demo.mp4 &
+adb shell screenrecord --time-limit 34 --bit-rate 12000000 --size 720x1600 /sdcard/demo.mp4 &
 REC=$!
-sleep 3
-# La hoja sube despacio y se queda abierta.
+sleep 2
+startapp -n $PKG/.ui.MainActivity --ez testlock true
+wait_for "MainActivity" || true
+sleep 7
 adb shell input swipe 540 2270 540 1150 700 || true
-sleep 4
-# Baja.
+sleep 5
 adb shell input swipe 540 200 540 2270 700 || true
 sleep 3
-# Avance: el indicador se desliza y el numero de dias cuenta.
 adb shell input tap 530 2228 || true
 sleep 6
-# De vuelta al inicio.
 adb shell input tap 210 2228 || true
 sleep 4
 wait $REC || true
 adb pull /sdcard/demo.mp4 shots/demo.mp4 || true
-# El encoder del emulador solo escribe cuadros cuando algo cambia; se pasa a 30 fps fijos
-# para que el video se pueda ver y juzgar sin saltos.
 if command -v ffmpeg >/dev/null 2>&1; then
   ffmpeg -y -v error -i shots/demo.mp4 -r 30 -c:v libx264 -pix_fmt yuv420p -crf 20 shots/demo30.mp4 \
     && mv shots/demo30.mp4 shots/demo.mp4 || true
