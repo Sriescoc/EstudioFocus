@@ -167,6 +167,10 @@ class RingView(context: Context) : View(context) {
     private val smallPaint = Paint(Paint.ANTI_ALIAS_FLAG)
 
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
+        if (fit) {
+            super.onMeasure(widthMeasureSpec, heightMeasureSpec)
+            return
+        }
         val w = MeasureSpec.getSize(widthMeasureSpec)
         val h = MeasureSpec.getSize(heightMeasureSpec)
         val size = if (h > 0) minOf(w, h) else w
@@ -539,6 +543,16 @@ class MascotView(context: Context) : FrameLayout(context) {
     private var reintentado = false
     private var vioCuadro = false
     private var clipName = ""
+
+    /** En true el cuadro entra completo (con franjas), en vez de llenar recortando. */
+    var fit: Boolean = false
+        set(value) {
+            if (field == value) return
+            field = value
+            clipToOutline = !value
+            requestLayout()
+            post { crop() }
+        }
     private val perro = Runnable {
         if (!vioCuadro) {
             if (!reintentado) {
@@ -686,7 +700,8 @@ class MascotView(context: Context) : FrameLayout(context) {
         super.onDraw(canvas)
         val b = posterBmp
         if (b != null && width > 0 && height > 0) {
-            val k = Math.max(width.toFloat() / b.width, height.toFloat() / b.height)
+            val k = if (fit) Math.min(width.toFloat() / b.width, height.toFloat() / b.height)
+            else Math.max(width.toFloat() / b.width, height.toFloat() / b.height)
             val dw = b.width * k
             val dh = b.height * k
             val l = (width - dw) / 2f
@@ -721,7 +736,14 @@ class MascotView(context: Context) : FrameLayout(context) {
             sy = 1f / k
         }
         val m = Matrix()
-        m.setScale(sx, sy, width / 2f, height / 2f)
+        if (fit) {
+            // El cuadro completo, centrado: lo que sobra queda del color del fondo.
+            val k = Math.min(width.toFloat() / videoW, height.toFloat() / videoH)
+            m.setScale(k, k)
+            m.postTranslate((width - videoW * k) / 2f, (height - videoH * k) / 2f)
+        } else {
+            m.setScale(sx, sy, width / 2f, height / 2f)
+        }
         texture.setTransform(m)
     }
 

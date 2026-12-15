@@ -37,6 +37,8 @@ class LockActivity : Activity() {
     private var btnPlay: FrameLayout? = null
     private var tvBlocked: TextView? = null
     private var blockedPkg: String? = null
+    private var clip: MascotView? = null
+    private var clipId = 0
     private var fallbackEnd = 0L
 
     private val handler = Handler(Looper.getMainLooper())
@@ -63,12 +65,15 @@ class LockActivity : Activity() {
         super.onResume()
         isShowing = true
         state = Store.load(this)
+        clip?.play()
         handler.post(ticker)
     }
 
     override fun onPause() {
         super.onPause()
         isShowing = false
+        // El video no corre con la pantalla apagada ni en segundo plano.
+        clip?.pause()
         handler.removeCallbacks(ticker)
     }
 
@@ -111,6 +116,13 @@ class LockActivity : Activity() {
 
     private fun refresh() {
         val st = Schedule.status(state)
+        clip?.let { m ->
+            val want = MascotClips.forStatus(state, st)
+            if (want != clipId) {
+                clipId = want
+                m.show(want, MascotClips.poster(want))
+            }
+        }
         val r = ring ?: return
 
         if (preview) {
@@ -149,8 +161,35 @@ class LockActivity : Activity() {
     }
 
     private fun build(): View {
+        val root = FrameLayout(this)
+        root.setBackgroundColor(Theme.bg)
+
+        // El personaje va de fondo, con el cuadro completo: la franja que sobra es del color de la app.
+        val personaje = MascotView(this).apply {
+            fit = true
+            background = null
+            layoutParams = FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT
+            )
+        }
+        clip = personaje
+        root.addView(personaje)
+        // Velo parejo y otro que cierra abajo: el anillo y el reloj se leen sobre cualquier cuadro.
+        root.addView(View(this).apply {
+            setBackgroundColor(0x40000000)
+            layoutParams = FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT
+            )
+        })
+        root.addView(View(this).apply {
+            background = scrimBox(0)
+            layoutParams = FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT
+            )
+        })
+
         val scroll = ScrollView(this)
-        scroll.setBackgroundColor(Theme.bg)
+        scroll.setBackgroundColor(0x00000000)
         val col = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER_HORIZONTAL
@@ -295,7 +334,10 @@ class LockActivity : Activity() {
         }
         col.addView(exit)
 
-        return scroll
+        root.addView(scroll, FrameLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT
+        ))
+        return root
     }
 
     private fun mediaButton(icon: Int, onClick: () -> Unit): FrameLayout {
