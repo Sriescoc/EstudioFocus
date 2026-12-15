@@ -19,11 +19,15 @@ object Store {
 
         val v2 = prefs.getString(KEY_V2, null)
         if (!v2.isNullOrBlank()) {
-            parseV2(v2)?.let { return it }
+            parseV2(v2)?.let {
+                it.reconcileMarks()
+                return it
+            }
         }
 
         val migrated = migrateV1(prefs.getString(KEY_V1, null))
         if (migrated != null) {
+            migrated.reconcileMarks()
             save(ctx, migrated)
             return migrated
         }

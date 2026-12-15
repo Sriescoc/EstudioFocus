@@ -11,8 +11,8 @@ android {
         applicationId = "com.estudio.focus"
         minSdk = 26
         targetSdk = 34
-        versionCode = 11
-        versionName = "11.0"
+        versionCode = 12
+        versionName = "12.0"
     }
 
     // Firma fija: la misma clave en cada build para que las actualizaciones se instalen

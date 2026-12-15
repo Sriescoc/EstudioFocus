@@ -22,16 +22,18 @@ object Seed {
             c.doneAyudantias.clear()
         }
         if (kind == "dia1") {
-            // Primer dia del plan: dos items marcados ayer y uno hoy (el caso que reporto).
+            // El caso que reporto: dia 1 del plan con 10 items marcados, dos de ellos sin fecha
+            // (venian de una version anterior), que es lo que hacia que "hoy" dijera 8 y el total 10.
             state.planStartMillis = now
-            marcar(state, "corp_fin", 2, 0)
-            marcar(state, "fin_analysis", 1, 0)
-            val ayer = Calendar.getInstance().apply {
+            marcar(state, "corp_fin", 4, 0)
+            marcar(state, "global_bus_env", 6, 0)
+            val viejo = Calendar.getInstance().apply {
                 timeInMillis = now
-                add(Calendar.DAY_OF_YEAR, -1)
+                add(Calendar.DAY_OF_YEAR, -5)
             }.timeInMillis
-            state.marksByDay[state.dayKey(ayer)] = 2
-            state.marksByDay[state.dayKey(now)] = 1
+            state.marksByDay[state.dayKey(now)] = 8
+            state.marksByDay[state.dayKey(viejo)] = 2
+            state.reconcileMarks(now)
             state.activeCourseId = state.courses.firstOrNull()?.id
             return
         }

@@ -230,6 +230,16 @@ shot 13-personaje-descanso
 sleep 2
 shot 13b-personaje-descanso-dos
 
+# 14) El caso que reporto: dia 1 del plan con 10 items marcados (dos sin fecha, de una version
+# anterior). "Hoy llevas" y "En total" tienen que decir lo mismo.
+adb shell date 12141800.00 || adb shell "su 0 date 12141800.00" || true
+adb shell am force-stop $PKG >/dev/null 2>&1 || true
+sleep 2
+startapp -n $PKG/.ui.MainActivity --es seed dia1
+wait_for "MainActivity" || true
+sleep 3
+shot 14-hoy-dia1
+
 # El clip tiene que estar corriendo: dos capturas seguidas no pueden ser iguales.
 python3 - <<'EOF'
 from PIL import Image, ImageChops, ImageStat

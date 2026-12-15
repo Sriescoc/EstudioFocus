@@ -107,6 +107,11 @@ sobrevivir al modo seguro o a un reinicio con el servicio apagado, ni impedir qu
 notificaciones. Con device owner si se puede, pero hay que configurarlo con el telefono recien
 formateado y por cable.
 
+## v12 (14 dic 2026)
+
+- Arreglo del contador: el libro de marcas por dia se cuadra con el total al abrir la app. Las marcas que quedaron sin fecha (de versiones anteriores) o anteriores al primer dia del plan se cuentan en el primer dia del plan, asi "Hoy llevas" y "En total" nunca dicen cosas distintas. En el dia 1 los dos numeros son iguales.
+- El plan sigue en 172 items: 152 clases y 20 ayudantias (17+10, 20+5, 25+0, 20+0, 22+5, 15+0, 22+0, 11+0).
+
 ## v9 (14 dic 2026)
 
 - La foto del primer cuadro queda siempre debajo del video, sin esconderse nunca: la tarjeta muestra al personaje aunque el telefono no pueda dibujar el video.

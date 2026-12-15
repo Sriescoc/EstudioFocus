@@ -94,6 +94,42 @@ class AppState(
 
     fun marksOn(key: String): Int = marksByDay[key] ?: 0
 
+    /**
+     * Cuadra el libro de marcas por dia con el total de items marcados: toda marca cuenta en
+     * algun dia. Las marcas anteriores al inicio del plan (o sin fecha, de versiones viejas)
+     * se cuentan en el primer dia del plan, para que "hoy" y "en total" nunca se contradigan.
+     */
+    fun reconcileMarks(now: Long = System.currentTimeMillis()) {
+        val inicio = planStart(now)
+        val keyInicio = dayKey(inicio)
+        val viejas = marksByDay.keys.filter { it < keyInicio }
+        if (viejas.isNotEmpty()) {
+            var suma = 0
+            for (k in viejas) {
+                suma += marksOn(k)
+                marksByDay.remove(k)
+            }
+            marksByDay[keyInicio] = marksOn(keyInicio) + suma
+        }
+        var diff = totalHechos - marksByDay.values.fold(0) { a, b -> a + b }
+        if (diff != 0) {
+            marksByDay[keyInicio] = (marksOn(keyInicio) + diff).coerceAtLeast(0)
+        }
+        diff = totalHechos - marksByDay.values.fold(0) { a, b -> a + b }
+        if (diff < 0) {
+            // Sobran marcas: se descuentan desde el dia mas nuevo hacia atras.
+            for (k in marksByDay.keys.sortedDescending()) {
+                if (diff == 0) break
+                val v = marksOn(k)
+                val quitar = minOf(v, -diff)
+                if (quitar > 0) {
+                    marksByDay[k] = v - quitar
+                    diff += quitar
+                }
+            }
+        }
+    }
+
     fun marksToday(now: Long = System.currentTimeMillis()): Int = marksOn(dayKey(now))
 
     fun addMark(delta: Int, now: Long = System.currentTimeMillis()) {
