@@ -176,13 +176,17 @@ class LockActivity : Activity() {
         root.addView(personaje)
         // Velo parejo y otro que cierra abajo: el anillo y el reloj se leen sobre cualquier cuadro.
         root.addView(View(this).apply {
-            setBackgroundColor(0x40000000)
+            setBackgroundColor(0x24000000)
             layoutParams = FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT
             )
         })
         root.addView(View(this).apply {
-            background = scrimBox(0)
+            // Velo suave: el personaje se tiene que ver, no solo intuirse.
+            background = android.graphics.drawable.GradientDrawable(
+                android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
+                intArrayOf(0x00000000, 0x2E000000, 0xA8000000.toInt())
+            )
             layoutParams = FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT
             )
