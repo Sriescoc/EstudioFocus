@@ -18,6 +18,7 @@ import android.widget.ScrollView
 import android.widget.TextView
 import com.estudio.focus.data.Store
 import com.estudio.focus.logic.BlockRules
+import com.estudio.focus.logic.DemoLock
 import com.estudio.focus.logic.Phase
 import com.estudio.focus.logic.Schedule
 import com.estudio.focus.logic.Status
@@ -197,7 +198,7 @@ class LockActivity : Activity() {
         val col = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER_HORIZONTAL
-            setPadding(dp(22), dp(38), dp(22), dp(26))
+            setPadding(dp(22), if (preview || DemoLock.active()) dp(88) else dp(38), dp(22), dp(26))
         }
         scroll.addView(col)
 
@@ -341,6 +342,29 @@ class LockActivity : Activity() {
         root.addView(scroll, FrameLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT
         ))
+
+        // Salida de la prueba: siempre a la vista, un solo toque, sin escribir nada.
+        if (preview || DemoLock.active()) {
+            root.addView(label(
+                if (preview) "Cerrar la vista previa" else "Salir de la prueba",
+                15, 0xFF06110F.toInt(), true
+            ).apply {
+                gravity = Gravity.CENTER
+                background = pressable(rounded(Theme.accent, Theme.R.button))
+                setPadding(dp(18), dp(15), dp(18), dp(15))
+                isClickable = true
+                setOnClickListener {
+                    DemoLock.end()
+                    finish()
+                }
+                layoutParams = FrameLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
+                ).apply {
+                    gravity = Gravity.TOP
+                    setMargins(dp(16), dp(14), dp(16), 0)
+                }
+            })
+        }
         return root
     }
 

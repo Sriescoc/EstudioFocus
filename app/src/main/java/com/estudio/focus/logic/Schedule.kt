@@ -166,8 +166,8 @@ object Schedule {
     }
 
     fun status(state: AppState, now: Long = System.currentTimeMillis()): Status {
-        if (state.testLockUntil > now) {
-            val left = (state.testLockUntil - now) / 1000L
+        if (DemoLock.active(now)) {
+            val left = DemoLock.secondsLeft(now)
             return Status(
                 Phase.PRUEBA, true, "Prueba de bloqueo",
                 "Se suelta solo cuando termina la cuenta.", left, 1f
@@ -246,7 +246,7 @@ object Schedule {
     }
 
     fun endOfCurrentWindow(state: AppState, now: Long = System.currentTimeMillis()): Long {
-        if (state.testLockUntil > now) return state.testLockUntil
+        if (DemoLock.active(now)) return DemoLock.untilMillis
         val cal = Calendar.getInstance()
         cal.timeInMillis = now
         val minutes = cal.get(Calendar.HOUR_OF_DAY) * 60 + cal.get(Calendar.MINUTE)

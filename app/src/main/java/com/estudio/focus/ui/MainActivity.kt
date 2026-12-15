@@ -27,6 +27,7 @@ import com.estudio.focus.R
 import com.estudio.focus.data.Store
 import com.estudio.focus.logic.BlockRules
 import com.estudio.focus.logic.Pace
+import com.estudio.focus.logic.DemoLock
 import com.estudio.focus.logic.PaceCalculator
 import com.estudio.focus.logic.PaceState
 import com.estudio.focus.logic.Phase
@@ -70,10 +71,15 @@ class MainActivity : Activity() {
         window.statusBarColor = Pal.bg
         window.navigationBarColor = Pal.bg
         state = Store.load(this)
+        // Versiones anteriores guardaban la prueba de bloqueo: si quedo algo, se suelta ahora.
+        if (state.testLockUntil != 0L) {
+            state.testLockUntil = 0L
+            Store.save(this, state)
+        }
         buildShell()
 
         if (intent?.getBooleanExtra("testlock", false) == true) {
-            state.testLockUntil = System.currentTimeMillis() + 30 * 60_000L
+            DemoLock.start(1)
             Store.save(this, state)
         }
 
@@ -98,7 +104,7 @@ class MainActivity : Activity() {
         super.onNewIntent(intent)
         setIntent(intent)
         if (intent?.getBooleanExtra("testlock", false) == true) {
-            state.testLockUntil = System.currentTimeMillis() + 30 * 60_000L
+            DemoLock.start(1)
             Store.save(this, state)
         }
         intent?.getStringExtra("seed")?.let { kind ->
@@ -478,7 +484,7 @@ class MainActivity : Activity() {
             else -> {
                 text = "Empezar bloque"
                 action = {
-                    state.testLockUntil = System.currentTimeMillis() + 25 * 60_000L
+                    DemoLock.start(25)
                     Store.save(this, state)
                     selectTab(TAB_HOME)
                 }
@@ -976,9 +982,19 @@ class MainActivity : Activity() {
                 .apply { setPadding(0, dp(3), 0, dp(10)) }
         )
         val testBtn = pillOutline("Probar 1 minuto") {
-            state.testLockUntil = System.currentTimeMillis() + 60_000L
-            Store.save(this, state)
-            openLockScreen()
+            // Confirmacion explicita: un toque perdido no puede meterte en la prueba.
+            android.app.AlertDialog.Builder(this, android.R.style.Theme_Material_Dialog_Alert)
+                .setTitle("Probar el bloqueo")
+                .setMessage(
+                    "Se bloquea todo por 1 minuto como maximo. Arriba de la pantalla vas a tener " +
+                        "un boton \"Salir de la prueba\" que la termina al instante, sin escribir nada."
+                )
+                .setNegativeButton("Cancelar", null)
+                .setPositiveButton("Empezar la prueba") { _, _ ->
+                    DemoLock.start(1)
+                    openLockScreen()
+                }
+                .show()
         }
         testBtn.layoutParams = LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
@@ -1126,6 +1142,13 @@ object ConfirmFlow {
             .show()
     }
 
+    /** Deja solo letras minusculas: sin acentos, sin mayusculas, sin espacios ni signos. */
+    private fun normalizar(texto: String): String {
+        val sinAcentos = java.text.Normalizer.normalize(texto, java.text.Normalizer.Form.NFD)
+            .replace(Regex("\\p{Mn}+"), "")
+        return sinAcentos.lowercase().replace(Regex("[^a-z]"), "")
+    }
+
     private fun secondStep(activity: Activity, onConfirm: () -> Unit) {
         val ctx = activity
         val col = LinearLayout(ctx).apply {
@@ -1133,7 +1156,7 @@ object ConfirmFlow {
             setPadding(ctx.dp(20), ctx.dp(16), ctx.dp(20), ctx.dp(4))
         }
         col.addView(
-            ctx.label("Escribe ESTUDIAR para confirmar", 13, Pal.text, true)
+            ctx.label("Escribe ESTUDIAR o ELIMINAR para confirmar", 13, Pal.text, true)
         )
         val ed = EditText(ctx).apply {
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_CHARACTERS
@@ -1175,8 +1198,8 @@ object ConfirmFlow {
         handler.postDelayed(countdown, 1000L)
 
         btn.setOnClickListener {
-            if (ed.text.toString().trim().uppercase() != "ESTUDIAR") {
-                Toast.makeText(ctx, "Escribe ESTUDIAR tal cual.", Toast.LENGTH_SHORT).show()
+            if (normalizar(ed.text.toString()) !in setOf("estudiar", "eliminar")) {
+                Toast.makeText(ctx, "Escribe ESTUDIAR o ELIMINAR.", Toast.LENGTH_SHORT).show()
                 return@setOnClickListener
             }
             handler.removeCallbacks(countdown)

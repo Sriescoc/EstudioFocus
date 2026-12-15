@@ -384,6 +384,44 @@ fi
 ffprobe -v error -show_entries stream=width,height,avg_frame_rate -show_entries format=duration \
   -of default=nw=1 shots/demo.mp4 || true
 
+# 18) La prueba de bloqueo no puede dejar a nadie afuera.
+adb shell settings put global animator_duration_scale 0 || true
+adb shell date 121518002026.00 || adb shell "su 0 date 121518002026.00" || true
+adb shell am force-stop $PKG >/dev/null 2>&1 || true
+sleep 2
+startapp -n $PKG/.ui.MainActivity --ez testlock true
+wait_for "LockActivity" || true
+sleep 4
+shot 18a-prueba-arrancada
+adb shell input tap 540 150 || true
+sleep 4
+echo "PRUEBA boton: LockActivity arriba=$(adb shell dumpsys activity activities | grep -c 'com.estudio.focus.ui.LockActivity' || true)"
+shot 18b-prueba-tras-boton
+startapp -n $PKG/.ui.MainActivity --ez testlock true
+wait_for "LockActivity" || true
+sleep 3
+adb shell am force-stop $PKG >/dev/null 2>&1 || true
+sleep 3
+startapp -n $PKG/.ui.MainActivity
+wait_for "MainActivity" || true
+sleep 4
+echo "PRUEBA force-stop: LockActivity arriba=$(adb shell dumpsys activity activities | grep -c 'com.estudio.focus.ui.LockActivity' || true)"
+shot 18c-prueba-tras-force-stop
+startapp -n $PKG/.ui.MainActivity --ez testlock true
+wait_for "LockActivity" || true
+sleep 3
+adb reboot || true
+sleep 10
+adb wait-for-device || true
+sleep 50
+adb shell settings put global hide_error_dialogs 1 || true
+adb shell date 121518002026.00 || adb shell "su 0 date 121518002026.00" || true
+startapp -n $PKG/.ui.MainActivity
+wait_for "MainActivity" || true
+sleep 4
+echo "PRUEBA reinicio: LockActivity arriba=$(adb shell dumpsys activity activities | grep -c 'com.estudio.focus.ui.LockActivity' || true)"
+shot 18d-prueba-tras-reinicio
+
 # Capturas en blanco o incompletas: mejor saberlo antes de mandarlas.
 MIN=20000
 FALLAS=0
