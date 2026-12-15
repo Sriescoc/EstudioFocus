@@ -46,6 +46,8 @@ class DragSheet(context: Context) : FrameLayout(context) {
         ).apply { topMargin = context.dp(22) }
         contentHost.isVerticalScrollBarEnabled = false
         addView(contentHost)
+        // Hasta saber donde va, la hoja no se muestra: nunca puede tapar el personaje.
+        alpha = 0f
         handle.setOnTouchListener { _, ev -> onDrag(ev) }
         contentHost.setOnTouchListener { _, ev ->
             // Con la hoja cerrada, arrastrar el contenido tambien la abre.
@@ -67,6 +69,8 @@ class DragSheet(context: Context) : FrameLayout(context) {
         expandedY = (h * 0.10f)
         translationY = if (estabaAbierta) expandedY else collapsedY
         ready = true
+        // Ya tiene posicion: recien ahora aparece.
+        if (alpha < 1f) animate().alpha(1f).setDuration(140).start()
     }
 
     fun open(animate: Boolean = true) {
