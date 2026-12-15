@@ -239,11 +239,14 @@ startapp -n $PKG/.ui.MainActivity --es seed dia1
 wait_for "MainActivity" || true
 sleep 3
 shot 14-hoy-dia1
-# El cuadro de contadores queda abajo del personaje: se baja para que se vean los dos numeros.
-adb shell input swipe 540 1900 540 900 300 || true
+# El cuadro de contadores queda abajo del personaje: se baja dos veces para que se vean los dos numeros.
+adb shell input swipe 540 1900 540 800 300 || true
+sleep 2
+adb shell input swipe 540 1900 540 800 300 || true
 sleep 2
 shot 14b-hoy-dia1-contadores
-adb shell input swipe 540 900 540 1900 200 || true
+adb shell input swipe 540 800 540 1900 200 || true
+adb shell input swipe 540 800 540 1900 200 || true
 sleep 1
 
 # El clip tiene que estar corriendo: dos capturas seguidas no pueden ser iguales.
