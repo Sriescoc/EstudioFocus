@@ -99,7 +99,7 @@ class DragSheet(context: Context) : FrameLayout(context) {
         if (!ready) return false
         when (ev.actionMasked) {
             MotionEvent.ACTION_DOWN -> {
-                dragging = true
+                dragging = false
                 startY = ev.rawY
                 startTranslation = translationY
                 velocity = VelocityTracker.obtain().apply { addMovement(ev) }
@@ -107,10 +107,15 @@ class DragSheet(context: Context) : FrameLayout(context) {
             }
             MotionEvent.ACTION_MOVE -> {
                 velocity?.addMovement(ev)
-                val dy = ev.rawY - startY
-                if (Math.abs(dy) > touchSlop || Math.abs(translationY - collapsedY) > 1f) {
-                    translationY = (startTranslation + dy).coerceIn(expandedY, collapsedY)
+                if (!dragging) {
+                    // Hasta pasar el umbral no se mueve nada; y al empezar se re-ancla el dedo
+                    // para que la hoja siga al dedo uno a uno, sin el salto del umbral.
+                    if (Math.abs(ev.rawY - startY) <= touchSlop) return true
+                    dragging = true
+                    startY = ev.rawY
+                    startTranslation = translationY
                 }
+                translationY = (startTranslation + (ev.rawY - startY)).coerceIn(expandedY, collapsedY)
             }
             MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
                 velocity?.computeCurrentVelocity(1000)

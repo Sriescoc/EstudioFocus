@@ -276,6 +276,12 @@ class MainActivity : Activity() {
         root.addView(content)
         root.addView(buildNav())
         setContentView(root)
+        // Arranque: la app entra con un fundido y un desplazamiento corto, no de golpe.
+        root.alpha = 0f
+        root.translationY = dp(12).toFloat()
+        root.animate().alpha(1f).translationY(0f).setDuration(280)
+            .setInterpolator(android.view.animation.DecelerateInterpolator())
+            .start()
     }
 
     private fun buildNav(): View {
