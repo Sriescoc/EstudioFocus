@@ -361,6 +361,27 @@ class MascotView(context: Context) : FrameLayout(context) {
     private var videoW = 0
     private var videoH = 0
     private var wantPlay = false
+    /** Ultimo aviso visible: si el video no arranca, se escribe en la tarjeta para poder mandar una foto. */
+    private var aviso: String? = null
+    private var reintentado = false
+    private var vioCuadro = false
+    private var clipName = ""
+    private val perro = Runnable {
+        if (!vioCuadro) {
+            if (!reintentado) {
+                reintentado = true
+                // Segundo intento sin recorte de esquinas: en algunos telefonos el recorte
+                // redondeado deja la superficie del video sin dibujar.
+                clipToOutline = false
+                release()
+                open()
+            } else {
+                aviso = "video " + clipName + ": no arranco"
+                Log.e("EstudioFocus", "sin cuadro: " + clipName)
+                invalidate()
+            }
+        }
+    }
 
     init {
         // La foto se dibuja en onDraw, debajo del video: si el video dibuja, la tapa.
@@ -404,6 +425,15 @@ class MascotView(context: Context) : FrameLayout(context) {
             return
         }
         clipRes = id
+        clipName = try {
+            resources.getResourceEntryName(id)
+        } catch (e: Exception) {
+            "clip"
+        }
+        aviso = null
+        vioCuadro = false
+        reintentado = false
+        invalidate()
         release()
         if (texture.isAvailable) open()
     }
@@ -441,32 +471,65 @@ class MascotView(context: Context) : FrameLayout(context) {
                 crop()
             }
             mp.setOnPreparedListener {
+                Log.d("EstudioFocus", "preparado " + clipName + " " + videoW + "x" + videoH)
                 crop()
                 if (wantPlay) {
                     try {
                         it.start()
+                        Log.d("EstudioFocus", "start " + clipName)
                     } catch (e: Exception) {
+                        aviso = "video " + clipName + ": no inicio"
+                        invalidate()
                     }
                 }
             }
+            mp.setOnErrorListener { _, what, extra ->
+                aviso = "video " + clipName + ": error " + what + "," + extra
+                Log.e("EstudioFocus", "error " + clipName + " what=" + what + " extra=" + extra)
+                invalidate()
+                true
+            }
+            mp.setOnInfoListener { _, what, _ ->
+                if (what == MediaPlayer.MEDIA_INFO_VIDEO_RENDERING_START) {
+                    vioCuadro = true
+                    aviso = null
+                    invalidate()
+                }
+                false
+            }
             mp.prepareAsync()
             player = mp
+            removeCallbacks(perro)
+            postDelayed(perro, 3500L)
         } catch (e: Exception) {
-            // sin video la tarjeta queda con el fondo del tema
+            aviso = "video " + clipName + ": " + (e.message ?: "no abre")
+            Log.e("EstudioFocus", "excepcion " + clipName + " " + e)
+            invalidate()
         }
     }
 
     /** Dibuja la foto del primer cuadro llenando la tarjeta (recorta los bordes). */
     override fun onDraw(canvas: Canvas) {
         super.onDraw(canvas)
-        val b = posterBmp ?: return
+        val b = posterBmp
+        if (b != null && width > 0 && height > 0) {
+            val k = Math.max(width.toFloat() / b.width, height.toFloat() / b.height)
+            val dw = b.width * k
+            val dh = b.height * k
+            val l = (width - dw) / 2f
+            val t = (height - dh) / 2f
+            canvas.drawBitmap(b, null, RectF(l, t, l + dw, t + dh), null)
+        }
+        val texto = aviso ?: return
         if (width <= 0 || height <= 0) return
-        val k = Math.max(width.toFloat() / b.width, height.toFloat() / b.height)
-        val dw = b.width * k
-        val dh = b.height * k
-        val l = (width - dw) / 2f
-        val t = (height - dh) / 2f
-        canvas.drawBitmap(b, null, RectF(l, t, l + dw, t + dh), null)
+        val p = Paint(Paint.ANTI_ALIAS_FLAG)
+        p.color = 0xCC000000.toInt()
+        val caja = RectF(8f, height - 74f, width - 8f, height - 8f)
+        canvas.drawRoundRect(caja, 12f, 12f, p)
+        p.color = 0xFFFFFFFF.toInt()
+        p.textSize = 15f
+        p.isFakeBoldText = true
+        canvas.drawText(texto, caja.left + 8f, caja.centerY() + 5f, p)
     }
 
     /** Escala el video para llenar la tarjeta sin deformarlo (recorta los bordes). */
@@ -502,6 +565,7 @@ class MascotView(context: Context) : FrameLayout(context) {
     }
 
     private fun release() {
+        removeCallbacks(perro)
         try {
             player?.stop()
         } catch (e: Exception) {

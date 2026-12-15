@@ -107,6 +107,12 @@ sobrevivir al modo seguro o a un reinicio con el servicio apagado, ni impedir qu
 notificaciones. Con device owner si se puede, pero hay que configurarlo con el telefono recien
 formateado y por cable.
 
+## v15 (14 dic 2026)
+
+- Reproductor con diagnostico a la vista: si el video no arranca, la tarjeta escribe el nombre del clip y el codigo de error (o "no arranco"), para poder mandar una foto. Antes el fallo era silencioso y solo se veia la foto.
+- Segundo intento automatico a los 3,5 s sin cuadro: se reintenta sin el recorte redondeado de las esquinas, que en algunos telefonos deja la superficie del video sin dibujar.
+- Los 20 clips ya eran H.264 Constrained Baseline, nivel 3.0, yuv420p, 24 fps, sin B-frames, con el moov al principio: nada que cambiar ahi.
+
 ## v14 (14 dic 2026)
 
 - Personaje mas grande sin perder el reloj: 186 dp de ancho (alto por proporcion 9:16, sin recortes), reloj a 168 dp y margenes mas ajustados, para que el reloj, la linea de la sesion y los dos botones se vean sin bajar la pantalla en un telefono de 1080x2400.
