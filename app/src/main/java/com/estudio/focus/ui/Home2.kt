@@ -1,0 +1,227 @@
+package com.estudio.focus.ui
+
+import android.content.Context
+import android.graphics.Canvas
+import android.graphics.Paint
+import android.view.MotionEvent
+import android.view.VelocityTracker
+import android.view.View
+import android.view.ViewConfiguration
+import android.view.animation.DecelerateInterpolator
+import android.widget.FrameLayout
+import android.widget.LinearLayout
+import android.widget.ScrollView
+
+/**
+ * Hoja inferior arrastrable: asoma una manija y sube al arrastrarla (o al tocarla).
+ * Dos posiciones, cerrada y abierta, con un rebote corto al soltar.
+ */
+class DragSheet(context: Context) : FrameLayout(context) {
+
+    private val handle: View = View(context)
+    private val contentHost = ScrollView(context)
+    private var collapsedY = 0f
+    private var expandedY = 0f
+    private var dragging = false
+    private var startY = 0f
+    private var startTranslation = 0f
+    private var velocity: VelocityTracker? = null
+    private val touchSlop = ViewConfiguration.get(context).scaledTouchSlop
+    private var ready = false
+
+    /** Avisa cuando la hoja queda abierta, para animar las tarjetas de adentro. */
+    var onOpened: (() -> Unit)? = null
+    var onClosed: (() -> Unit)? = null
+
+    val isOpen: Boolean get() = ready && translationY < (collapsedY + expandedY) / 2f
+
+    init {
+        setWillNotDraw(false)
+        handle.layoutParams = LayoutParams(
+            LayoutParams.MATCH_PARENT, context.dp(22)
+        ).apply { gravity = android.view.Gravity.TOP }
+        addView(handle)
+        contentHost.layoutParams = LayoutParams(
+            LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT
+        ).apply { topMargin = context.dp(22) }
+        contentHost.isVerticalScrollBarEnabled = false
+        addView(contentHost)
+        handle.setOnTouchListener { _, ev -> onDrag(ev) }
+        contentHost.setOnTouchListener { _, ev ->
+            // Con la hoja cerrada, arrastrar el contenido tambien la abre.
+            if (!isOpen) onDrag(ev) else false
+        }
+    }
+
+    fun setContent(v: View) {
+        contentHost.removeAllViews()
+        contentHost.addView(v)
+    }
+
+    override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
+        super.onSizeChanged(w, h, oldw, oldh)
+        collapsedY = (h - context.dp(22)).toFloat()
+        expandedY = (h * 0.10f)
+        if (!ready) {
+            translationY = collapsedY
+            ready = true
+        }
+    }
+
+    fun open(animate: Boolean = true) {
+        if (!ready) return
+        if (animate) {
+            animate().translationY(expandedY).setDuration(420)
+                .setInterpolator(android.view.animation.OvershootInterpolator(0.7f))
+                .withEndAction { onOpened?.invoke() }.start()
+        } else {
+            translationY = expandedY
+            onOpened?.invoke()
+        }
+    }
+
+    fun close() {
+        if (!ready) return
+        animate().translationY(collapsedY).setDuration(320)
+            .setInterpolator(DecelerateInterpolator()).withEndAction { onClosed?.invoke() }.start()
+    }
+
+    fun toggle() {
+        if (isOpen) close() else open()
+    }
+
+    private fun onDrag(ev: MotionEvent): Boolean {
+        if (!ready) return false
+        when (ev.actionMasked) {
+            MotionEvent.ACTION_DOWN -> {
+                dragging = true
+                startY = ev.rawY
+                startTranslation = translationY
+                velocity = VelocityTracker.obtain().apply { addMovement(ev) }
+                animate().cancel()
+            }
+            MotionEvent.ACTION_MOVE -> {
+                velocity?.addMovement(ev)
+                val dy = ev.rawY - startY
+                if (Math.abs(dy) > touchSlop || Math.abs(translationY - collapsedY) > 1f) {
+                    translationY = (startTranslation + dy).coerceIn(expandedY, collapsedY)
+                }
+            }
+            MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                velocity?.computeCurrentVelocity(1000)
+                val v = velocity?.yVelocity ?: 0f
+                velocity?.recycle()
+                velocity = null
+                dragging = false
+                val middle = (collapsedY + expandedY) / 2f
+                val shouldOpen = if (Math.abs(v) > 600f) v < 0 else translationY < middle
+                if (shouldOpen) open() else close()
+                if (ev.actionMasked == MotionEvent.ACTION_UP && Math.abs(ev.rawY - startY) < touchSlop) {
+                    // Un toque sin arrastre tambien abre o cierra.
+                    if (isOpen) close() else open()
+                }
+            }
+        }
+        return true
+    }
+
+    private val handlePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = 0x4DFFFFFF
+    }
+
+    override fun onDraw(canvas: Canvas) {
+        super.onDraw(canvas)
+        // La manija: una pildora corta y centrada.
+        val w = context.dp(44).toFloat()
+        val h = context.dp(5).toFloat()
+        val cx = width / 2f
+        val cy = context.dp(11).toFloat()
+        canvas.drawRoundRect(cx - w / 2f, cy - h / 2f, cx + w / 2f, cy + h / 2f, h / 2f, h / 2f, handlePaint)
+    }
+}
+
+/** Contenedor de las tarjetas de la hoja, con entrada escalonada. */
+fun staggerIn(views: List<View>) {
+    views.forEachIndexed { i, v ->
+        v.alpha = 0f
+        v.translationY = v.context.dp(18).toFloat()
+        v.animate().alpha(1f).translationY(0f)
+            .setStartDelay(60L + i * 55L)
+            .setDuration(260L)
+            .setInterpolator(DecelerateInterpolator())
+            .start()
+    }
+}
+
+/** Barra de pestañas con indicador que se desliza. */
+class SegmentedDock(context: Context) : FrameLayout(context) {
+
+    private val indicator = View(context)
+    private val items = ArrayList<LinearLayout>()
+    private var selected = 0
+    private var itemWidth = 0f
+
+    init {
+        indicator.background = outlined(0x1F43E0C0.toInt(), Theme.R.chip, 1f, 0x00000000)
+        addView(indicator)
+    }
+
+    fun setUp(labels: List<String>, icons: List<Int>, onPick: (Int) -> Unit) {
+        val bar = LinearLayout(context).apply {
+            orientation = LinearLayout.HORIZONTAL
+            layoutParams = LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT)
+            setPadding(context.dp(6), context.dp(6), context.dp(6), context.dp(6))
+            background = outlined(Theme.surfaceHi, Theme.R.chip, 1f, Theme.stroke)
+        }
+        for (i in labels.indices) {
+            val item = LinearLayout(context).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = android.view.Gravity.CENTER
+                layoutParams = LinearLayout.LayoutParams(0, context.dp(44), 1f)
+                isClickable = true
+                pressFeedback(0.95f)
+                setOnClickListener {
+                    onPick(i)
+                    select(i)
+                }
+            }
+            item.addView(NavIcon(context, icons[i]).apply {
+                tint = Theme.textFaint
+                layoutParams = LinearLayout.LayoutParams(context.dp(18), context.dp(18))
+                    .apply { marginEnd = context.dp(6) }
+            })
+            item.addView(context.label(labels[i], Theme.T.label, Theme.textFaint, true))
+            bar.addView(item)
+            items.add(item)
+        }
+        addView(bar)
+        post {
+            itemWidth = (bar.width - context.dp(12)) / labels.size.toFloat()
+            indicator.layoutParams = LayoutParams(itemWidth.toInt(), context.dp(44)).apply {
+                topMargin = context.dp(6)
+                marginStart = context.dp(6)
+            }
+            select(selected, animate = false)
+        }
+    }
+
+    fun select(index: Int, animate: Boolean = true) {
+        selected = index
+        for (i in items.indices) {
+            val on = i == index
+            val icon = items[i].getChildAt(0) as NavIcon
+            val text = items[i].getChildAt(1) as android.widget.TextView
+            icon.tint = if (on) Theme.accent else Theme.textFaint
+            text.setTextColor(if (on) Theme.text else Theme.textFaint)
+            icon.animate().scaleX(if (on) 1.15f else 1f).scaleY(if (on) 1.15f else 1f)
+                .setDuration(180).start()
+        }
+        val target = index * itemWidth
+        if (animate) {
+            indicator.animate().translationX(target).setDuration(260)
+                .setInterpolator(DecelerateInterpolator()).start()
+        } else {
+            indicator.translationX = target
+        }
+    }
+}

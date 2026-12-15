@@ -69,5 +69,6 @@ jobs:
           name: EstudioFocus-capturas
           path: |
             shots/*.png
+            shots/demo.mp4
             logcat.txt
           if-no-files-found: warn

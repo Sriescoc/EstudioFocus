@@ -53,6 +53,7 @@ class MainActivity : Activity() {
     private var tvTitle: TextView? = null
     private var tvSub: TextView? = null
     private var mascot: MascotView? = null
+    private var dock: SegmentedDock? = null
     private var mascotClip = 0
 
     // Clips del personaje: rotan en cada sesion y en cada descanso.
@@ -317,48 +318,21 @@ class MainActivity : Activity() {
             layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 1)
             setBackgroundColor(Theme.stroke)
         })
-        val bar = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
+        val d = SegmentedDock(this).apply {
+            layoutParams = LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
+            )
             setPadding(dp(Theme.Sp.m), dp(Theme.Sp.s), dp(Theme.Sp.m), dp(Theme.Sp.l))
         }
-        val labels = listOf("Hoy", "Avance", "Bloqueo")
-        for (i in labels.indices) {
-            val item = LinearLayout(this).apply {
-                orientation = LinearLayout.VERTICAL
-                gravity = Gravity.CENTER
-                layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
-                    .apply { marginStart = dp(Theme.Sp.xs); marginEnd = dp(Theme.Sp.xs) }
-                setPadding(0, dp(Theme.Sp.s), 0, dp(Theme.Sp.s))
-                isClickable = true
-                setOnClickListener { selectTab(i) }
-                pressFeedback(0.94f)
-            }
-            val icon = NavIcon(this, i).apply { tint = Theme.textFaint }
-            val text = label(labels[i], Theme.T.caption, Theme.textFaint, true).apply {
-                gravity = Gravity.CENTER
-                setPadding(0, dp(4), 0, 0)
-            }
-            item.addView(icon)
-            item.addView(text)
-            bar.addView(item)
-            navItems.add(item)
-        }
-        shell.addView(bar)
+        d.setUp(listOf("Hoy", "Avance", "Bloqueo"), listOf(0, 1, 2)) { selectTab(it) }
+        shell.addView(d)
+        dock = d
         return shell
     }
 
     private fun selectTab(index: Int) {
         tab = index
-        for (i in navItems.indices) {
-            val selected = i == index
-            navItems[i].background =
-                if (selected) rounded(0x1F43E0C8, Theme.R.chip) else null
-            val kids = navItems[i]
-            (kids.getChildAt(0) as NavIcon).tint = if (selected) Theme.accent else Theme.textFaint
-            (kids.getChildAt(1) as TextView).apply {
-                setTextColor(if (selected) Theme.text else Theme.textFaint)
-            }
-        }
+        dock?.select(index)
         content.removeAllViews()
         ring = null
         val screen = when (index) {
@@ -375,92 +349,110 @@ class MainActivity : Activity() {
     // ---------------------------------------------------------------- home
 
     private fun homeScreen(): View {
-        val scroll = ScrollView(this)
+        val st = Schedule.status(state)
+        val root = FrameLayout(this)
+
         val col = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(16), dp(12), dp(16), dp(14))
+            setPadding(dp(Theme.Sp.l), dp(Theme.Sp.s), dp(Theme.Sp.l), 0)
         }
-        scroll.addView(col)
+        root.addView(col, FrameLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT
+        ))
 
         col.addView(headerRow())
 
-        val st = Schedule.status(state)
-
-        // Hero
-        val hero = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            background = outlined(Theme.surface, Theme.R.card, 1f, Theme.stroke)
-            setPadding(dp(Theme.Sp.l), dp(Theme.Sp.m), dp(Theme.Sp.l), dp(Theme.Sp.l))
-            layoutParams = LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
-            ).apply { bottomMargin = dp(Theme.Sp.m) }
+        // El personaje manda: el video ocupa el ancho y el alto que sobra, con el reloj encima.
+        val metrics = resources.displayMetrics
+        val disponibles = metrics.heightPixels - dp(96) - dp(84) - dp(96) - dp(28)
+        var w = metrics.widthPixels - dp(Theme.Sp.l) * 2
+        var h = (w * 16f / 9f).toInt()
+        if (h > disponibles) {
+            h = disponibles
+            w = (h * 9f / 16f).toInt()
         }
 
-        val topRow = row()
-        tvPhase = label(phaseLabel(st), Theme.T.caption, if (st.locked) Theme.accent else Theme.textDim, true, 0.12f)
-        tvPhase?.background = outlined(0x1443E0C8, Theme.R.chip, 1, if (st.locked) Theme.accent else Theme.stroke)
-        tvPhase?.setPadding(dp(10), dp(5), dp(10), dp(5))
-        topRow.addView(tvPhase)
-        topRow.addView(View(this).apply { layoutParams = LinearLayout.LayoutParams(0, 1, 1f) })
-        val days = state.studyDaysToExam()
-        topRow.addView(
-            label("$days días de estudio", 11, Pal.textDim, true)
-        )
-        hero.addView(topRow)
-
+        val hero = FrameLayout(this).apply {
+            layoutParams = LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, h
+            ).apply { topMargin = dp(Theme.Sp.xs) }
+        }
         val mascotBox = MascotView(this).apply {
-            // El tamano justo para que el reloj, la linea de la sesion y los dos botones queden
-            // a la vista sin bajar la pantalla. El alto sale del ancho (video 9:16, sin recortes).
-            layoutParams = LinearLayout.LayoutParams(dp(186), ViewGroup.LayoutParams.WRAP_CONTENT).apply {
-                gravity = Gravity.CENTER_HORIZONTAL
-                topMargin = dp(10)
-            }
-            background = rounded(Pal.surfaceHi, 22)
+            layoutParams = FrameLayout.LayoutParams(w, h).apply { gravity = Gravity.CENTER }
+            background = rounded(Pal.surfaceHi, 24)
         }
         hero.addView(mascotBox)
         mascot = mascotBox
         // Cada vez que se arma la pantalla hay una tarjeta nueva: hay que volver a ponerle el clip.
         mascotClip = 0
 
-        ring = RingView(this).apply {
-            val size = dp(168)
-            layoutParams = LinearLayout.LayoutParams(size, size).apply {
-                gravity = Gravity.CENTER_HORIZONTAL
-                topMargin = dp(8)
+        // Velo corto abajo: el reloj tiene que leerse sobre el video.
+        hero.addView(View(this).apply {
+            background = gradientBox(
+                0x00000000, 0xCC000000.toInt(), 24,
+                android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM
+            )
+            layoutParams = FrameLayout.LayoutParams(w, (h * 0.5f).toInt()).apply {
+                gravity = Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL
             }
+        })
+
+        val overlay = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.BOTTOM
+            setPadding(dp(Theme.Sp.l), 0, dp(Theme.Sp.l), dp(Theme.Sp.l))
+            layoutParams = FrameLayout.LayoutParams(w, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+                gravity = Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL
+            }
+        }
+        tvPhase = label(phaseLabel(st), Theme.T.caption, if (st.locked) Theme.accent else Theme.text, true, 0.12f)
+        tvPhase?.background = outlined(0x66000000, Theme.R.chip, 1, if (st.locked) Theme.accent else 0x33FFFFFF)
+        tvPhase?.setPadding(dp(10), dp(5), dp(10), dp(5))
+        overlay.addView(tvPhase)
+
+        val ringRow = row().apply { setPadding(0, dp(10), 0, 0) }
+        ring = RingView(this).apply {
+            val size = dp(108)
+            layoutParams = LinearLayout.LayoutParams(size, size)
             fraction = 0f
             bigText = if (st.phase == Phase.LIBRE || st.phase == Phase.DOMINGO || st.phase == Phase.FERIADO || st.phase == Phase.EXAMEN) "Libre" else st.countdown
             smallText = if (st.phase == Phase.SESION) "para el descanso" else if (st.phase == Phase.PAUSA) "de descanso" else ""
             accentStart = if (st.locked) Theme.accent else Theme.stroke
             accentEnd = if (st.locked) Theme.accent else Theme.stroke
         }
-        hero.addView(ring)
+        ringRow.addView(ring)
+        val textos = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(Theme.Sp.l), 0, 0, 0)
+        }
+        tvTitle = label(st.title, 20, Theme.text, true)
+        tvSub = label(st.subtitle, 12.5f, Theme.textDim)
+        textos.addView(tvTitle)
+        textos.addView(tvSub)
+        ringRow.addView(textos)
+        overlay.addView(ringRow)
+        hero.addView(overlay)
         // El arco se llena solo: no aparece de golpe con el tramo ya avanzado.
         ring?.animateTo(1f - st.fraction, 620)
-
-        tvTitle = label(st.title, 17, Pal.text, true).apply {
-            gravity = Gravity.CENTER_HORIZONTAL
-            setPadding(0, dp(8), 0, dp(2))
-        }
-        hero.addView(tvTitle)
-        tvSub = label(st.subtitle, 12.5f, Pal.textDim).apply {
-            gravity = Gravity.CENTER_HORIZONTAL
-        }
-        hero.addView(tvSub)
-
-        val actions = row().apply { setPadding(0, dp(10), 0, 0) }
-        actions.addView(pill("Abrir Gemini", Pal.violet, 0xFF6B5BFF.toInt()) { openGemini() })
-        actions.addView(View(this).apply { layoutParams = LinearLayout.LayoutParams(dp(8), 1) })
-        actions.addView(pillOutline("Pantalla de bloqueo") { openLockScreen() })
-        hero.addView(actions)
         col.addView(hero)
 
-        col.addView(dayCard())
+        col.addView(primaryAction(st))
 
-        col.addView(gameCard())
-
-        col.addView(todayCard())
-
+        // Las tarjetas ya no se apilan en la pantalla: viven en la hoja de abajo.
+        val sheetCol = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(Theme.Sp.l), dp(Theme.Sp.xs), dp(Theme.Sp.l), dp(Theme.Sp.xxl))
+        }
+        val cards = ArrayList<View>()
+        val day = dayCard()
+        cards.add(day)
+        sheetCol.addView(day)
+        val game = gameCard()
+        cards.add(game)
+        sheetCol.addView(game)
+        val today = todayCard()
+        cards.add(today)
+        sheetCol.addView(today)
         // Ramo del bloque
         val courseCard = card()
         courseCard.addView(label("Ramo de este bloque", 15, Pal.text, true))
@@ -469,7 +461,7 @@ class MainActivity : Activity() {
                 .apply { setPadding(0, dp(3), 0, dp(10)) }
         )
         courseCard.addView(courseStrip())
-        col.addView(courseCard)
+        cards.add(courseCard); sheetCol.addView(courseCard)
 
         // Resumen
         val sum = card()
@@ -487,9 +479,72 @@ class MainActivity : Activity() {
             ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
         ).apply { topMargin = dp(12) }
         sum.addView(goBtn)
-        col.addView(sum)
+        cards.add(sum); sheetCol.addView(sum)
+        val sheet = DragSheet(this)
+        sheet.setContent(sheetCol)
+        sheet.onOpened = { staggerIn(cards) }
+        root.addView(sheet, FrameLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT
+        ))
+        return root
+    }
 
-        return scroll
+    /** El boton grande del inicio: dice y hace lo que toca segun el estado. */
+    private fun primaryAction(st: Status): View {
+        val text: String
+        val action: () -> Unit
+        when {
+            st.phase == Phase.SESION && st.locked -> {
+                text = "Volver al bloqueo"
+                action = { openLockScreen() }
+            }
+            st.phase == Phase.PAUSA -> {
+                text = "Saltar descanso"
+                action = {
+                    state.sessionSkippedUntil = Schedule.endOfCurrentWindow(state)
+                    Store.save(this, state)
+                    selectTab(TAB_HOME)
+                }
+            }
+            st.phase == Phase.PRUEBA -> {
+                text = "Volver al bloqueo"
+                action = { openLockScreen() }
+            }
+            else -> {
+                text = "Empezar bloque"
+                action = {
+                    state.testLockUntil = System.currentTimeMillis() + 25 * 60_000L
+                    Store.save(this, state)
+                    selectTab(TAB_HOME)
+                }
+            }
+        }
+        val b = label(text, 16, 0xFF06110F.toInt(), true).apply {
+            gravity = Gravity.CENTER
+            background = pressable(rounded(Theme.accent, Theme.R.button))
+            setPadding(dp(18), dp(16), dp(18), dp(16))
+            isClickable = true
+            setOnClickListener { action() }
+            pressFeedback(0.97f)
+            layoutParams = LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
+            ).apply { topMargin = dp(Theme.Sp.m) }
+        }
+        if (st.locked) b.post { pulse(b) }
+        return b
+    }
+
+    /** Latido suave del boton mientras corre una sesion. */
+    private fun pulse(v: View) {
+        if (!v.isAttachedToWindow) return
+        v.animate().scaleX(1.02f).scaleY(1.02f).setDuration(900)
+            .setInterpolator(android.view.animation.AccelerateDecelerateInterpolator())
+            .withEndAction {
+                if (!v.isAttachedToWindow) return@withEndAction
+                v.animate().scaleX(1f).scaleY(1f).setDuration(900)
+                    .setInterpolator(android.view.animation.AccelerateDecelerateInterpolator())
+                    .withEndAction { pulse(v) }.start()
+            }.start()
     }
 
     private fun dayCard(): View {

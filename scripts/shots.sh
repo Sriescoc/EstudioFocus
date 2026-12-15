@@ -311,6 +311,72 @@ adb shell input swipe 540 2100 540 1500 400 || true
 sleep 2
 shot 15b-sabado-meta
 
+# 16) La cuenta de dias sale de la fecha del telefono, no del inicio del plan.
+#     Dos fechas distintas para ver que los numeros se mueven solos.
+adb shell date 12151800.00 || adb shell "su 0 date 12151800.00" || true
+adb shell date
+adb shell am force-stop $PKG >/dev/null 2>&1 || true
+sleep 2
+startapp -n $PKG/.ui.MainActivity --es seed dia1 --es tab avance
+wait_for "MainActivity" || true
+sleep 3
+shot 16-avance-dic15
+adb shell am force-stop $PKG >/dev/null 2>&1 || true
+sleep 2
+startapp -n $PKG/.ui.MainActivity --es seed dia1
+wait_for "MainActivity" || true
+sleep 2
+adb shell input swipe 540 1900 540 800 300 || true
+sleep 1
+adb shell input swipe 540 1900 540 800 300 || true
+sleep 2
+adb shell input swipe 540 2100 540 1500 400 || true
+sleep 1
+adb shell input swipe 540 2100 540 1500 400 || true
+sleep 2
+shot 16a-hoy-dic15
+
+adb shell date 01021800.00 || adb shell "su 0 date 01021800.00" || true
+adb shell date
+adb shell am force-stop $PKG >/dev/null 2>&1 || true
+sleep 2
+startapp -n $PKG/.ui.MainActivity --es seed dia1 --es tab avance
+wait_for "MainActivity" || true
+sleep 3
+shot 16b-avance-ene2
+
+# 17) Grabacion de la hoja, el cambio de pestana, el boton y el anillo.
+#     El emulador corre con las animaciones apagadas para las capturas: aca se prenden.
+adb shell settings put global window_animation_scale 1 || true
+adb shell settings put global transition_animation_scale 1 || true
+adb shell settings put global animator_duration_scale 1 || true
+adb shell date 12141800.00 || adb shell "su 0 date 12141800.00" || true
+adb shell am force-stop $PKG >/dev/null 2>&1 || true
+sleep 2
+adb shell screenrecord --time-limit 30 --bit-rate 6000000 /sdcard/demo.mp4 &
+REC=$!
+sleep 3
+startapp -n $PKG/.ui.MainActivity --es seed dia1
+wait_for "MainActivity" || true
+sleep 2
+# Abre la hoja de abajo.
+adb shell input swipe 540 2260 540 1150 260 || true
+sleep 3
+# La cierra.
+adb shell input swipe 540 1150 540 2260 260 || true
+sleep 2
+# Cambia de pestana: el indicador se desliza.
+adb shell input tap 540 2306 || true
+sleep 3
+adb shell input tap 202 2306 || true
+sleep 2
+# Pulsa el boton grande.
+adb shell input tap 540 1880 || true
+sleep 4
+wait $REC || true
+adb pull /sdcard/demo.mp4 shots/demo.mp4 || true
+ls -l shots/demo.mp4 || true
+
 adb shell dumpsys accessibility | grep -iE "estudiofocus" | head -3 || true
 adb logcat -d > logcat.txt || true
 grep -iE "estudio|AndroidRuntime|FATAL|not responding" logcat.txt | tail -40 || true
