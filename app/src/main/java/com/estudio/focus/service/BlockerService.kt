@@ -105,7 +105,9 @@ class BlockerService : AccessibilityService() {
     }
 
     private fun evaluate(pkg: String) {
-        if (pkg.isBlank()) return
+        // Sin pantalla de bloqueo aparte no hay superficie que tapar otras apps:
+        // el bloqueo ahora es un estado dentro de la app, asi que el servicio no cubre nada.
+        if (pkg.isBlank() || true) return
         // Ya estamos en la pantalla de estudio.
         if (pkg == packageName) return
         // Si tres veces seguidas Android no dejo abrir el bloqueo, no dejamos el telefono atrapado.

@@ -40,7 +40,9 @@ class Pace(
     /** Items que pide un sabado con lo que queda del plan. */
     val saturdayTarget: Int,
     val todayMinutes: Int,
-    val totalItems: Int
+    val totalItems: Int,
+    /** Items que todavia te faltan para cumplir lo de hoy. */
+    val faltaHoy: Int = 0
 ) {
     /** El primer dia del plan no se compara con nada: solo importa lo de hoy. */
     val firstDay: Boolean get() = state == PaceState.DIA_UNO
@@ -48,6 +50,7 @@ class Pace(
     val mensaje: String
         get() = when {
             firstDay -> "Hoy te toca ${items(todayTarget)}."
+            faltaHoy > 0 -> "Te faltan ${items(faltaHoy)} para lo de hoy."
             diff == 0 -> "Vas justo en el promedio del plan."
             diff < 0 -> "Vas ${items(-diff)} bajo el promedio del plan."
             else -> "Vas ${items(diff)} sobre el promedio del plan."
@@ -131,11 +134,15 @@ object PaceCalculator {
         else ceil(faltan.toDouble() * Schedule.SATURDAY_MINUTES.toDouble() / capTotal.toDouble()).toInt()
 
         val ratio = if (esperado <= 0) 1.0 else done.toDouble() / esperado.toDouble()
+        // Regla unica: mientras te falte algo de hoy no podes figurar adelantado.
+        val hoyHechos = state.marksToday(now)
+        val faltaHoy = (metaHoy - hoyHechos).coerceAtLeast(0)
         val estado = when {
             pasados <= 0 -> PaceState.DIA_UNO
             ratio < 0.40 -> PaceState.MUY_ATRASADO
             ratio < 0.75 -> PaceState.ATRASADO
             ratio <= 1.25 -> PaceState.AL_DIA
+            faltaHoy > 0 -> PaceState.AL_DIA
             ratio <= 1.80 -> PaceState.ADELANTADO
             else -> PaceState.MUY_ADELANTADO
         }
@@ -154,7 +161,8 @@ object PaceCalculator {
             weekdayTarget = metaSemana,
             saturdayTarget = metaSabado,
             todayMinutes = capHoy,
-            totalItems = total
+            totalItems = total,
+            faltaHoy = faltaHoy
         )
     }
 

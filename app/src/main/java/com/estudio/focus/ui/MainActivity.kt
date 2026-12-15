@@ -473,13 +473,10 @@ class MainActivity : Activity() {
         val text: String
         val action: () -> Unit
         when {
-            st.phase == Phase.SESION && st.locked -> {
-                text = "Volver al bloqueo"
-                action = { openLockScreen() }
-            }
-            st.phase == Phase.PRUEBA -> {
-                text = "Volver al bloqueo"
-                action = { openLockScreen() }
+            st.locked -> {
+                // El bloqueo es un estado de la app, no otra pantalla: la accion util es Gemini.
+                text = "Abrir Gemini"
+                action = { openGemini() }
             }
             else -> {
                 // El inicio no arranca bloqueos: se arman solos con el horario.
