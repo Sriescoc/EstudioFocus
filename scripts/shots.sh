@@ -245,6 +245,11 @@ sleep 2
 adb shell input swipe 540 1900 540 800 300 || true
 sleep 2
 shot 14b-hoy-dia1-contadores
+# Una vuelta mas para que el cuadro HOY con la barra en palabras quede entero.
+adb shell input swipe 540 1900 540 900 300 || true
+sleep 2
+shot 14c-hoy-dia1-palabras
+adb shell input swipe 540 800 540 1900 200 || true
 adb shell input swipe 540 800 540 1900 200 || true
 adb shell input swipe 540 800 540 1900 200 || true
 sleep 1

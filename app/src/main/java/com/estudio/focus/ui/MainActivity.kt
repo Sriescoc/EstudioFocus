@@ -3,6 +3,7 @@ package com.estudio.focus.ui
 import android.app.Activity
 import android.app.AlertDialog
 import android.content.Intent
+import android.graphics.Outline
 import android.graphics.Typeface
 import android.os.Bundle
 import android.os.Handler
@@ -12,6 +13,7 @@ import android.text.InputType
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
+import android.view.ViewOutlineProvider
 import android.widget.EditText
 import android.widget.FrameLayout
 import android.widget.HorizontalScrollView
@@ -219,7 +221,13 @@ class MainActivity : Activity() {
         val top = row()
         val cara = ImageView(this).apply {
             setImageResource(mascotaFor(nivel))
-            scaleType = ImageView.ScaleType.FIT_CENTER
+            scaleType = ImageView.ScaleType.CENTER_CROP
+            outlineProvider = object : ViewOutlineProvider() {
+                override fun getOutline(v: View, o: Outline) {
+                    o.setRoundRect(0, 0, v.width, v.height, dp(18).toFloat())
+                }
+            }
+            clipToOutline = true
         }
         top.addView(cara, LinearLayout.LayoutParams(dp(78), dp(78)))
         val info = col().apply {
