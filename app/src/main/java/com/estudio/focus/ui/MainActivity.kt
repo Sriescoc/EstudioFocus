@@ -15,6 +15,7 @@ import android.view.ViewGroup
 import android.widget.EditText
 import android.widget.FrameLayout
 import android.widget.HorizontalScrollView
+import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
@@ -30,6 +31,7 @@ import com.estudio.focus.logic.Seed
 import com.estudio.focus.logic.Status
 import com.estudio.focus.model.AppState
 import com.estudio.focus.model.Course
+import com.estudio.focus.model.Levels
 import com.estudio.focus.service.BlockerService
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -194,38 +196,77 @@ class MainActivity : Activity() {
         else -> 0
     }
 
-    /** Tarjeta del juego: nivel, XP y racha. Sale de los items marcados, no de datos nuevos. */
+    /** La mascota de cada nivel: 1 huevo, 2 eclosion, 3 cria, 4 joven, 5 adulto, 6 heroe. */
+    private fun mascotaFor(nivel: Int): Int = when (nivel) {
+        1 -> R.drawable.mascota_1
+        2 -> R.drawable.mascota_2
+        3 -> R.drawable.mascota_3
+        4 -> R.drawable.mascota_4
+        5 -> R.drawable.mascota_5
+        else -> R.drawable.mascota_6
+    }
+
+    /** Tarjeta del juego: mascota del nivel, XP explicado y racha. Sale de los items marcados. */
     private fun gameCard(): View {
         val card = card()
-        val xp = state.xp
         val nivel = state.level
         val enNivel = state.xpInLevel
+        val paraSubir = state.xpToNext
+        val hechos = state.totalHechos
+        val total = state.totalItems
         val racha = state.streakDays()
+
         val top = row()
-        top.addView(label("NIVEL $nivel", 22, Pal.amber, true))
-        top.addView(View(this).apply { layoutParams = LinearLayout.LayoutParams(0, 1, 1f) })
-        top.addView(
+        val cara = ImageView(this).apply {
+            setImageResource(mascotaFor(nivel))
+            scaleType = ImageView.ScaleType.FIT_CENTER
+        }
+        top.addView(cara, LinearLayout.LayoutParams(dp(78), dp(78)))
+        val info = col().apply {
+            setPadding(dp(12), 0, 0, 0)
+            layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+        }
+        info.addView(label("NIVEL $nivel DE ${Levels.COUNT} · ${state.levelName.uppercase()}", 15, Pal.amber, true))
+        info.addView(
             label(
-                if (racha > 0) "racha de $racha " + (if (racha == 1) "día" else "días") else "sin racha todavía",
-                12, if (racha > 0) Pal.pink else Pal.textDim, true
-            )
+                "${state.levelMeaning.replaceFirstChar { it.uppercase() }} · $hechos de $total ítems",
+                11.5f, Pal.text
+            ).apply { setPadding(0, dp(4), 0, 0) }
         )
+        info.addView(
+            label(
+                if (racha > 0) "Racha: $racha " + (if (racha == 1) "día seguido" else "días seguidos")
+                else "Sin racha todavía",
+                11.5f, if (racha > 0) Pal.pink else Pal.textDim
+            ).apply { setPadding(0, dp(3), 0, 0) }
+        )
+        top.addView(info)
         card.addView(top)
-        card.addView(
-            label("$enNivel de 100 XP para el nivel ${nivel + 1}", 11.5f, Pal.textDim)
-                .apply { setPadding(0, dp(6), 0, dp(8)) }
-        )
+
         val bar = BarView(this).apply {
-            progress = enNivel / 100f
+            progress = enNivel.toFloat() / state.levelXpSpan.toFloat()
             startColor = Pal.amber
             endColor = Pal.pink
         }
-        card.addView(bar, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(10)))
+        card.addView(
+            bar,
+            LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(10)).apply { topMargin = dp(12) }
+        )
         card.addView(
             label(
-                "$xp XP en total · cada ítem marcado suma 10",
-                11.5f, Pal.textDim
+                if (nivel >= Levels.COUNT)
+                    "$enNivel XP en este nivel · te faltan ${total - hechos} ítems para cerrar el plan"
+                else
+                    "$enNivel de ${state.levelXpSpan} XP en este nivel · te faltan $paraSubir XP para el nivel ${nivel + 1} (${Levels.names[nivel]})",
+                11.5f, Pal.text
             ).apply { setPadding(0, dp(8), 0, 0) }
+        )
+        card.addView(
+            label(
+                "Cada ítem marcado suma 10 XP y tienes ${state.xp} de ${state.xpTotal}. " +
+                    "Los ${Levels.COUNT} niveles se reparten parejo sobre los $total ítems: ${state.levelItems} por nivel.",
+                11, Pal.textDim
+            ).apply { setPadding(0, dp(4), 0, 0) }
         )
         return card
     }
@@ -505,12 +546,19 @@ class MainActivity : Activity() {
             bar,
             LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(8)).apply { topMargin = dp(10) }
         )
+        val exceso = hoy - p.todayTarget
+        val lineaHoy = when {
+            p.todayTarget <= 0 -> "Hoy llevas $hoy · ya no queda nada por marcar"
+            exceso > 0 -> "Llevas $hoy · la meta de hoy es ${p.todayTarget} · ${exceso} de más"
+            exceso == 0 -> "Llevas $hoy · la meta de hoy es ${p.todayTarget} · justo en la meta"
+            else -> "Llevas $hoy · la meta de hoy es ${p.todayTarget} · te faltan ${-exceso}"
+        }
         card.addView(
-            label("Hoy llevas $hoy ítem(s) · te toca ${p.todayTarget}", 12.5f, Pal.text, true)
+            label(lineaHoy, 12.5f, Pal.text, true)
                 .apply { setPadding(0, dp(8), 0, 0) }
         )
         card.addView(
-            label("En total: ${p.done} de ${p.totalItems} marcados", 11.5f, Pal.textDim)
+            label("En total: ${p.done} de ${p.totalItems} ítems marcados", 11.5f, Pal.textDim)
                 .apply { setPadding(0, dp(3), 0, 0) }
         )
 
@@ -522,10 +570,11 @@ class MainActivity : Activity() {
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
             ).apply { topMargin = dp(12) }
         }
-        caja.addView(label("Mañana: ${p.tomorrowTarget} ítem(s)", 15, Pal.text, true))
+        caja.addView(label("Mañana te tocan ${p.tomorrowTarget} ítem(s)", 15, Pal.text, true))
         caja.addView(
             label(
-                "Para volver al promedio con los ${p.daysLeft} días de estudio que quedan · el plan es ${Pace.num(p.planPerDay)} por día",
+                "Así vuelves al promedio del plan. El plan pide ${Pace.num(p.planPerDay)} ítems por día de estudio " +
+                    "y quedan ${p.daysLeft} días antes del examen del 15 de enero.",
                 11, Pal.textDim
             ).apply { setPadding(0, dp(3), 0, 0) }
         )

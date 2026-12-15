@@ -53,7 +53,8 @@ class Pace(
         }
 
     companion object {
-        fun num(v: Double): String = String.format(Locale.US, "%.1f", v)
+        fun num(v: Double): String =
+            String.format(Locale.US, "%.1f", v).replace('.', ',')
     }
 }
 

@@ -5,6 +5,20 @@ import com.estudio.focus.logic.PaceCalculator
 import com.estudio.focus.logic.StudyCalendar
 import java.util.Calendar
 
+/** Las seis etapas de la mascota y lo que significa cada una, en palabras simples. */
+object Levels {
+    const val COUNT = 6
+    val names = arrayOf("Huevo", "Eclosión", "Cría", "Joven", "Adulto", "Héroe")
+    val meaning = arrayOf(
+        "el plan recién empieza",
+        "ya arrancaste",
+        "le agarraste el ritmo",
+        "vas por la mitad",
+        "casi llegas al examen",
+        "llegaste al examen con todo marcado"
+    )
+}
+
 /** Un ramo del semestre. El avance se marca clase por clase y ayudantia por ayudantia. */
 class Course(
     val id: String,
@@ -152,13 +166,44 @@ class AppState(
         return racha
     }
 
-    /** Puntos del juego: 10 por cada item marcado. */
+    /** Puntos del juego: 10 por cada item marcado. Los 172 items del plan son 1720 XP. */
     val xp: Int get() = totalHechos * 10
+    val xpTotal: Int get() = totalItems * 10
 
-    /** Nivel del juego: 100 XP por nivel. */
-    val level: Int get() = 1 + xp / 100
+    /** Primer item del nivel: los seis niveles se reparten parejo sobre los items del plan. */
+    fun levelStartItem(level: Int): Int {
+        val k = (level - 1).coerceIn(0, Levels.COUNT - 1)
+        return Math.ceil(k.toDouble() * totalItems.toDouble() / Levels.COUNT).toInt()
+    }
 
-    val xpInLevel: Int get() = xp % 100
+    /** Nivel de la mascota, de 1 a 6. Sale de los items marcados. */
+    val level: Int
+        get() {
+            var lv = 1
+            for (k in 2..Levels.COUNT) if (totalHechos >= levelStartItem(k)) lv = k
+            return lv
+        }
+
+    val levelName: String get() = Levels.names[level - 1]
+    val levelMeaning: String get() = Levels.meaning[level - 1]
+
+    /** XP dentro del nivel actual. */
+    val xpInLevel: Int get() = (totalHechos - levelStartItem(level)) * 10
+
+    /** XP que pide el nivel actual completo, para la barra. */
+    val levelXpSpan: Int
+        get() {
+            val fin = if (level >= Levels.COUNT) totalItems + 1 else levelStartItem(level + 1)
+            return ((fin - levelStartItem(level)) * 10).coerceAtLeast(10)
+        }
+
+    /** Items que pide un nivel completo, para decirlo en palabras. */
+    val levelItems: Int get() = levelXpSpan / 10
+
+    /** XP que falta para el nivel siguiente. Cero en el ultimo nivel. */
+    val xpToNext: Int
+        get() = if (level >= Levels.COUNT) 0
+        else (levelStartItem(level + 1) * 10 - xp).coerceAtLeast(0)
 
     /** Ultimos siete dias (el de hoy al final), con la inicial del dia de la semana. */
     fun lastWeek(now: Long = System.currentTimeMillis()): List<Pair<String, Int>> {
