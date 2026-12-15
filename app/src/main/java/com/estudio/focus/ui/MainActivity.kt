@@ -578,11 +578,15 @@ class MainActivity : Activity() {
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
             ).apply { topMargin = dp(12) }
         }
-        caja.addView(label("Mañana te tocan ${Pace.items(p.tomorrowTarget)}", 15, Pal.text, true))
+        val verbo = if (p.tomorrowTarget == 1) "te toca" else "te tocan"
+        caja.addView(
+            label("${p.tomorrowLabel} $verbo ${Pace.items(p.tomorrowTarget)}", 15, Pal.text, true)
+        )
         caja.addView(
             label(
-                "Así vuelves al promedio del plan. El plan pide ${Pace.num(p.planPerDay)} ítems por día de estudio " +
-                    "y quedan ${p.daysLeft} días antes del examen del 15 de enero.",
+                "Así vuelves al promedio del plan. Un día de semana pide ${Pace.items(p.weekdayTarget)} " +
+                    "y un sábado ${Pace.items(p.saturdayTarget)}; quedan ${Pace.days(p.daysLeft)} " +
+                    "antes del examen del 15 de enero.",
                 11, Pal.textDim
             ).apply { setPadding(0, dp(3), 0, 0) }
         )

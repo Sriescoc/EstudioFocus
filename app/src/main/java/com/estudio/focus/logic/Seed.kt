@@ -37,6 +37,17 @@ object Seed {
             state.activeCourseId = state.courses.firstOrNull()?.id
             return
         }
+        if (kind == "sabado") {
+            // Sabado 19 de diciembre: cinco dias de estudio hechos y 35 items marcados, justo en
+            // el promedio del plan. Sirve para ver la meta del sabado (200 minutos) al lado de la
+            // de un dia de semana (280).
+            state.planStartMillis = atras(now, 5)
+            marcar(state, "corp_fin", 17, 10)
+            marcar(state, "fin_analysis", 8, 0)
+            repartir(state, listOf(7, 7, 7, 7, 7), now)
+            state.activeCourseId = state.courses.firstOrNull()?.id
+            return
+        }
         // Plan que empezo hace seis dias de estudio.
         state.planStartMillis = atras(now, 6)
         when (kind) {

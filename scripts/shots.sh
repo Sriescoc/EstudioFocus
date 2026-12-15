@@ -278,6 +278,27 @@ for a, b in (("shots/12-personaje-sesion.png", "shots/12b-personaje-sesion-dos.p
           "VIDEO_CAPTURADO" if m > 0.3 else "SOLO_FOTO_FIJA")
 EOF
 
+# 15) Sabado liviano: 12:00-12:50, 13:00-13:50, 16:00-16:50 y 17:00-17:50, con la meta del dia
+# calculada por capacidad (200 minutos el sabado contra 280 un dia de semana).
+adb shell date 12191230.00 || adb shell "su 0 date 12191230.00" || true
+adb shell date
+adb shell am force-stop $PKG >/dev/null 2>&1 || true
+sleep 2
+startapp -n $PKG/.ui.MainActivity --es seed sabado
+wait_for "MainActivity" || true
+sleep 3
+shot 15-sabado-hoy
+adb shell input swipe 540 1900 540 800 300 || true
+sleep 2
+adb shell input swipe 540 1900 540 800 300 || true
+sleep 2
+shot 15a-sabado-horario
+adb shell input swipe 540 2100 540 1500 400 || true
+sleep 1
+adb shell input swipe 540 2100 540 1500 400 || true
+sleep 2
+shot 15b-sabado-meta
+
 adb shell dumpsys accessibility | grep -iE "estudiofocus" | head -3 || true
 adb logcat -d > logcat.txt || true
 grep -iE "estudio|AndroidRuntime|FATAL|not responding" logcat.txt | tail -40 || true

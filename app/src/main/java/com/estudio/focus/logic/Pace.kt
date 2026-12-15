@@ -17,8 +17,9 @@ enum class PaceState(val label: String) {
 }
 
 /**
- * Foto del ritmo: lo que deberia llevar hecho, lo que lleva, y cuantos items tiene que marcar
- * mañana para volver al promedio con los dias de estudio que quedan.
+ * Foto del ritmo. Las metas por dia salen de lo que cabe en cada dia: un dia de semana tiene
+ * 280 minutos de estudio y un sabado 200, asi que al sabado le tocan menos items. El plan se
+ * reparte por capacidad, no por un promedio plano.
  */
 class Pace(
     val state: PaceState,
@@ -28,9 +29,17 @@ class Pace(
     val dayNumber: Int,
     val daysTotal: Int,
     val daysLeft: Int,
-    val planPerDay: Double,
+    /** Items que tocan hoy, segun los minutos que caben hoy. */
     val todayTarget: Int,
+    /** Items que tocan el proximo dia de estudio. */
     val tomorrowTarget: Int,
+    /** "Mañana" o el nombre del dia, cuando el proximo dia de estudio no es mañana. */
+    val tomorrowLabel: String,
+    /** Items que pide un dia de semana cualquiera con lo que queda del plan. */
+    val weekdayTarget: Int,
+    /** Items que pide un sabado con lo que queda del plan. */
+    val saturdayTarget: Int,
+    val todayMinutes: Int,
     val totalItems: Int
 ) {
     /** El primer dia del plan no se compara con nada: solo importa lo de hoy. */
@@ -47,7 +56,8 @@ class Pace(
     /** Solo se muestra cuando el plan ya lleva dias: el primer dia no tiene comparacion. */
     val detalle: String
         get() = if (firstDay) {
-            "El plan es ${num(planPerDay)} ítems por día · quedan $daysLeft días de estudio después de hoy."
+            "Un día de semana pide ${items(weekdayTarget)} y un sábado ${items(saturdayTarget)} · " +
+                "quedan ${days(daysLeft)} de estudio después de hoy."
         } else {
             "Deberías llevar $expected a esta altura · día $dayNumber de $daysTotal de estudio."
         }
@@ -76,36 +86,49 @@ object PaceCalculator {
         val start = state.planStart(now)
         val hoy = AppState.startOfDay(now)
         val examen = AppState.startOfDay(state.examMillis)
-
-        // Dias de estudio ya pasados (sin contar hoy) y dias de estudio que quedan (sin hoy).
         val ayer = Calendar.getInstance().apply {
             timeInMillis = hoy
             add(Calendar.DAY_OF_YEAR, -1)
         }.timeInMillis
+
+        // Lo que queda del plan, dia por dia, y los minutos que caben en cada uno.
+        val diasRestantes = StudyCalendar.studyDaysFrom(hoy, examen - 86_400_000L)
+        val caps = diasRestantes.map { Schedule.capacityMinutes(it) }
+        val capTotal = caps.sum().coerceAtLeast(1)
+        val capHoy = caps.firstOrNull() ?: 0
+        val capManana = caps.getOrNull(1) ?: 0
+        val capDespuesDeHoy = (capTotal - capHoy).coerceAtLeast(0)
+
+        // Dias de estudio ya pasados (sin contar hoy) y su capacidad.
         val pasados = if (start > ayer) 0 else StudyCalendar.studyDaysBetween(start, ayer)
-        // Dias de estudio que quedan contando hoy (el dia del examen no entra).
-        val quedanConHoy = StudyCalendar.countLeft(hoy, examen).studyDays
-        val quedan = (quedanConHoy - 1).coerceAtLeast(0)
+        val capPasada = if (pasados <= 0) 0
+        else StudyCalendar.studyDaysFrom(start, ayer).map { Schedule.capacityMinutes(it) }.sum()
+        val capPlan = (capPasada + capTotal).coerceAtLeast(1)
 
-        val diasTotales = pasados + quedanConHoy
-        val planPorDia = if (diasTotales > 0) total.toDouble() / diasTotales.toDouble() else 0.0
+        val diasTotales = pasados + diasRestantes.size
+        val quedan = (diasRestantes.size - 1).coerceAtLeast(0)
 
-        // Lo que deberia llevar hecho al empezar hoy.
-        val esperado = if (diasTotales > 0) {
-            (total.toDouble() * pasados.toDouble() / diasTotales.toDouble()).roundToInt()
-        } else 0
+        // Lo que deberia llevar hecho al empezar hoy, por minutos y no por dias sueltos.
+        val esperado = if (pasados <= 0) 0
+        else (total.toDouble() * capPasada.toDouble() / capPlan.toDouble()).roundToInt()
 
         val faltan = (total - done).coerceAtLeast(0)
         val metaHoy = when {
-            faltan == 0 -> 0
-            quedanConHoy <= 0 -> faltan
-            else -> ceil(faltan.toDouble() / quedanConHoy.toDouble()).toInt()
+            faltan == 0 || capHoy == 0 -> 0
+            else -> ceil(faltan.toDouble() * capHoy.toDouble() / capTotal.toDouble()).toInt()
         }
+        val faltanDespuesDeHoy = (faltan - metaHoy).coerceAtLeast(0)
         val metaManana = when {
-            faltan == 0 -> 0
-            quedan <= 0 -> faltan
-            else -> ceil(faltan.toDouble() / quedan.toDouble()).toInt()
+            faltanDespuesDeHoy == 0 || capManana == 0 || capDespuesDeHoy == 0 -> 0
+            else -> ceil(
+                faltanDespuesDeHoy.toDouble() * capManana.toDouble() / capDespuesDeHoy.toDouble()
+            ).toInt()
         }
+
+        val metaSemana = if (faltan == 0) 0
+        else ceil(faltan.toDouble() * Schedule.WEEKDAY_MINUTES.toDouble() / capTotal.toDouble()).toInt()
+        val metaSabado = if (faltan == 0) 0
+        else ceil(faltan.toDouble() * Schedule.SATURDAY_MINUTES.toDouble() / capTotal.toDouble()).toInt()
 
         val ratio = if (esperado <= 0) 1.0 else done.toDouble() / esperado.toDouble()
         val estado = when {
@@ -125,10 +148,30 @@ object PaceCalculator {
             dayNumber = (pasados + 1).coerceAtMost(diasTotales.coerceAtLeast(1)),
             daysTotal = diasTotales,
             daysLeft = quedan,
-            planPerDay = planPorDia,
             todayTarget = metaHoy,
             tomorrowTarget = metaManana,
+            tomorrowLabel = etiquetaProximoDia(hoy, diasRestantes),
+            weekdayTarget = metaSemana,
+            saturdayTarget = metaSabado,
+            todayMinutes = capHoy,
             totalItems = total
         )
+    }
+
+    /** "Mañana" cuando el proximo dia de estudio es mañana; si no, el nombre del dia. */
+    private fun etiquetaProximoDia(hoy: Long, diasRestantes: List<Long>): String {
+        val proximo = diasRestantes.getOrNull(1) ?: return "El próximo día de estudio"
+        if (proximo == hoy + 86_400_000L) return "Mañana"
+        val c = Calendar.getInstance()
+        c.timeInMillis = proximo
+        return when (c.get(Calendar.DAY_OF_WEEK)) {
+            Calendar.MONDAY -> "El lunes"
+            Calendar.TUESDAY -> "El martes"
+            Calendar.WEDNESDAY -> "El miércoles"
+            Calendar.THURSDAY -> "El jueves"
+            Calendar.FRIDAY -> "El viernes"
+            Calendar.SATURDAY -> "El sábado"
+            else -> "El domingo"
+        }
     }
 }

@@ -51,6 +51,19 @@ object StudyCalendar {
         val examDay: Int
     )
 
+    /** Los dias de estudio entre dos fechas, contando las dos puntas, como medianoches. */
+    fun studyDaysFrom(fromMillis: Long, toMillis: Long): List<Long> {
+        val end = midnight(toMillis)
+        val c = midnight(fromMillis)
+        val out = ArrayList<Long>()
+        if (c.after(end)) return out
+        while (!c.after(end)) {
+            if (isStudyDay(c.timeInMillis)) out.add(c.timeInMillis)
+            c.add(Calendar.DAY_OF_YEAR, 1)
+        }
+        return out
+    }
+
     /** Dias de estudio entre dos fechas, contando las dos puntas. */
     fun studyDaysBetween(fromMillis: Long, toMillis: Long): Int {
         val end = midnight(toMillis)
