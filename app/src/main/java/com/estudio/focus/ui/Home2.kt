@@ -60,12 +60,13 @@ class DragSheet(context: Context) : FrameLayout(context) {
 
     override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
         super.onSizeChanged(w, h, oldw, oldh)
+        if (h <= 0) return
+        // Si el alto cambia, la hoja vuelve a su posicion: cerrada salvo que estuviera abierta.
+        val estabaAbierta = ready && isOpen
         collapsedY = (h - context.dp(22)).toFloat()
         expandedY = (h * 0.10f)
-        if (!ready) {
-            translationY = collapsedY
-            ready = true
-        }
+        translationY = if (estabaAbierta) expandedY else collapsedY
+        ready = true
     }
 
     fun open(animate: Boolean = true) {
@@ -114,11 +115,13 @@ class DragSheet(context: Context) : FrameLayout(context) {
                 velocity = null
                 dragging = false
                 val middle = (collapsedY + expandedY) / 2f
-                val shouldOpen = if (Math.abs(v) > 600f) v < 0 else translationY < middle
-                if (shouldOpen) open() else close()
-                if (ev.actionMasked == MotionEvent.ACTION_UP && Math.abs(ev.rawY - startY) < touchSlop) {
-                    // Un toque sin arrastre tambien abre o cierra.
-                    if (isOpen) close() else open()
+                val toque = Math.abs(ev.rawY - startY) < touchSlop
+                when {
+                    // Un toque sin arrastre abre o cierra.
+                    toque -> if (isOpen) close() else open()
+                    // Un arrastre corto pero rapido decide por la direccion.
+                    Math.abs(v) > 600f -> if (v < 0) open() else close()
+                    else -> if (translationY < middle) open() else close()
                 }
             }
         }
