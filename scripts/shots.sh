@@ -38,9 +38,16 @@ sleep 3
 adb exec-out screencap -p > shots/00-inicio-telefono.png
 echo "== captura 00-inicio-telefono ($(stat -c %s shots/00-inicio-telefono.png) bytes)"
 adb shell input keyevent KEYCODE_ALL_APPS || true
+sleep 2
+adb shell input swipe 540 2150 540 600 250 || true
 sleep 3
 adb exec-out screencap -p > shots/00b-cajon-apps.png
 echo "== captura 00b-cajon-apps ($(stat -c %s shots/00b-cajon-apps.png) bytes)"
+# La ficha de la app en Ajustes muestra el icono en grande: es la prueba mas directa.
+adb shell am start -a android.settings.APPLICATION_DETAILS_SETTINGS -d "package:$PKG" || true
+sleep 4
+adb exec-out screencap -p > shots/00c-icono-ficha.png
+echo "== captura 00c-icono-ficha ($(stat -c %s shots/00c-icono-ficha.png) bytes)"
 adb shell input keyevent KEYCODE_HOME || true
 sleep 2
 
