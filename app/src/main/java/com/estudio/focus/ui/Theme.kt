@@ -140,6 +140,7 @@ object Theme {
 
     object R {
         const val card = Radius.card
+        const val sheet = Radius.sheet
         const val inner = Radius.inner
         const val button = Radius.button
         const val chip = Radius.chip
