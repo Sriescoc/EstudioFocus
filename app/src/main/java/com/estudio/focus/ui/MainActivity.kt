@@ -440,23 +440,17 @@ class MainActivity : Activity() {
 
         col.addView(headerRow())
 
-        // El personaje manda: el video ocupa el ancho y el alto que sobra, con el reloj encima.
-        val metrics = resources.displayMetrics
-        val disponibles = metrics.heightPixels - dp(96) - dp(84) - dp(96) - dp(28)
-        var w = metrics.widthPixels - dp(Theme.Sp.l) * 2
-        var h = (w * 16f / 9f).toInt()
-        if (h > disponibles) {
-            h = disponibles
-            w = (h * 9f / 16f).toInt()
-        }
-
+        // El personaje ocupa el alto que sobra de verdad: no se adivina con numeros fijos,
+        // asi que la lengueta y los botones nunca lo empujan fuera de la pantalla.
         val hero = FrameLayout(this).apply {
             layoutParams = LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, h
+                ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f
             ).apply { topMargin = dp(Theme.Sp.xs) }
         }
         val mascotBox = MascotView(this).apply {
-            layoutParams = FrameLayout.LayoutParams(w, h).apply { gravity = Gravity.CENTER }
+            layoutParams = FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT
+            )
             background = rounded(Pal.surfaceHi, 24)
         }
         hero.addView(mascotBox)
@@ -467,18 +461,18 @@ class MainActivity : Activity() {
         // Velo corto abajo: el reloj tiene que leerse sobre el video.
         hero.addView(View(this).apply {
             background = scrimBox(24)
-            layoutParams = FrameLayout.LayoutParams(w, (h * 0.62f).toInt()).apply {
-                gravity = Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL
-            }
+            layoutParams = FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT
+            ).apply { gravity = Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL }
         })
 
         val overlay = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.BOTTOM
             setPadding(dp(Theme.Sp.l), 0, dp(Theme.Sp.l), dp(Theme.Sp.l))
-            layoutParams = FrameLayout.LayoutParams(w, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
-                gravity = Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL
-            }
+            layoutParams = FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
+            ).apply { gravity = Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL }
         }
         tvPhase = label(phaseLabel(st), Theme.T.caption, if (st.locked) Theme.accent else Theme.text, true, 0.12f)
         tvPhase?.background = outlined(0xC8000000.toInt(), Theme.R.chip, 1, if (st.locked) Theme.accent else 0x33FFFFFF)
