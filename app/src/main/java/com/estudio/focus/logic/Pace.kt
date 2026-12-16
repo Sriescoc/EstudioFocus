@@ -94,44 +94,40 @@ object PaceCalculator {
             add(Calendar.DAY_OF_YEAR, -1)
         }.timeInMillis
 
-        // Lo que queda del plan, dia por dia, y los minutos que caben en cada uno.
+        // Dias de estudio que quedan, para el conteo de dias y los minutos de hoy.
         val diasRestantes = StudyCalendar.studyDaysFrom(hoy, examen - 86_400_000L)
         val caps = diasRestantes.map { Schedule.capacityMinutes(it) }
-        val capTotal = caps.sum().coerceAtLeast(1)
         val capHoy = caps.firstOrNull() ?: 0
         val capManana = caps.getOrNull(1) ?: 0
-        val capDespuesDeHoy = (capTotal - capHoy).coerceAtLeast(0)
 
-        // Dias de estudio ya pasados (sin contar hoy) y su capacidad.
+        // La cuota diaria no se recalcula: se congelo el primer dia del plan y es la misma
+        // todos los dias. Antes se repartia de nuevo en cada arranque y por eso subia sola.
+        val cuotaSemana = state.quotaWeekday
+        val cuotaSabado = state.quotaSaturday
+        fun cuotaDe(millis: Long): Int = when {
+            !StudyCalendar.isStudyDay(millis) -> 0
+            esSabado(millis) -> cuotaSabado
+            else -> cuotaSemana
+        }
+
+        // Dias de estudio ya pasados (sin contar hoy).
         val pasados = if (start > ayer) 0 else StudyCalendar.studyDaysBetween(start, ayer)
-        val capPasada = if (pasados <= 0) 0
-        else StudyCalendar.studyDaysFrom(start, ayer).map { Schedule.capacityMinutes(it) }.sum()
-        val capPlan = (capPasada + capTotal).coerceAtLeast(1)
+        val diasPasados = if (pasados <= 0) emptyList() else StudyCalendar.studyDaysFrom(start, ayer)
+
+        // Lo que deberia llevar al empezar hoy: la cuota congelada de cada dia ya pasado.
+        val esperado = diasPasados.sumOf { cuotaDe(it) }.coerceAtMost(total)
 
         val diasTotales = pasados + diasRestantes.size
         val quedan = (diasRestantes.size - 1).coerceAtLeast(0)
 
-        // Lo que deberia llevar hecho al empezar hoy, por minutos y no por dias sueltos.
-        val esperado = if (pasados <= 0) 0
-        else (total.toDouble() * capPasada.toDouble() / capPlan.toDouble()).roundToInt()
-
+        // Lo que toca hoy: la cuota congelada del tipo de dia, o nada si ya no queda nada.
         val faltan = (total - done).coerceAtLeast(0)
-        val metaHoy = when {
-            faltan == 0 || capHoy == 0 -> 0
-            else -> ceil(faltan.toDouble() * capHoy.toDouble() / capTotal.toDouble()).toInt()
-        }
-        val faltanDespuesDeHoy = (faltan - metaHoy).coerceAtLeast(0)
-        val metaManana = when {
-            faltanDespuesDeHoy == 0 || capManana == 0 || capDespuesDeHoy == 0 -> 0
-            else -> ceil(
-                faltanDespuesDeHoy.toDouble() * capManana.toDouble() / capDespuesDeHoy.toDouble()
-            ).toInt()
-        }
+        val metaHoy = if (faltan == 0) 0 else cuotaDe(hoy)
+        val metaManana = if (faltan == 0 || capManana == 0) 0
+        else diasRestantes.getOrNull(1)?.let { cuotaDe(it) } ?: 0
 
-        val metaSemana = if (faltan == 0) 0
-        else ceil(faltan.toDouble() * Schedule.WEEKDAY_MINUTES.toDouble() / capTotal.toDouble()).toInt()
-        val metaSabado = if (faltan == 0) 0
-        else ceil(faltan.toDouble() * Schedule.SATURDAY_MINUTES.toDouble() / capTotal.toDouble()).toInt()
+        val metaSemana = if (faltan == 0) 0 else cuotaSemana
+        val metaSabado = if (faltan == 0) 0 else cuotaSabado
 
         val ratio = if (esperado <= 0) 1.0 else done.toDouble() / esperado.toDouble()
         // Regla unica: mientras te falte algo de hoy no podes figurar adelantado.
@@ -164,6 +160,13 @@ object PaceCalculator {
             totalItems = total,
             faltaHoy = faltaHoy
         )
+    }
+
+    /** True si esa medianoche cae en sabado. */
+    private fun esSabado(millis: Long): Boolean {
+        val c = Calendar.getInstance()
+        c.timeInMillis = millis
+        return c.get(Calendar.DAY_OF_WEEK) == Calendar.SATURDAY
     }
 
     /** "Mañana" cuando el proximo dia de estudio es mañana; si no, el nombre del dia. */

@@ -2,6 +2,7 @@ package com.estudio.focus.model
 
 import com.estudio.focus.logic.Pace
 import com.estudio.focus.logic.PaceCalculator
+import com.estudio.focus.logic.Schedule
 import com.estudio.focus.logic.StudyCalendar
 import java.util.Calendar
 
@@ -74,7 +75,16 @@ class AppState(
     /** Items marcados por dia, con la fecha como clave (aaaa-mm-dd). */
     val marksByDay: MutableMap<String, Int> = LinkedHashMap(),
     /** Primer dia del plan (cuando empezo a contar el avance). 0 = se deduce. */
-    var planStartMillis: Long = 0L
+    var planStartMillis: Long = 0L,
+    /**
+     * Cuota diaria original del plan, congelada el primer dia: la de un dia de semana y la de
+     * un sabado. 0 = todavia no se congelo (se calcula una vez y no se vuelve a tocar).
+     * No se recalcula nunca: si se recalculara, cada dia que pasa pediria mas.
+     */
+    var quotaWeekday: Int = 0,
+    var quotaSaturday: Int = 0,
+    /** Ya se congelo la cuota: no se vuelve a calcular nunca. */
+    var quotaFrozen: Boolean = false
 ) {
     val totalHechos: Int get() = courses.fold(0) { acc, c -> acc + c.hechos }
     val totalItems: Int get() = courses.fold(0) { acc, c -> acc + c.totalItems }
@@ -218,6 +228,29 @@ class AppState(
             c.add(Calendar.DAY_OF_YEAR, 1)
         }
         return out
+    }
+
+    /**
+     * Congela la cuota diaria una sola vez: los items que faltaban cuando arranco el plan,
+     * repartidos por los minutos de estudio que hay desde ese dia hasta la víspera del examen.
+     * Devuelve true si hubo algo que guardar.
+     */
+    fun freezeQuota(now: Long = System.currentTimeMillis()): Boolean {
+        if (quotaFrozen) return false
+        val inicio = planStart(now)
+        val dias = StudyCalendar.studyDaysFrom(inicio, examMillis - 86_400_000L)
+        val capacidad = dias.map { Schedule.capacityMinutes(it) }.sum()
+        if (capacidad <= 0) return false
+        val restantes = (totalItems - totalHechos).coerceAtLeast(0)
+        val semana = if (restantes == 0) 0
+        else Math.ceil(restantes.toDouble() * Schedule.WEEKDAY_MINUTES.toDouble() / capacidad).toInt()
+        val sabado = if (restantes == 0) 0
+        else Math.ceil(restantes.toDouble() * Schedule.SATURDAY_MINUTES.toDouble() / capacidad).toInt()
+        planStartMillis = inicio
+        quotaWeekday = semana
+        quotaSaturday = sabado
+        quotaFrozen = true
+        return true
     }
 
     /** Primer dia del plan: el guardado, o el dia de la primera marca, o hoy. */

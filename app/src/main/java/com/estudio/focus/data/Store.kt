@@ -24,6 +24,8 @@ object Store {
                 // Es idempotente: solo ajusta la diferencia entre el total y el libro por dia,
                 // asi que una actualizacion futura no puede volver a dejar los numeros distintos.
                 it.reconcileMarks()
+                // La cuota se congela una vez y queda guardada: nunca se vuelve a repartir.
+                if (it.freezeQuota()) save(ctx, it)
                 return it
             }
         }
@@ -31,11 +33,13 @@ object Store {
         val migrated = migrateV1(prefs.getString(KEY_V1, null))
         if (migrated != null) {
             migrated.reconcileMarks()
+            migrated.freezeQuota()
             save(ctx, migrated)
             return migrated
         }
 
         val fresh = AppState(Catalog.courses(), Catalog.defaultExamMillis())
+        fresh.freezeQuota()
         save(ctx, fresh)
         return fresh
     }
@@ -53,6 +57,9 @@ object Store {
         root.put("testLockUntil", state.testLockUntil)
         root.put("sessionSkippedUntil", state.sessionSkippedUntil)
         root.put("planStart", state.planStartMillis)
+        root.put("quotaWeekday", state.quotaWeekday)
+        root.put("quotaSaturday", state.quotaSaturday)
+        root.put("quotaFrozen", state.quotaFrozen)
         val arr = JSONArray()
         for (c in state.courses) {
             val o = JSONObject()
@@ -95,7 +102,10 @@ object Store {
                 lockEnabled = root.optBoolean("lockEnabled", true),
                 testLockUntil = root.optLong("testLockUntil", 0L),
                 sessionSkippedUntil = root.optLong("sessionSkippedUntil", 0L),
-                planStartMillis = root.optLong("planStart", 0L)
+                planStartMillis = root.optLong("planStart", 0L),
+                quotaWeekday = root.optInt("quotaWeekday", 0),
+                quotaSaturday = root.optInt("quotaSaturday", 0),
+                quotaFrozen = root.optBoolean("quotaFrozen", false)
             )
             val marks = root.optJSONObject("marksByDay")
             if (marks != null) {

@@ -17,6 +17,10 @@ object Seed {
         }
         state.testLockUntil = 0L
         state.marksByDay.clear()
+        // Cada escenario tiene su propio plan: la cuota se congela de nuevo para el.
+        state.quotaFrozen = false
+        state.quotaWeekday = 0
+        state.quotaSaturday = 0
         for (c in state.courses) {
             c.doneClases.clear()
             c.doneAyudantias.clear()
@@ -35,6 +39,7 @@ object Seed {
             state.marksByDay[state.dayKey(viejo)] = 2
             state.reconcileMarks(now)
             state.activeCourseId = state.courses.firstOrNull()?.id
+            state.freezeQuota(now)
             return
         }
         if (kind == "sabado") {
@@ -46,6 +51,7 @@ object Seed {
             marcar(state, "fin_analysis", 8, 0)
             repartir(state, listOf(7, 7, 7, 7, 7), now)
             state.activeCourseId = state.courses.firstOrNull()?.id
+            state.freezeQuota(now)
             return
         }
         // Plan que empezo hace seis dias de estudio.
@@ -69,6 +75,7 @@ object Seed {
             }
         }
         state.activeCourseId = state.courses.firstOrNull()?.id
+        state.freezeQuota(now)
     }
 
     private fun marcar(state: AppState, courseId: String, clases: Int, ayudantias: Int) {
