@@ -928,7 +928,8 @@ class MainActivity : Activity() {
         val scroll = ScrollView(this)
         val col = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(16), dp(18), dp(16), dp(20))
+            // Aire abajo para que el dock no corte la ultima tarjeta.
+            setPadding(dp(16), dp(18), dp(16), dp(48))
         }
         scroll.addView(col)
         col.addView(headerRow())
@@ -1046,7 +1047,8 @@ class MainActivity : Activity() {
         val scroll = ScrollView(this)
         val col = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(16), dp(18), dp(16), dp(20))
+            // Aire abajo para que el dock no corte la ultima tarjeta.
+            setPadding(dp(16), dp(18), dp(16), dp(48))
         }
         scroll.addView(col)
         col.addView(headerRow())
