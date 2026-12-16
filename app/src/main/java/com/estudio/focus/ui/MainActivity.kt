@@ -616,7 +616,7 @@ class MainActivity : Activity() {
             return columna
         }
         fila.addView(bloque("$faltaHoy", if (faltaHoy == 1) "te falta hoy" else "te faltan hoy", Pal.text))
-        fila.addView(bloque("${p.todayTarget}", "deberías llevar hoy", Pal.text))
+        fila.addView(bloque("${p.todayTarget}", "la meta de hoy", Pal.text))
         fila.addView(bloque("$pct%", "${p.done} de ${p.totalItems} en total", Pal.mint))
         card.addView(fila)
 

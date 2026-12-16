@@ -241,7 +241,10 @@ class AppState(
         val dias = StudyCalendar.studyDaysFrom(inicio, examMillis - 86_400_000L)
         val capacidad = dias.map { Schedule.capacityMinutes(it) }.sum()
         if (capacidad <= 0) return false
-        val restantes = (totalItems - totalHechos).coerceAtLeast(0)
+        // Lo que faltaba el primer dia del plan: esa es la cuota que el vio entonces y la que
+        // se mantiene. Si se calculara con lo que falta hoy, la cuota bajaria sola al avanzar.
+        val hechosAlEmpezar = marksOn(dayKey(inicio))
+        val restantes = (totalItems - hechosAlEmpezar).coerceAtLeast(0)
         val semana = if (restantes == 0) 0
         else Math.ceil(restantes.toDouble() * Schedule.WEEKDAY_MINUTES.toDouble() / capacidad).toInt()
         val sabado = if (restantes == 0) 0
