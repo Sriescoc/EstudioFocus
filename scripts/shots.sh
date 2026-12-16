@@ -116,6 +116,21 @@ wait_for() {
   return 1
 }
 
+
+# Cuanto CPU gasta la app en una ventana de tiempo, leido del propio proceso.
+# 1 tick = 1/100 s: el porcentaje es ticks / segundos (100% = un nucleo entero).
+medir_cpu() {
+  etiqueta=$1
+  seg=${2:-20}
+  pid=$(adb shell pidof $PKG 2>/dev/null | tr -d '\r' | awk '{print $1}')
+  if [ -z "$pid" ]; then echo "CPU $etiqueta: sin proceso"; return; fi
+  a=$(adb shell cat /proc/$pid/stat 2>/dev/null | awk '{print $14+$15}' | tr -d '\r')
+  sleep "$seg"
+  b=$(adb shell cat /proc/$pid/stat 2>/dev/null | awk '{print $14+$15}' | tr -d '\r')
+  if [ -z "$a" ] || [ -z "$b" ]; then echo "CPU $etiqueta: no se pudo leer"; return; fi
+  echo "CPU $etiqueta: $((b-a)) ticks en ${seg}s = $(( (b-a)/seg ))% de un nucleo (pid $pid)"
+}
+
 shot() {
   name=$1
   adb exec-out screencap -p > "shots/$name.png"
@@ -144,6 +159,9 @@ fi
 startapp -n $PKG/.ui.MainActivity
 wait_for "$PKG" || true
 shot 01-hoy
+
+# Cuanto cuesta tener la app adelante con la sesion andando.
+medir_cpu app-adelante 20
 
 # 2) Abrir una app que no esta permitida (Ajustes): debe salir la pantalla de estudio.
 startapp -n com.android.settings/.Settings
@@ -484,6 +502,8 @@ sleep 4
 adb shell monkey -p com.google.android.googlequicksearchbox -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1 || true
 sleep 10
 echo "PRUEBA gemini: arriba=$(arriba_es googlequicksearchbox) app=$(arriba_es estudio.focus)"
+# La app quedo atras: esto mide solo el servicio.
+medir_cpu app-atras 20
 shot 18g-gemini-diez-segundos
 adb shell am start -a android.intent.action.DIAL >/dev/null 2>&1 || true
 sleep 8
