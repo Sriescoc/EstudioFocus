@@ -107,6 +107,16 @@ startapp() {
 
 wake
 
+# 0) El icono en el telefono: pantalla de inicio y cajon de apps.
+adb shell input keyevent KEYCODE_HOME >/dev/null 2>&1
+sleep 2
+shot 00-inicio-telefono
+adb shell input swipe 540 2100 540 500 250 >/dev/null 2>&1
+sleep 2
+shot 00b-cajon-apps
+adb shell input keyevent KEYCODE_HOME >/dev/null 2>&1
+sleep 1
+
 # Si la hora no quedo dentro del tramo, se fuerza el bloqueo por 30 minutos.
 EXTRA=""
 HORA=$(adb shell date +%H 2>/dev/null | tr -d '\r')

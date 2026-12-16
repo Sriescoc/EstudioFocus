@@ -1050,37 +1050,6 @@ class MainActivity : Activity() {
         hard.addView(toggleBtn)
         col.addView(hard)
 
-        val test = card()
-        test.addView(label("Probar el bloqueo", 15, Pal.text, true))
-        test.addView(
-            label("Bloquea todo por 1 minuto para que veas la pantalla real.", 11.5f, Pal.textDim)
-                .apply { setPadding(0, dp(3), 0, dp(10)) }
-        )
-        val testBtn = pillOutline("Probar 1 minuto") {
-            // Confirmacion explicita: un toque perdido no puede meterte en la prueba.
-            android.app.AlertDialog.Builder(this, android.R.style.Theme_Material_Dialog_Alert)
-                .setTitle("Probar el bloqueo")
-                .setMessage(
-                    "Se bloquea todo por 1 minuto como maximo. Arriba de la pantalla vas a tener " +
-                        "un boton \"Salir de la prueba\" que la termina al instante, sin escribir nada." +
-                        if (Schedule.status(state).locked)
-                            "\n\nOjo: ahora mismo hay una sesión de estudio en curso, así que al salir " +
-                                "de la prueba el bloqueo del horario sigue hasta que termine el tramo."
-                        else ""
-                )
-                .setNegativeButton("Cancelar", null)
-                .setPositiveButton("Empezar la prueba") { _, _ ->
-                    DemoLock.start(1)
-                    openLockScreen()
-                }
-                .show()
-        }
-        testBtn.layoutParams = LinearLayout.LayoutParams(
-            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
-        )
-        test.addView(testBtn)
-        col.addView(test)
-
         val limits = card()
         limits.addView(label("Lo que Android no deja sin permisos especiales", 15, Pal.text, true))
         limits.addView(
