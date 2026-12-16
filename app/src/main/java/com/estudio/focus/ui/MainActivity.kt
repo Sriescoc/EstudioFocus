@@ -59,6 +59,8 @@ class MainActivity : Activity() {
     private var dock: SegmentedDock? = null
     private var sheet: DragSheet? = null
     private var mascotClip = 0
+    /** El escalonado de las tarjetas de la hoja se hace una sola vez, no en cada apertura. */
+    private var staggered = false
 
     companion object {
         /** El servicio mira esto para no relanzar la app si ya esta adelante. */
@@ -315,6 +317,8 @@ class MainActivity : Activity() {
         content.layoutParams = LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f
         )
+        // Aire abajo: sin esto el dock corta la ultima tarjeta de cada pantalla.
+        content.setPadding(0, 0, 0, dp(Theme.Sp.m))
         root.addView(content)
         root.addView(buildNav())
         setContentView(root)
@@ -348,8 +352,26 @@ class MainActivity : Activity() {
         return shell
     }
 
+    private var builtStamp = 0
+
+    /**
+     * Firma barata del estado que se ve en pantalla. Si no cambio nada, volver a pedir la misma
+     * pestana no reconstruye la pantalla: antes removeAllViews() borraba todo y cortaba la
+     * animacion en curso (era el corte que se veia al tocar el mismo ramo o al abrir una tarjeta).
+     */
+    private fun estadoStamp(index: Int): Int =
+        state.totalHechos * 1000 + (state.activeCourseId?.hashCode() ?: 0) * 7 +
+            (if (state.lockEnabled) 1 else 0) + index * 13
+
     private fun selectTab(index: Int) {
+        val stamp = estadoStamp(index)
+        if (index == tab && content.childCount == 1 && stamp == builtStamp) {
+            dock?.select(index)
+            tick()
+            return
+        }
         tab = index
+        builtStamp = stamp
         dock?.select(index)
         content.removeAllViews()
         ring = null
@@ -532,7 +554,10 @@ class MainActivity : Activity() {
         }
         sheet.setContent(sheetCol)
         sheet.onOpened = {
-            staggerIn(cards)
+            if (!staggered) {
+                staggered = true
+                staggerIn(cards)
+            }
             // La hoja tapa al personaje: el video no tiene para que seguir gastando.
             mascot?.pause()
         }

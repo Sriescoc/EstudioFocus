@@ -75,10 +75,18 @@ class DragSheet(context: Context) : FrameLayout(context) {
 
     fun open(animate: Boolean = true) {
         if (!ready) return
+        // Ya abierta: no se vuelve a animar (era lo que hacia saltar la hoja al tocar de nuevo).
+        if (isOpen && Math.abs(translationY - expandedY) < 1f) return
         if (animate) {
-            animate().translationY(expandedY).setDuration(300)
-                .setInterpolator(android.view.animation.OvershootInterpolator(0.25f))
-                .withEndAction { onOpened?.invoke() }.start()
+            // Asentado en dos tramos: llega a 2 dp del tope y ahi si se acomoda. Antes usaba un
+            // rebote del 25% del recorrido, que se veia como un salto raro y encima cortaba.
+            animate().translationY(expandedY + context.dp(2)).setDuration(190)
+                .setInterpolator(android.view.animation.DecelerateInterpolator(1.6f))
+                .withEndAction {
+                    animate().translationY(expandedY).setDuration(110)
+                        .setInterpolator(android.view.animation.DecelerateInterpolator())
+                        .withEndAction { onOpened?.invoke() }.start()
+                }.start()
         } else {
             translationY = expandedY
             onOpened?.invoke()
@@ -115,7 +123,15 @@ class DragSheet(context: Context) : FrameLayout(context) {
                     startY = ev.rawY
                     startTranslation = translationY
                 }
-                translationY = (startTranslation + (ev.rawY - startY)).coerceIn(expandedY, collapsedY)
+                val crudo = startTranslation + (ev.rawY - startY)
+                translationY = if (crudo < expandedY) {
+                    // Mas alla del tope de arriba la hoja resiste: se mueve un cuarto de lo
+                    // que pide el dedo y como mucho 24 dp, para que no se arranque de lugar.
+                    val exceso = (expandedY - crudo) * 0.25f
+                    expandedY - Math.min(exceso, context.dp(24).toFloat())
+                } else {
+                    crudo.coerceAtMost(collapsedY)
+                }
             }
             MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
                 velocity?.computeCurrentVelocity(1000)
@@ -198,11 +214,11 @@ class SegmentedDock(context: Context) : FrameLayout(context) {
                 }
             }
             item.addView(NavIcon(context, icons[i]).apply {
-                tint = Theme.textFaint
+                tint = Theme.textDim
                 layoutParams = LinearLayout.LayoutParams(context.dp(18), context.dp(18))
                     .apply { marginEnd = context.dp(6) }
             })
-            item.addView(context.label(labels[i], Theme.T.label, Theme.textFaint, true))
+            item.addView(context.label(labels[i], Theme.T.label, Theme.textDim, true))
             bar.addView(item)
             items.add(item)
         }
@@ -223,8 +239,8 @@ class SegmentedDock(context: Context) : FrameLayout(context) {
             val on = i == index
             val icon = items[i].getChildAt(0) as NavIcon
             val text = items[i].getChildAt(1) as android.widget.TextView
-            icon.tint = if (on) Theme.accent else Theme.textFaint
-            text.setTextColor(if (on) Theme.text else Theme.textFaint)
+            icon.tint = if (on) Theme.accent else Theme.textDim
+            text.setTextColor(if (on) Theme.text else Theme.textDim)
             icon.animate().scaleX(if (on) 1.15f else 1f).scaleY(if (on) 1.15f else 1f)
                 .setDuration(180).start()
         }
