@@ -6,7 +6,6 @@ import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Canvas
 import android.graphics.Color
-import android.graphics.LinearGradient
 import android.graphics.Matrix
 import android.graphics.Outline
 import android.graphics.Paint
@@ -36,22 +35,6 @@ import android.widget.TextView
  * Los nombres viejos (violet, mint, amber, pink) quedan como alias para no tocar cada pantalla,
  * pero apuntan al mismo acento: la app deja de tener cinco colores compitiendo.
  */
-object Pal {
-    val bg = Theme.bg
-    val bgTop = Theme.bgSoft
-    val bgBottom = Theme.bg
-    val surface = Theme.surface
-    val surfaceHi = Theme.surfaceHi
-    val stroke = Theme.stroke
-    val text = Theme.text
-    val textDim = Theme.textDim
-    val violet = Theme.accent
-    val mint = Theme.accent
-    val amber = Theme.accent
-    val pink = Theme.accent
-    val danger = Theme.danger
-}
-
 fun Context.dp(v: Number): Int = (v.toFloat() * resources.displayMetrics.density).toInt()
 
 fun Context.fpx(v: Number): Float = v.toFloat() * resources.displayMetrics.density
@@ -78,14 +61,6 @@ fun outlined(fill: Int, radius: Number, strokeWidth: Number, strokeColor: Int): 
         setStroke(dpx(strokeWidth).toInt().coerceAtLeast(1), strokeColor)
     }
 
-fun gradientBox(
-    c1: Int,
-    c2: Int,
-    radius: Number,
-    orientation: GradientDrawable.Orientation = GradientDrawable.Orientation.TL_BR
-): GradientDrawable = GradientDrawable(orientation, intArrayOf(c1, c2)).apply {
-    cornerRadius = dpx(radius)
-}
 
 fun pressable(content: GradientDrawable, rippleColor: Int = 0x33FFFFFF): RippleDrawable =
     RippleDrawable(ColorStateList.valueOf(rippleColor), content, null)
@@ -118,7 +93,7 @@ object Fuente {
 fun Context.label(
     text: String,
     sizeSp: Number,
-    color: Int = Pal.text,
+    color: Int = Theme.Color.textHi,
     bold: Boolean = false,
     letterSpacing: Float = 0f
 ): TextView = TextView(this).apply {
@@ -131,7 +106,7 @@ fun Context.label(
     includeFontPadding = false
 }
 
-fun Context.number(text: String, sizeSp: Number, color: Int = Pal.text): TextView {
+fun Context.number(text: String, sizeSp: Number, color: Int = Theme.Color.textHi): TextView {
     val ctx = this
     return label(text, sizeSp, color, true).apply {
         // Cifras en Manrope 500: sin el peso light sintetizado de antes.
@@ -187,8 +162,8 @@ class RingView(context: Context) : View(context) {
             invalidate()
         }
 
-    var accentStart: Int = Pal.violet
-    var accentEnd: Int = Pal.mint
+    var accentStart: Int = Theme.Color.accent
+    var accentEnd: Int = Theme.Color.accent
 
     /** 0 a 1: cuanto avanzo la bolita que sale del anillo. */
     private var ballT = 0f
@@ -239,10 +214,9 @@ class RingView(context: Context) : View(context) {
         arcPaint.style = Paint.Style.STROKE
         arcPaint.strokeWidth = stroke
         arcPaint.strokeCap = Paint.Cap.ROUND
-        arcPaint.shader = LinearGradient(
-            cx - radius, cy - radius, cx + radius, cy + radius,
-            intArrayOf(accentStart, accentEnd), null, Shader.TileMode.CLAMP
-        )
+        // Un solo color de acento: el anillo no se degrada.
+        arcPaint.shader = null
+        arcPaint.color = accentStart
         canvas.drawArc(rect, -90f, 360f * fraction, false, arcPaint)
 
         // Bolita que sale del anillo y se apaga: el tiempo que corre se ve, no solo se lee.
@@ -257,7 +231,7 @@ class RingView(context: Context) : View(context) {
             canvas.drawCircle(bx, by, rr, ballPaint)
         }
 
-        bigPaint.color = Pal.text
+        bigPaint.color = Theme.Color.textHi
         bigPaint.textAlign = Paint.Align.CENTER
         bigPaint.typeface = Fuente.de(context, 500)
         bigPaint.textSize = size * 0.20f
@@ -266,7 +240,7 @@ class RingView(context: Context) : View(context) {
         canvas.drawText(bigText, cx, bigY + bigPaint.textSize * 0.34f, bigPaint)
 
         if (hasSmall) {
-            smallPaint.color = Pal.textDim
+            smallPaint.color = Theme.Color.textMid
             smallPaint.textAlign = Paint.Align.CENTER
             smallPaint.typeface = Fuente.de(context, 600)
             smallPaint.textSize = size * 0.075f
@@ -317,8 +291,8 @@ class BarView(context: Context) : View(context) {
         anim.start()
     }
 
-    var startColor: Int = Pal.violet
-    var endColor: Int = Pal.mint
+    var startColor: Int = Theme.Color.accent
+    var endColor: Int = Theme.Color.accent
     var trackColor: Int = 0x22FFFFFF
 
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
@@ -339,9 +313,8 @@ class BarView(context: Context) : View(context) {
             // El color de la pista deja su alfa en el pincel: con el shader puesto se comeria el
             // relleno y la barra se veria casi negra. Se vuelve a alfa lleno antes de pintar.
             paint.alpha = 255
-            paint.shader = LinearGradient(0f, 0f, width.toFloat(), 0f, startColor, endColor, Shader.TileMode.CLAMP)
+            paint.color = startColor
             canvas.drawRoundRect(RectF(0f, 0f, maxOf(w, h), h), r, r, paint)
-            paint.shader = null
             paint.alpha = 255
         }
     }
@@ -373,7 +346,7 @@ object Images {
             if (bmp != null) {
                 setImageBitmap(bmp)
             } else {
-                setBackgroundColor(Pal.surfaceHi)
+                setBackgroundColor(Theme.Color.ink3)
             }
             // recorte redondeado: el outline se define a mano, si no el clip deja la vista en blanco
             outlineProvider = object : ViewOutlineProvider() {
@@ -522,7 +495,7 @@ class AppIcon(context: Context, var kind: Int) : View(context) {
 /** Iconos de la barra inferior dibujados a mano (sin fuentes ni emojis). */
 class NavIcon(context: Context, private val kind: Int) : View(context) {
 
-    var tint: Int = Pal.textDim
+    var tint: Int = Theme.Color.textMid
         set(value) {
             field = value
             invalidate()

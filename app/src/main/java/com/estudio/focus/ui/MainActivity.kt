@@ -102,8 +102,8 @@ class MainActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        window.statusBarColor = Pal.bg
-        window.navigationBarColor = Pal.bg
+        window.statusBarColor = Theme.Color.ink0
+        window.navigationBarColor = Theme.Color.ink0
         state = Store.load(this)
         // Versiones anteriores guardaban la prueba de bloqueo: si quedo algo, se suelta ahora.
         if (state.testLockUntil != 0L) {
@@ -226,7 +226,7 @@ class MainActivity : Activity() {
                 if (st.locked) pulse(b)
             }
         }
-        tvPhase?.setTextColor(if (st.locked) Pal.mint else Pal.textDim)
+        tvPhase?.setTextColor(if (st.locked) Theme.Color.accent else Theme.Color.textMid)
         tvTitle?.text = st.title
         tvSub?.text = st.subtitle
         mascot?.let { m ->
@@ -280,16 +280,16 @@ class MainActivity : Activity() {
             setPadding(dp(12), 0, 0, 0)
             layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
         }
-        info.addView(label("NIVEL $nivel DE ${Levels.COUNT} · ${state.levelName.uppercase()}", Theme.Type.headline, Pal.amber, true))
+        info.addView(label("NIVEL $nivel DE ${Levels.COUNT} · ${state.levelName.uppercase()}", Theme.Type.headline, Theme.Color.warn, true))
         info.addView(
             label(
-                "${state.levelMeaning.replaceFirstChar { it.uppercase() }} · $hechos de $total ítems", Theme.Type.caption, Pal.text
+                "${state.levelMeaning.replaceFirstChar { it.uppercase() }} · $hechos de $total ítems", Theme.Type.caption, Theme.Color.textHi
             ).apply { setPadding(0, dp(4), 0, 0) }
         )
         info.addView(
             label(
                 if (racha > 0) "Racha: $racha " + (if (racha == 1) "día seguido" else "días seguidos")
-                else "Sin racha todavía", Theme.Type.caption, if (racha > 0) Pal.pink else Pal.textDim
+                else "Sin racha todavía", Theme.Type.caption, if (racha > 0) Theme.Color.warn else Theme.Color.textMid
             ).apply { setPadding(0, dp(3), 0, 0) }
         )
         top.addView(info)
@@ -297,8 +297,8 @@ class MainActivity : Activity() {
 
         val bar = BarView(this).apply {
             progress = enNivel.toFloat() / state.levelXpSpan.toFloat()
-            startColor = Pal.amber
-            endColor = Pal.pink
+            startColor = Theme.Color.warn
+            endColor = Theme.Color.warn
         }
         card.addView(
             bar,
@@ -309,13 +309,13 @@ class MainActivity : Activity() {
                 if (nivel >= Levels.COUNT)
                     "$enNivel XP en este nivel · te faltan ${total - hechos} ítems para cerrar el plan"
                 else
-                    "$enNivel de ${state.levelXpSpan} XP en este nivel · te faltan $paraSubir XP para el nivel ${nivel + 1} (${Levels.names[nivel]})", Theme.Type.caption, Pal.text
+                    "$enNivel de ${state.levelXpSpan} XP en este nivel · te faltan $paraSubir XP para el nivel ${nivel + 1} (${Levels.names[nivel]})", Theme.Type.caption, Theme.Color.textHi
             ).apply { setPadding(0, dp(8), 0, 0) }
         )
         card.addView(
             label(
                 "Cada ítem marcado suma 10 XP y tienes ${state.xp} de ${state.xpTotal}. " +
-                    "Los ${Levels.COUNT} niveles se reparten parejo sobre los $total ítems: ${state.levelItems} por nivel.", Theme.Type.caption, Pal.textDim
+                    "Los ${Levels.COUNT} niveles se reparten parejo sobre los $total ítems: ${state.levelItems} por nivel.", Theme.Type.caption, Theme.Color.textMid
             ).apply { setPadding(0, dp(4), 0, 0) }
         )
         return card
@@ -336,7 +336,7 @@ class MainActivity : Activity() {
     private fun buildShell() {
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setBackgroundColor(Pal.bg)
+            setBackgroundColor(Theme.Color.ink0)
         }
         content = FrameLayout(this)
         content.layoutParams = LinearLayout.LayoutParams(
@@ -447,7 +447,7 @@ class MainActivity : Activity() {
             layoutParams = FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT
             )
-            background = rounded(Pal.surfaceHi, 24)
+            background = rounded(Theme.Color.ink3, 24)
         }
         hero.addView(mascotBox)
         mascot = mascotBox
@@ -511,7 +511,7 @@ class MainActivity : Activity() {
 
         col.addView(primaryAction(st))
         if (st.locked) {
-            col.addView(label("Terminar la sesión", Theme.Type.bodyStrong, Pal.text, true).apply {
+            col.addView(label("Terminar la sesión", Theme.Type.bodyStrong, Theme.Color.textHi, true).apply {
                 gravity = Gravity.CENTER
                 background = pressable(outlined(0x1AFFFFFF, Theme.R.button, 1f, Theme.textDim))
                 setPadding(dp(14), dp(13), dp(14), dp(13))
@@ -549,9 +549,9 @@ class MainActivity : Activity() {
         sheetCol.addView(today)
         // Ramo del bloque
         val courseCard = card()
-        courseCard.addView(label("Ramo de este bloque", Theme.Type.headline, Pal.text, true))
+        courseCard.addView(label("Ramo de este bloque", Theme.Type.headline, Theme.Color.textHi, true))
         courseCard.addView(
-            label("Toca uno para elegirlo. Se usa en la pantalla de bloqueo.", Theme.Type.caption, Pal.textDim)
+            label("Toca uno para elegirlo. Se usa en la pantalla de bloqueo.", Theme.Type.caption, Theme.Color.textMid)
                 .apply { setPadding(0, dp(3), 0, dp(10)) }
         )
         courseCard.addView(courseStrip())
@@ -559,11 +559,11 @@ class MainActivity : Activity() {
 
         // Resumen
         val sum = card()
-        sum.addView(label("Tu avance", Theme.Type.headline, Pal.text, true))
+        sum.addView(label("Tu avance", Theme.Type.headline, Theme.Color.textHi, true))
         val done = state.totalHechos
         val total = state.totalItems
         sum.addView(
-            label("$done de $total ítems marcados entre los 8 ramos", Theme.Type.body, Pal.textDim)
+            label("$done de $total ítems marcados entre los 8 ramos", Theme.Type.body, Theme.Color.textMid)
                 .apply { setPadding(0, dp(4), 0, dp(10)) }
         )
         val bar = BarView(this).apply { progress = if (total == 0) 0f else done.toFloat() / total }
@@ -663,7 +663,7 @@ class MainActivity : Activity() {
     /** Las tres cifras que importan, arriba de la hoja y sin tener que deducirlas. */
     private fun resumenHoja(): View {
         val card = card()
-        card.addView(label("HOY, EN NÚMEROS", Theme.Type.label, Pal.mint, true, 0.14f))
+        card.addView(label("HOY, EN NÚMEROS", Theme.Type.label, Theme.Color.accent, true, 0.14f))
         val p = state.pace()
         val hoy = state.marksToday()
         val faltaHoy = (p.todayTarget - hoy).coerceAtLeast(0)
@@ -677,16 +677,16 @@ class MainActivity : Activity() {
             }
             columna.addView(number(valor, Theme.Type.numeralL, color))
             columna.addView(
-                label(etiqueta, Theme.Type.caption, Pal.textDim).apply {
+                label(etiqueta, Theme.Type.caption, Theme.Color.textMid).apply {
                     setPadding(0, dp(2), dp(6), 0)
                     maxLines = 2
                 }
             )
             return columna
         }
-        fila.addView(bloque("$faltaHoy", if (faltaHoy == 1) "te falta hoy" else "te faltan hoy", Pal.text))
-        fila.addView(bloque("${p.todayTarget}", "la meta de hoy", Pal.text))
-        fila.addView(bloque("$pct%", "${p.done} de ${p.totalItems} en total", Pal.mint))
+        fila.addView(bloque("$faltaHoy", if (faltaHoy == 1) "te falta hoy" else "te faltan hoy", Theme.Color.textHi))
+        fila.addView(bloque("${p.todayTarget}", "la meta de hoy", Theme.Color.textHi))
+        fila.addView(bloque("$pct%", "${p.done} de ${p.totalItems} en total", Theme.Color.accent))
         card.addView(fila)
 
         val estado = when {
@@ -695,15 +695,15 @@ class MainActivity : Activity() {
             hoy == 0 -> "Todavía no marcas nada hoy."
             else -> "Llevas $hoy de ${p.todayTarget}."
         }
-        card.addView(label(estado, Theme.Type.caption, Pal.textDim).apply { setPadding(0, dp(6), 0, 0) })
+        card.addView(label(estado, Theme.Type.caption, Theme.Color.textMid).apply { setPadding(0, dp(6), 0, 0) })
         return card
     }
 
     private fun dayCard(): View {
         val card = card()
-        card.addView(label("TU DÍA", Theme.Type.label, Pal.mint, true, 0.14f))
+        card.addView(label("TU DÍA", Theme.Type.label, Theme.Color.accent, true, 0.14f))
         card.addView(
-            label("El bloqueo se arma solo en los bloques de estudio.", Theme.Type.caption, Pal.textDim)
+            label("El bloqueo se arma solo en los bloques de estudio.", Theme.Type.caption, Theme.Color.textMid)
                 .apply { setPadding(0, dp(4), 0, dp(8)) }
         )
         val ahora = Schedule.minuteOfDay()
@@ -716,7 +716,7 @@ class MainActivity : Activity() {
                 else -> "${Schedule.hhmm(fila.startMinute)}–${Schedule.hhmm(fila.endMinute)}"
             }
             linea.addView(
-                label(hora, Theme.Type.label, if (actual) Pal.text else Pal.textDim, true).apply {
+                label(hora, Theme.Type.label, if (actual) Theme.Color.textHi else Theme.Color.textMid, true).apply {
                     layoutParams = LinearLayout.LayoutParams(dp(100), ViewGroup.LayoutParams.WRAP_CONTENT)
                 }
             )
@@ -726,12 +726,12 @@ class MainActivity : Activity() {
                 else -> "Libre"
             }
             linea.addView(
-                label(texto, Theme.Type.body, if (actual) Pal.text else Pal.textDim, actual).apply {
+                label(texto, Theme.Type.body, if (actual) Theme.Color.textHi else Theme.Color.textMid, actual).apply {
                     layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
                 }
             )
             if (actual) {
-                linea.addView(label("AHORA", Theme.Type.label, Pal.mint, true, 0.10f))
+                linea.addView(label("AHORA", Theme.Type.label, Theme.Color.accent, true, 0.10f))
             }
             card.addView(linea)
         }
@@ -740,7 +740,7 @@ class MainActivity : Activity() {
                 if (Schedule.isSaturday())
                     "El sábado son 4 sesiones de 50 minutos, con descansos de 10."
                 else
-                    "Son 6 sesiones: cinco de 50 minutos y la última de 30, con descansos de 10.", Theme.Type.caption, Pal.textDim
+                    "Son 6 sesiones: cinco de 50 minutos y la última de 30, con descansos de 10.", Theme.Type.caption, Theme.Color.textMid
             )
                 .apply { setPadding(0, dp(8), 0, 0) }
         )
@@ -752,16 +752,16 @@ class MainActivity : Activity() {
         val p = state.pace()
         val hoy = state.marksToday()
         val color = when (p.state) {
-            PaceState.DIA_UNO -> Pal.mint
-            PaceState.MUY_ATRASADO -> Pal.danger
-            PaceState.ATRASADO -> Pal.amber
-            PaceState.AL_DIA -> Pal.mint
-            PaceState.ADELANTADO -> Pal.violet
+            PaceState.DIA_UNO -> Theme.Color.accent
+            PaceState.MUY_ATRASADO -> Theme.Color.danger
+            PaceState.ATRASADO -> Theme.Color.warn
+            PaceState.AL_DIA -> Theme.Color.accent
+            PaceState.ADELANTADO -> Theme.Color.accent
             PaceState.MUY_ADELANTADO -> 0xFF4FA8FF.toInt()
         }
 
         val head = row()
-        head.addView(label("HOY", Theme.Type.label, Pal.mint, true, 0.14f))
+        head.addView(label("HOY", Theme.Type.label, Theme.Color.accent, true, 0.14f))
         head.addView(View(this).apply { layoutParams = LinearLayout.LayoutParams(0, 1, 1f) })
         val chip = label(p.state.label, Theme.Type.label, color, true, 0.10f).apply {
             background = outlined(0x1AFFFFFF, 30, 1f, color)
@@ -771,16 +771,16 @@ class MainActivity : Activity() {
         card.addView(head)
 
         card.addView(
-            label(p.mensaje, Theme.Type.headline, Pal.text, true).apply { setPadding(0, dp(9), 0, dp(4)) }
+            label(p.mensaje, Theme.Type.headline, Theme.Color.textHi, true).apply { setPadding(0, dp(9), 0, dp(4)) }
         )
-        card.addView(label(p.detalle, Theme.Type.caption, Pal.textDim))
+        card.addView(label(p.detalle, Theme.Type.caption, Theme.Color.textMid))
 
         // La barra es solo de hoy: items marcados hoy sobre lo que toca hoy.
         val hoyFraction = if (p.todayTarget <= 0) 1f else hoy.toFloat() / p.todayTarget.toFloat()
         val bar = BarView(this).apply {
             progress = 0f
             startColor = color
-            endColor = Pal.mint
+            endColor = Theme.Color.accent
         }
         bar.post { bar.animateTo(hoyFraction, 700) }
         card.addView(
@@ -795,10 +795,10 @@ class MainActivity : Activity() {
             else -> "Llevas $hoy · la meta de hoy es ${p.todayTarget} · te faltan ${-exceso}"
         }
         card.addView(
-            label(lineaHoy, Theme.Type.bodyStrong, Pal.text, true)
+            label(lineaHoy, Theme.Type.bodyStrong, Theme.Color.textHi, true)
                 .apply { setPadding(0, dp(8), 0, 0) }
         )
-        val total = label("En total: ${p.done} de ${p.totalItems} ítems marcados", Theme.Type.caption, Pal.textDim)
+        val total = label("En total: ${p.done} de ${p.totalItems} ítems marcados", Theme.Type.caption, Theme.Color.textMid)
             .apply { setPadding(0, dp(3), 0, 0) }
         card.addView(total)
         if (p.done > 0) total.post {
@@ -815,13 +815,13 @@ class MainActivity : Activity() {
         }
         val verbo = if (p.tomorrowTarget == 1) "te toca" else "te tocan"
         caja.addView(
-            label("${p.tomorrowLabel} $verbo ${Pace.items(p.tomorrowTarget)}", Theme.Type.headline, Pal.text, true)
+            label("${p.tomorrowLabel} $verbo ${Pace.items(p.tomorrowTarget)}", Theme.Type.headline, Theme.Color.textHi, true)
         )
         caja.addView(
             label(
                 "Así vuelves al promedio del plan. Un día de semana pide ${Pace.items(p.weekdayTarget)} " +
                     "y un sábado ${Pace.items(p.saturdayTarget)}; quedan ${Pace.days(p.daysLeft)} " +
-                    "antes del examen del 15 de enero.", Theme.Type.caption, Pal.textDim
+                    "antes del examen del 15 de enero.", Theme.Type.caption, Theme.Color.textMid
             ).apply { setPadding(0, dp(3), 0, 0) }
         )
         card.addView(caja)
@@ -829,7 +829,7 @@ class MainActivity : Activity() {
         val racha = state.streak()
         card.addView(
             label(
-                if (racha > 0) "Racha: ${Pace.days(racha)} marcando ítems" else "Marca algo hoy para empezar la racha", Theme.Type.caption, Pal.textDim
+                if (racha > 0) "Racha: ${Pace.days(racha)} marcando ítems" else "Marca algo hoy para empezar la racha", Theme.Type.caption, Theme.Color.textMid
             ).apply { setPadding(0, dp(10), 0, 0) }
         )
         card.addView(weekChart())
@@ -837,7 +837,7 @@ class MainActivity : Activity() {
         val next = state.nextCourse()
         if (next != null) {
             val nextRow = row().apply { setPadding(0, dp(12), 0, 0) }
-            nextRow.addView(label("Sigue con", Theme.Type.caption, Pal.textDim).apply { setPadding(0, 0, dp(8), 0) })
+            nextRow.addView(label("Sigue con", Theme.Type.caption, Theme.Color.textMid).apply { setPadding(0, 0, dp(8), 0) })
             nextRow.addView(label("${next.shortName} · faltan ${next.faltan}", Theme.Type.bodyStrong, next.accent, true))
             card.addView(nextRow)
         }
@@ -857,12 +857,12 @@ class MainActivity : Activity() {
             }
             val alto = (8f + (d.second.toFloat() / max.toFloat()) * 34f).toInt()
             val bar = View(this).apply {
-                background = rounded(if (d.second > 0) Pal.violet else 0x22FFFFFF, 5)
+                background = rounded(if (d.second > 0) Theme.Color.accent else 0x22FFFFFF, 5)
                 layoutParams = LinearLayout.LayoutParams(dp(18), dp(alto))
             }
             cell.addView(bar)
             cell.addView(
-                label(d.first, Theme.Type.label, Pal.textDim, true).apply {
+                label(d.first, Theme.Type.label, Theme.Color.textMid, true).apply {
                     gravity = Gravity.CENTER_HORIZONTAL
                     setPadding(0, dp(5), 0, 0)
                 }
@@ -888,8 +888,8 @@ class MainActivity : Activity() {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER
             setPadding(dp(6), dp(6), dp(6), dp(8))
-            background = if (selected) outlined(0x228B7BFF, 18, 1.5f, Pal.violet)
-            else outlined(Pal.surfaceHi, 18, 1f, Pal.stroke)
+            background = if (selected) outlined(0x228B7BFF, 18, 1.5f, Theme.Color.accent)
+            else outlined(Theme.Color.ink3, 18, 1f, Theme.Color.ink4)
             layoutParams = LinearLayout.LayoutParams(dp(96), ViewGroup.LayoutParams.WRAP_CONTENT).apply {
                 marginEnd = dp(10)
             }
@@ -905,13 +905,13 @@ class MainActivity : Activity() {
         }
         chip.addView(img)
         chip.addView(
-            label(c.shortName, Theme.Type.label, if (selected) Pal.text else Pal.textDim, true).apply {
+            label(c.shortName, Theme.Type.label, if (selected) Theme.Color.textHi else Theme.Color.textMid, true).apply {
                 gravity = Gravity.CENTER
                 setPadding(0, dp(6), 0, dp(2))
                 maxLines = 1
             }
         )
-        chip.addView(label("${c.pct}%", Theme.Type.caption, if (selected) Pal.violet else Pal.textDim))
+        chip.addView(label("${c.pct}%", Theme.Type.caption, if (selected) Theme.Color.accent else Theme.Color.textMid))
         return chip
     }
 
@@ -962,15 +962,15 @@ class MainActivity : Activity() {
         val avance = if (state.totalItems == 0) 0f else state.totalHechos.toFloat() / state.totalItems
         val bar = BarView(this).apply {
             progress = 0f
-            startColor = Pal.mint
-            endColor = Pal.violet
+            startColor = Theme.Color.accent
+            endColor = Theme.Color.accent
         }
         bar.post { bar.animateTo(avance, 900) }
         hero.addView(bar, LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, dp(8)
         ).apply { topMargin = dp(10) })
         hero.addView(
-            label("${state.totalHechos} de ${state.totalItems} marcados", Theme.Type.caption, Pal.textDim)
+            label("${state.totalHechos} de ${state.totalItems} marcados", Theme.Type.caption, Theme.Color.textMid)
                 .apply { setPadding(0, dp(6), 0, 0) }
         )
         col.addView(hero)
@@ -1015,20 +1015,20 @@ class MainActivity : Activity() {
         }
         val titleRow = row()
         titleRow.addView(
-            label(c.name, Theme.Type.headline, Pal.text, true).apply {
+            label(c.name, Theme.Type.headline, Theme.Color.textHi, true).apply {
                 layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
             }
         )
         titleRow.addView(label("${c.pct}%", Theme.Type.bodyStrong, c.accent, true))
         info.addView(titleRow)
         info.addView(
-            label("${c.clasesHechas}/${c.totalClases} clases · ${c.ayudantiasHechas}/${c.totalAyudantias} ayudantías", Theme.Type.caption, Pal.textDim)
+            label("${c.clasesHechas}/${c.totalClases} clases · ${c.ayudantiasHechas}/${c.totalAyudantias} ayudantías", Theme.Type.caption, Theme.Color.textMid)
                 .apply { setPadding(0, dp(3), 0, dp(8)) }
         )
         info.addView(BarView(this).apply {
             progress = c.pct / 100f
             startColor = c.accent
-            endColor = Pal.mint
+            endColor = Theme.Color.accent
         }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(6)))
         card.addView(info)
         return card
@@ -1051,9 +1051,11 @@ class MainActivity : Activity() {
 
         val statusCard = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            background = gradientBox(
-                if (on) 0xFF13333A.toInt() else 0xFF3A1620.toInt(),
-                if (on) 0xFF101024.toInt() else 0xFF1A0E14.toInt(), 26
+            // Superficie solida con borde, como todas las tarjetas: el estado se dice con el
+            // acento o con el aviso, no con un degradado.
+            background = outlined(
+                Theme.Color.ink2, Theme.R.sheet, 1f,
+                if (on) Theme.Color.accentDeep else Theme.Color.danger
             )
             setPadding(dp(18), dp(16), dp(18), dp(18))
             layoutParams = LinearLayout.LayoutParams(
@@ -1062,24 +1064,24 @@ class MainActivity : Activity() {
         }
         statusCard.addView(
             label(
-                if (on) "BLOQUEADOR CONECTADO" else "BLOQUEADOR APAGADO", Theme.Type.label, if (on) Pal.mint else Pal.danger, true, 0.12f
+                if (on) "BLOQUEADOR CONECTADO" else "BLOQUEADOR APAGADO", Theme.Type.label, if (on) Theme.Color.accent else Theme.Color.danger, true, 0.12f
             )
         )
         statusCard.addView(
             label(
                 if (on) "Las apps distractoras se bloquean solas en cada tramo."
-                else "Activa el servicio de accesibilidad o no se bloquea nada.", Theme.Type.headline, Pal.text, true
+                else "Activa el servicio de accesibilidad o no se bloquea nada.", Theme.Type.headline, Theme.Color.textHi, true
             ).apply { setPadding(0, dp(8), 0, dp(4)) }
         )
         statusCard.addView(
             label(
                 if (st.locked) "Ahora mismo: ${st.title} · quedan ${st.countdown}"
-                else "Ahora mismo: ${st.title}", Theme.Type.body, Pal.textDim
+                else "Ahora mismo: ${st.title}", Theme.Type.body, Theme.Color.textMid
             )
         )
         val accBtn = pill(
             if (on) "Ver servicio de accesibilidad" else "Activar bloqueador",
-            if (on) Pal.mint else Pal.danger,
+            if (on) Theme.Color.accent else Theme.Color.danger,
             if (on) 0xFF1FA890.toInt() else 0xFFC43A50.toInt()
         ) {
             try {
@@ -1095,9 +1097,9 @@ class MainActivity : Activity() {
         col.addView(statusCard)
 
         val allow = card()
-        allow.addView(label("Siempre permitido", Theme.Type.headline, Pal.text, true))
+        allow.addView(label("Siempre permitido", Theme.Type.headline, Theme.Color.textHi, true))
         allow.addView(
-            label("Aunque el bloqueo esté activo:", Theme.Type.caption, Pal.textDim)
+            label("Aunque el bloqueo esté activo:", Theme.Type.caption, Theme.Color.textMid)
                 .apply { setPadding(0, dp(3), 0, dp(10)) }
         )
         val allowed = listOf(
@@ -1106,28 +1108,28 @@ class MainActivity : Activity() {
         )
         for (a in allowed) {
             val rowItem = row().apply { setPadding(0, dp(4), 0, dp(4)) }
-            rowItem.addView(label("\u2713", Theme.Type.bodyStrong, Pal.mint, true).apply {
+            rowItem.addView(label("\u2713", Theme.Type.bodyStrong, Theme.Color.accent, true).apply {
                 setPadding(0, 0, dp(8), 0)
             })
-            rowItem.addView(label(a, Theme.Type.body, Pal.text))
+            rowItem.addView(label(a, Theme.Type.body, Theme.Color.textHi))
             allow.addView(rowItem)
         }
         allow.addView(divider(this))
         allow.addView(
             label(
-                "Todo lo demás se bloquea: Instagram, WhatsApp, YouTube, el navegador, la pantalla de inicio y también Ajustes (para que no puedas apagar el bloqueo en caliente). Abrir una app bloqueada desde el cajón, desde la barra de abajo o volviendo de recientes no sirve: vuelve la pantalla de estudio.", Theme.Type.caption, Pal.textDim
+                "Todo lo demás se bloquea: Instagram, WhatsApp, YouTube, el navegador, la pantalla de inicio y también Ajustes (para que no puedas apagar el bloqueo en caliente). Abrir una app bloqueada desde el cajón, desde la barra de abajo o volviendo de recientes no sirve: vuelve la pantalla de estudio.", Theme.Type.caption, Theme.Color.textMid
             )
         )
         col.addView(allow)
 
         val hard = card()
-        hard.addView(label("Para que no lo apagues tú", Theme.Type.headline, Pal.text, true))
+        hard.addView(label("Para que no lo apagues tú", Theme.Type.headline, Theme.Color.textHi, true))
         hard.addView(
             label(
                 "· Se arma solo con el horario, no hay que activarlo.\n" +
                     "· Salir de una sesión pide confirmar y escribir ESTUDIAR.\n" +
                     "· Ajustes queda bloqueado durante la sesión.\n" +
-                    "· Desactivar el bloqueo automático usa el mismo trámite largo.", Theme.Type.body, Pal.textDim
+                    "· Desactivar el bloqueo automático usa el mismo trámite largo.", Theme.Type.body, Theme.Color.textMid
             ).apply { setPadding(0, dp(8), 0, dp(10)) }
         )
         val toggleBtn = pillOutline(
@@ -1151,7 +1153,7 @@ class MainActivity : Activity() {
         col.addView(hard)
 
         val limits = card()
-        limits.addView(label("Lo que Android no deja sin permisos especiales", Theme.Type.headline, Pal.text, true))
+        limits.addView(label("Lo que Android no deja sin permisos especiales", Theme.Type.headline, Theme.Color.textHi, true))
         limits.addView(
             label(
                 "Sin ser \"administrador del dispositivo\" (device owner) la app no puede:\n" +
@@ -1159,7 +1161,7 @@ class MainActivity : Activity() {
                     "· volver a encender el servicio de accesibilidad sola si lo apagas desde Ajustes (por eso Ajustes queda bloqueado durante la sesión);\n" +
                     "· sobrevivir al modo seguro ni a un reinicio con el servicio apagado;\n" +
                     "· impedir que bajes la persiana de notificaciones.\n" +
-                    "Con device owner sí se puede todo eso, pero hay que configurarlo con el teléfono recién formateado y un cable.", Theme.Type.body, Pal.textDim
+                    "Con device owner sí se puede todo eso, pero hay que configurarlo con el teléfono recién formateado y un cable.", Theme.Type.body, Theme.Color.textMid
             ).apply { setPadding(0, dp(8), 0, 0) }
         )
         col.addView(limits)
@@ -1288,14 +1290,14 @@ object ConfirmFlow {
             orientation = LinearLayout.VERTICAL
             setPadding(ctx.dp(20), ctx.dp(8), ctx.dp(20), ctx.dp(4))
         }
-        col.addView(ctx.label(message, Theme.Type.body, Pal.textDim))
+        col.addView(ctx.label(message, Theme.Type.body, Theme.Color.textMid))
         col.addView(
-            ctx.label("Escribe ESTUDIAR o ELIMINAR para confirmar", Theme.Type.bodyStrong, Pal.text, true)
+            ctx.label("Escribe ESTUDIAR o ELIMINAR para confirmar", Theme.Type.bodyStrong, Theme.Color.textHi, true)
                 .apply { setPadding(0, ctx.dp(14), 0, ctx.dp(6)) }
         )
         val ed = EditText(ctx).apply {
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_CHARACTERS
-            setTextColor(Pal.text)
+            setTextColor(Theme.Color.textHi)
             hint = "ESTUDIAR"
         }
         col.addView(ed)

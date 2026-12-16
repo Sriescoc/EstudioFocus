@@ -43,7 +43,7 @@ object Theme {
         const val accent = 0xFF43E0C8.toInt()    // el unico acento
         const val accentInk = 0xFF06110F.toInt() // texto sobre el acento
         const val accentDeep = 0xFF0F3B36.toInt()
-        const val warn = 0xFF4FA8FF.toInt()      // atrasado / aviso
+        const val warn = 0xFFFFB86B.toInt()      // atrasado / aviso (ambar, no azul)
         const val danger = 0xFFFF5A6E.toInt()
         const val hairline = 0x14FFFFFF           // separador interno
     }

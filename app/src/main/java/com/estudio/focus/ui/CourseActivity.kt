@@ -24,8 +24,8 @@ class CourseActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        window.statusBarColor = Pal.bg
-        window.navigationBarColor = Pal.bg
+        window.statusBarColor = Theme.Color.ink0
+        window.navigationBarColor = Theme.Color.ink0
         window.sharedElementsUseOverlay = true
         state = Store.load(this)
         val id = intent.getStringExtra("courseId")
@@ -60,17 +60,15 @@ class CourseActivity : Activity() {
         }
         cover.addView(img)
         val scrim = View(this).apply {
-            background = gradientBox(
-                0xCC08080F.toInt(), 0x1108080F.toInt(), 0,
-                android.graphics.drawable.GradientDrawable.Orientation.BOTTOM_TOP
-            )
+            // Velo solido solo abajo: sin degradados, el texto se sigue leyendo sobre la foto.
+            background = rounded(0xB308080F.toInt(), 0)
             layoutParams = android.widget.FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT
-            )
+            ).apply { gravity = android.view.Gravity.BOTTOM; height = dp(140) }
         }
         cover.addView(scrim)
 
-        val back = label("\u2190", Theme.Type.title, Pal.text, true).apply {
+        val back = label("\u2190", Theme.Type.title, Theme.Color.textHi, true).apply {
             background = pressable(outlined(0x66000000, 40, 1f, 0x33FFFFFF))
             setPadding(dp(11), dp(5), dp(13), dp(7))
             isClickable = true
@@ -87,7 +85,7 @@ class CourseActivity : Activity() {
             orientation = LinearLayout.VERTICAL
         }
         titles.addView(label(course.shortName.uppercase(), Theme.Type.label, course.accent, true, 0.14f))
-        titles.addView(label(course.name, Theme.Type.title, Pal.text, true).apply { setPadding(0, dp(4), 0, 0) })
+        titles.addView(label(course.name, Theme.Type.title, Theme.Color.textHi, true).apply { setPadding(0, dp(4), 0, 0) })
         val titlesLp = android.widget.FrameLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
         ).apply {
@@ -125,7 +123,7 @@ class CourseActivity : Activity() {
         stats.addView(bar, LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, dp(8)
         ).apply { topMargin = dp(10) })
-        val detail = label("", Theme.Type.caption, Pal.textDim).apply { setPadding(0, dp(8), 0, 0) }
+        val detail = label("", Theme.Type.caption, Theme.Color.textMid).apply { setPadding(0, dp(8), 0, 0) }
         detail.tag = "detail"
         stats.addView(detail)
         body.addView(stats)
@@ -197,7 +195,7 @@ class CourseActivity : Activity() {
     }
 
     private fun chip(n: Int, isDone: Boolean, onClick: () -> Unit): View {
-        val tv = label(if (isDone) "\u2713" else n.toString(), Theme.Type.bodyStrong, if (isDone) 0xFF08080F.toInt() else Pal.textDim, true).apply {
+        val tv = label(if (isDone) "\u2713" else n.toString(), Theme.Type.bodyStrong, if (isDone) 0xFF08080F.toInt() else Theme.Color.textMid, true).apply {
             gravity = Gravity.CENTER
             background = pressable(
                 if (isDone) rounded(Theme.accent, Theme.R.inner)
