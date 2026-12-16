@@ -18,6 +18,9 @@ import android.widget.ScrollView
  */
 class DragSheet(context: Context) : FrameLayout(context) {
 
+    /** Alto real de la lengueta: el contenido de abajo se aparta este alto, no uno adivinado. */
+    val altoLengueta: Int = context.dp(36)
+
     private val handle: View = View(context)
     private val contentHost = ScrollView(context)
     private var collapsedY = 0f
@@ -78,15 +81,11 @@ class DragSheet(context: Context) : FrameLayout(context) {
         // Ya abierta: no se vuelve a animar (era lo que hacia saltar la hoja al tocar de nuevo).
         if (isOpen && Math.abs(translationY - expandedY) < 1f) return
         if (animate) {
-            // Asentado en dos tramos: llega a 2 dp del tope y ahi si se acomoda. Antes usaba un
-            // rebote del 25% del recorrido, que se veia como un salto raro y encima cortaba.
-            animate().translationY(expandedY + context.dp(2)).setDuration(190)
-                .setInterpolator(android.view.animation.DecelerateInterpolator(1.6f))
-                .withEndAction {
-                    animate().translationY(expandedY).setDuration(110)
-                        .setInterpolator(android.view.animation.DecelerateInterpolator())
-                        .withEndAction { onOpened?.invoke() }.start()
-                }.start()
+            // Una sola pasada de 260 ms con una curva que frena al final: sin rebote y sin
+            // parada intermedia, que era lo que se sentia como un enganche.
+            animate().translationY(expandedY).setDuration(260)
+                .setInterpolator(android.view.animation.PathInterpolator(0.2f, 0f, 0f, 1f))
+                .withEndAction { onOpened?.invoke() }.start()
         } else {
             translationY = expandedY
             onOpened?.invoke()

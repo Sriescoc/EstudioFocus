@@ -61,6 +61,10 @@ class MainActivity : Activity() {
     private var mascotClip = 0
     /** El escalonado de las tarjetas de la hoja se hace una sola vez, no en cada apertura. */
     private var staggered = false
+    /** Boton grande del inicio: se reescribe desde tick() cuando cambia el estado. */
+    private var primaryBtn: TextView? = null
+    private var primaryText = ""
+    private var primaryLocked = false
 
     companion object {
         /** El servicio mira esto para no relanzar la app si ya esta adelante. */
@@ -196,7 +200,32 @@ class MainActivity : Activity() {
         r.fraction = if (st.phase == Phase.LIBRE || st.phase == Phase.DOMINGO || st.phase == Phase.FERIADO || st.phase == Phase.EXAMEN) 1f else 1f - st.fraction
         // Con sesión en curso, cada segundo sale una bolita del anillo.
         if (st.locked) r.pulseBall()
-        tvPhase?.text = phaseLabel(st)
+        val chip = phaseLabel(st)
+        if (tvPhase?.text?.toString() != chip) {
+            tvPhase?.text = chip
+            tvPhase?.background = outlined(
+                0xC8000000.toInt(), Theme.R.chip, 1,
+                if (st.locked) Theme.accent else 0x33FFFFFF
+            )
+            tvPhase?.setTextColor(if (st.locked) Theme.accent else Theme.text)
+        }
+        // El boton grande cambia con el estado: si se quedo con el texto viejo, la pantalla
+        // mostraba una cosa y el boton otra.
+        val b = primaryBtn
+        if (b != null) {
+            val quiero = if (st.locked) "Abrir Gemini" else "Ver el horario de hoy"
+            if (b.text?.toString() != quiero) {
+                b.text = quiero
+                primaryText = quiero
+                b.setOnClickListener {
+                    if (st.locked) openGemini() else sheet?.open() ?: selectTab(TAB_HOME)
+                }
+            }
+            if (st.locked != primaryLocked) {
+                primaryLocked = st.locked
+                if (st.locked) pulse(b)
+            }
+        }
         tvPhase?.setTextColor(if (st.locked) Pal.mint else Pal.textDim)
         tvTitle?.text = st.title
         tvSub?.text = st.subtitle
@@ -317,8 +346,7 @@ class MainActivity : Activity() {
         content.layoutParams = LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f
         )
-        // Aire abajo: sin esto el dock corta la ultima tarjeta de cada pantalla.
-        content.setPadding(0, 0, 0, dp(Theme.Sp.m))
+
         root.addView(content)
         root.addView(buildNav())
         setContentView(root)
@@ -359,9 +387,19 @@ class MainActivity : Activity() {
      * pestana no reconstruye la pantalla: antes removeAllViews() borraba todo y cortaba la
      * animacion en curso (era el corte que se veia al tocar el mismo ramo o al abrir una tarjeta).
      */
-    private fun estadoStamp(index: Int): Int =
-        state.totalHechos * 1000 + (state.activeCourseId?.hashCode() ?: 0) * 7 +
-            (if (state.lockEnabled) 1 else 0) + index * 13
+    private fun estadoStamp(index: Int): Int {
+        val st = Schedule.status(state)
+        // La fase y el titulo entran en la firma: si cambia el tramo del horario, la pantalla se
+        // rearma. Sin esto, volver a la app dos minutos despues dejaba el anillo en sesion y el
+        // boton diciendo otra cosa.
+        return state.totalHechos * 31 +
+            (state.activeCourseId?.hashCode() ?: 0) * 7 +
+            (if (state.lockEnabled) 1 else 0) * 13 +
+            index * 101 +
+            st.phase.ordinal * 1009 +
+            st.title.hashCode() * 3 +
+            state.marksToday() * 17
+    }
 
     private fun selectTab(index: Int) {
         val stamp = estadoStamp(index)
@@ -548,6 +586,15 @@ class MainActivity : Activity() {
         cards.add(sum); sheetCol.addView(sum)
         val sheet = DragSheet(this)
         this.sheet = sheet
+        // Aire abajo igual al alto real de la lengueta: la hoja cerrada nunca puede quedar
+        // encima del ultimo boton, y abierta deja el alto que ocupa.
+        val aireAbajo = { abierta: Boolean ->
+            col.setPadding(
+                dp(Theme.Sp.l), dp(Theme.Sp.s), dp(Theme.Sp.l),
+                if (abierta) dp(96) else sheet.altoLengueta + dp(Theme.Sp.m)
+            )
+        }
+        aireAbajo(false)
         // Para las capturas y el video: la hoja se abre sola, con su misma animacion.
         if (intent?.getBooleanExtra("sheet", false) == true) {
             sheet.postDelayed({ sheet.open() }, 900)
@@ -560,8 +607,12 @@ class MainActivity : Activity() {
             }
             // La hoja tapa al personaje: el video no tiene para que seguir gastando.
             mascot?.pause()
+            aireAbajo(true)
         }
-        sheet.onClosed = { mascot?.play() }
+        sheet.onClosed = {
+            mascot?.play()
+            aireAbajo(false)
+        }
         root.addView(sheet, FrameLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT
         ))
@@ -599,6 +650,9 @@ class MainActivity : Activity() {
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
             ).apply { topMargin = dp(Theme.Sp.m) }
         }
+        primaryBtn = b
+        primaryText = text
+        primaryLocked = st.locked
         if (st.locked) b.post { pulse(b) }
         return b
     }

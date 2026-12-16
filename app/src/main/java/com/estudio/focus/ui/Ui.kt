@@ -727,13 +727,10 @@ class MascotView(context: Context) : FrameLayout(context) {
         super.onDraw(canvas)
         val b = posterBmp
         if (b != null && width > 0 && height > 0) {
-            val k = if (fit) Math.min(width.toFloat() / b.width, height.toFloat() / b.height)
-            else Math.max(width.toFloat() / b.width, height.toFloat() / b.height)
-            val dw = b.width * k
-            val dh = b.height * k
-            val l = (width - dw) / 2f
-            val t = (height - dh) / 2f
-            canvas.drawBitmap(b, null, RectF(l, t, l + dw, t + dh), null)
+            // La superficie del TextureView ya estira el video a la vista, asi que la foto se
+            // dibuja igual: estirada a la vista. Antes la foto recortaba con cover y el video no,
+            // y por eso se veia un salto entre la foto y el primer cuadro.
+            canvas.drawBitmap(b, null, RectF(0f, 0f, width.toFloat(), height.toFloat()), null)
         }
         val texto = aviso ?: return
         if (width <= 0 || height <= 0) return
