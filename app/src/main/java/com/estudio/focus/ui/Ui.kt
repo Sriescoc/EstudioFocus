@@ -588,6 +588,10 @@ class MascotView(context: Context) : FrameLayout(context) {
     private var reintentado = false
     private var vioCuadro = false
     private var clipName = ""
+    /** Punto de interes vertical del video: la cara va al 32% del alto, no al medio. */
+    private val focusY = 0.32f
+    /** Ultima matriz aplicada a la superficie, para dibujar la foto igual que el video. */
+    private var lastMatrix: Matrix? = null
 
     /** En true el cuadro entra completo (con franjas), en vez de llenar recortando. */
     var fit: Boolean = false
@@ -745,10 +749,18 @@ class MascotView(context: Context) : FrameLayout(context) {
         super.onDraw(canvas)
         val b = posterBmp
         if (b != null && width > 0 && height > 0) {
-            // La superficie del TextureView ya estira el video a la vista, asi que la foto se
-            // dibuja igual: estirada a la vista. Antes la foto recortaba con cover y el video no,
-            // y por eso se veia un salto entre la foto y el primer cuadro.
-            canvas.drawBitmap(b, null, RectF(0f, 0f, width.toFloat(), height.toFloat()), null)
+            val m = lastMatrix
+            if (m != null && videoW > 0 && videoH > 0) {
+                // La foto se dibuja con la misma matriz que el video (estirado a la vista mas el
+                // encuadre), asi la foto y el primer cuadro coinciden pixel a pixel.
+                canvas.save()
+                canvas.scale(width.toFloat() / videoW, height.toFloat() / videoH)
+                canvas.concat(m)
+                canvas.drawBitmap(b, null, RectF(0f, 0f, videoW.toFloat(), videoH.toFloat()), null)
+                canvas.restore()
+            } else {
+                canvas.drawBitmap(b, null, RectF(0f, 0f, width.toFloat(), height.toFloat()), null)
+            }
         }
         val texto = aviso ?: return
         if (width <= 0 || height <= 0) return
@@ -779,8 +791,12 @@ class MascotView(context: Context) : FrameLayout(context) {
         } else if (k > 1f) {
             m.setScale(k, 1f, width / 2f, height / 2f)
         } else {
-            m.setScale(1f, 1f / k, width / 2f, height / 2f)
+            val ky = 1f / k
+            m.setScale(1f, ky, width / 2f, height / 2f)
+            // El video sobra arriba y abajo: se corre para que la cara quede al 32% del alto.
+            m.postTranslate(0f, (0.5f - focusY) * (height * (ky - 1f)))
         }
+        lastMatrix = m
         texture.setTransform(m)
     }
 
