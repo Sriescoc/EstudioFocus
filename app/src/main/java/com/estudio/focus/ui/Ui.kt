@@ -722,14 +722,6 @@ class MascotView(context: Context) : FrameLayout(context) {
         }
     }
 
-    private fun escalaX(): Float = Math.max(width.toFloat() / videoW, height.toFloat() / videoH)
-
-    private fun escalaY(): Float = Math.max(width.toFloat() / videoW, height.toFloat() / videoH)
-
-    private fun desplazamientoX(): Float = (width - videoW * escalaX()) / 2f
-
-    private fun desplazamientoY(): Float = (height - videoH * escalaY()) * focoY
-
     /** Dibuja la foto del primer cuadro llenando la tarjeta (recorta los bordes). */
     override fun onDraw(canvas: Canvas) {
         super.onDraw(canvas)
