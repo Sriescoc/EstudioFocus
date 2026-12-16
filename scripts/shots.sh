@@ -29,6 +29,21 @@ adb shell svc power stayon true || true
 
 adb install -r "$APK"
 
+# 0) El icono en el telefono. Va aca arriba, antes de activar la accesibilidad y con
+# la app cerrada: con el servicio andando el telefono vuelve solo a la app y la
+# captura sale la app, no el inicio.
+adb shell am force-stop "$PKG" || true
+adb shell input keyevent KEYCODE_HOME || true
+sleep 3
+adb exec-out screencap -p > shots/00-inicio-telefono.png
+echo "== captura 00-inicio-telefono ($(stat -c %s shots/00-inicio-telefono.png) bytes)"
+adb shell input keyevent KEYCODE_ALL_APPS || true
+sleep 3
+adb exec-out screencap -p > shots/00b-cajon-apps.png
+echo "== captura 00b-cajon-apps ($(stat -c %s shots/00b-cajon-apps.png) bytes)"
+adb shell input keyevent KEYCODE_HOME || true
+sleep 2
+
 # Hora y zona dentro de la ultima sesion (lunes 14 de diciembre, 18:00 = sesion 6 de 6).
 adb root || true
 sleep 3
@@ -106,16 +121,6 @@ startapp() {
 }
 
 wake
-
-# 0) El icono en el telefono: pantalla de inicio y cajon de apps.
-adb shell input keyevent KEYCODE_HOME >/dev/null 2>&1
-sleep 2
-shot 00-inicio-telefono
-adb shell input swipe 540 2100 540 500 250 >/dev/null 2>&1
-sleep 2
-shot 00b-cajon-apps
-adb shell input keyevent KEYCODE_HOME >/dev/null 2>&1
-sleep 1
 
 # Si la hora no quedo dentro del tramo, se fuerza el bloqueo por 30 minutos.
 EXTRA=""
