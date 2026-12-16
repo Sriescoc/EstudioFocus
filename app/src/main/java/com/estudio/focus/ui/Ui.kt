@@ -18,6 +18,7 @@ import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.RippleDrawable
 import android.media.MediaPlayer
 import android.util.Log
+import com.estudio.focus.R
 import android.util.TypedValue
 import android.view.Gravity
 import android.view.Surface
