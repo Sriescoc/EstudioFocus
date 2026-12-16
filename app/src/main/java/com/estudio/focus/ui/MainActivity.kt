@@ -3,7 +3,9 @@ package com.estudio.focus.ui
 import android.app.Activity
 import android.app.AlertDialog
 import android.app.Dialog
+import android.content.BroadcastReceiver
 import android.content.Intent
+import android.content.IntentFilter
 import android.graphics.Outline
 import android.graphics.Typeface
 import android.os.Bundle
@@ -66,6 +68,25 @@ class MainActivity : Activity() {
 
 
     private val handler = Handler(Looper.getMainLooper())
+    /**
+     * Con la pantalla apagada no hay nada que dibujar: se cortan el reloj de cada segundo y el
+     * video del personaje. Antes el video seguia decodificando con el telefono en el bolsillo.
+     */
+    private val pantalla = object : BroadcastReceiver() {
+        override fun onReceive(c: android.content.Context?, i: Intent?) {
+            when (i?.action) {
+                Intent.ACTION_SCREEN_OFF -> {
+                    handler.removeCallbacks(ticker)
+                    mascot?.pause()
+                }
+                Intent.ACTION_SCREEN_ON -> {
+                    handler.post(ticker)
+                    mascot?.play()
+                }
+            }
+        }
+    }
+
     private val ticker = object : Runnable {
         override fun run() {
             tick()
@@ -140,6 +161,13 @@ class MainActivity : Activity() {
         selectTab(tab)
         handler.post(ticker)
         mascot?.play()
+        try {
+            registerReceiver(pantalla, IntentFilter().apply {
+                addAction(Intent.ACTION_SCREEN_OFF)
+                addAction(Intent.ACTION_SCREEN_ON)
+            })
+        } catch (e: Exception) {
+        }
     }
 
     override fun onPause() {
@@ -147,6 +175,10 @@ class MainActivity : Activity() {
         sessionVisible = false
         handler.removeCallbacks(ticker)
         mascot?.pause()
+        try {
+            unregisterReceiver(pantalla)
+        } catch (e: Exception) {
+        }
     }
 
     private fun tick() {
@@ -499,7 +531,12 @@ class MainActivity : Activity() {
             sheet.postDelayed({ sheet.open() }, 900)
         }
         sheet.setContent(sheetCol)
-        sheet.onOpened = { staggerIn(cards) }
+        sheet.onOpened = {
+            staggerIn(cards)
+            // La hoja tapa al personaje: el video no tiene para que seguir gastando.
+            mascot?.pause()
+        }
+        sheet.onClosed = { mascot?.play() }
         root.addView(sheet, FrameLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT
         ))

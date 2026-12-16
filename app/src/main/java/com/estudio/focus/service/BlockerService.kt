@@ -6,10 +6,10 @@ import android.content.Intent
 import android.os.Handler
 import android.os.HandlerThread
 import android.os.Looper
+import android.os.PowerManager
 import android.provider.Settings
 import android.text.TextUtils
 import android.view.accessibility.AccessibilityEvent
-import android.view.accessibility.AccessibilityWindowInfo
 import com.estudio.focus.data.Store
 import com.estudio.focus.logic.BlockRules
 import com.estudio.focus.logic.Schedule
@@ -31,20 +31,36 @@ class BlockerService : AccessibilityService() {
     private val worker: HandlerThread = HandlerThread("bloqueador").apply { start() }
     private val handler = Handler(worker.looper)
     private var lastPkg = ""
+    private var lastEventAt = 0L
     private var lastShowAt = 0L
     private var failures = 0
     private var cachedLocked = false
     private var cachedAt = 0L
 
+    /**
+     * Revision de respaldo. Antes corria cada 700 ms para siempre y en cada vuelta pedia el
+     * arbol de cada ventana: eso es lo que mantenia el telefono caliente con la app en segundo
+     * plano. Ahora solo mira cuando de verdad hay un tramo de estudio en curso y la pantalla
+     * esta encendida; el resto del tiempo se despierta cada 5 segundos a leer una bandera.
+     */
     private val watchdog = object : Runnable {
         override fun run() {
+            var vigilando = false
             try {
-                evaluate(foregroundPackage())
+                vigilando = locked()
+                if (vigilando && pantallaEncendida()) evaluate(foregroundPackage())
             } catch (e: Exception) {
                 // nunca dejamos que una excepcion apague la revision
             }
-            handler.postDelayed(this, 700L)
+            handler.postDelayed(this, if (vigilando) 1000L else 5000L)
         }
+    }
+
+    private fun pantallaEncendida(): Boolean = try {
+        val pm = getSystemService(POWER_SERVICE) as PowerManager
+        pm.isInteractive
+    } catch (e: Exception) {
+        true
     }
 
     override fun onServiceConnected() {
@@ -56,7 +72,10 @@ class BlockerService : AccessibilityService() {
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
         if (event == null) return
         val pkg = event.packageName?.toString().orEmpty()
-        if (pkg.isNotBlank()) lastPkg = pkg
+        if (pkg.isNotBlank()) {
+            lastPkg = pkg
+            lastEventAt = System.currentTimeMillis()
+        }
         if (event.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED ||
             event.eventType == AccessibilityEvent.TYPE_WINDOWS_CHANGED
         ) {
@@ -64,29 +83,20 @@ class BlockerService : AccessibilityService() {
         }
     }
 
-    /** App que esta realmente adelante, mirada en la lista de ventanas. */
+    /**
+     * App que esta adelante. Se usa el paquete del ultimo evento de accesibilidad, que es
+     * gratis, y solo si el evento es viejo se pregunta una vez por la ventana activa.
+     * Antes se pedia w.root de cada ventana: una llamada cara al sistema, dos veces por
+     * segundo, todo el dia, y era la principal fuente de calor.
+     */
     private fun foregroundPackage(): String {
+        if (lastPkg.isNotBlank() && System.currentTimeMillis() - lastEventAt < 2000L) return lastPkg
         try {
-            var fallback: String? = null
-            for (w in windows) {
-                if (w == null) continue
-                if (w.type != AccessibilityWindowInfo.TYPE_APPLICATION) continue
-                val p = try {
-                    w.root?.packageName?.toString()
-                } catch (e: Exception) {
-                    null
-                }
-                if (p.isNullOrBlank()) continue
-                if (w.isActive) return p
-                if (fallback == null) fallback = p
+            val p = rootInActiveWindow?.packageName?.toString()
+            if (!p.isNullOrBlank()) {
+                lastPkg = p
+                return p
             }
-            if (fallback != null) return fallback
-        } catch (e: Exception) {
-        }
-        try {
-            val root = rootInActiveWindow
-            val p = root?.packageName?.toString()
-            if (!p.isNullOrBlank()) return p
         } catch (e: Exception) {
         }
         return lastPkg
@@ -94,7 +104,7 @@ class BlockerService : AccessibilityService() {
 
     private fun locked(): Boolean {
         val now = System.currentTimeMillis()
-        if (now - cachedAt < 2000L) return cachedLocked
+        if (now - cachedAt < 3000L) return cachedLocked
         cachedAt = now
         cachedLocked = try {
             Schedule.status(Store.load(this), now).locked
