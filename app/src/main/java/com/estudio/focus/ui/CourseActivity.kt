@@ -70,7 +70,7 @@ class CourseActivity : Activity() {
         }
         cover.addView(scrim)
 
-        val back = label("\u2190", 20, Pal.text, true).apply {
+        val back = label("\u2190", Theme.Type.title, Pal.text, true).apply {
             background = pressable(outlined(0x66000000, 40, 1f, 0x33FFFFFF))
             setPadding(dp(11), dp(5), dp(13), dp(7))
             isClickable = true
@@ -86,8 +86,8 @@ class CourseActivity : Activity() {
         val titles = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
         }
-        titles.addView(label(course.shortName.uppercase(), 10.5f, course.accent, true, 0.14f))
-        titles.addView(label(course.name, 22, Pal.text, true).apply { setPadding(0, dp(4), 0, 0) })
+        titles.addView(label(course.shortName.uppercase(), Theme.Type.label, course.accent, true, 0.14f))
+        titles.addView(label(course.name, Theme.Type.title, Pal.text, true).apply { setPadding(0, dp(4), 0, 0) })
         val titlesLp = android.widget.FrameLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
         ).apply {
@@ -125,7 +125,7 @@ class CourseActivity : Activity() {
         stats.addView(bar, LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, dp(8)
         ).apply { topMargin = dp(10) })
-        val detail = label("", 11.5f, Pal.textDim).apply { setPadding(0, dp(8), 0, 0) }
+        val detail = label("", Theme.Type.caption, Pal.textDim).apply { setPadding(0, dp(8), 0, 0) }
         detail.tag = "detail"
         stats.addView(detail)
         body.addView(stats)
@@ -197,7 +197,7 @@ class CourseActivity : Activity() {
     }
 
     private fun chip(n: Int, isDone: Boolean, onClick: () -> Unit): View {
-        val tv = label(if (isDone) "\u2713" else n.toString(), 13, if (isDone) 0xFF08080F.toInt() else Pal.textDim, true).apply {
+        val tv = label(if (isDone) "\u2713" else n.toString(), Theme.Type.bodyStrong, if (isDone) 0xFF08080F.toInt() else Pal.textDim, true).apply {
             gravity = Gravity.CENTER
             background = pressable(
                 if (isDone) rounded(Theme.accent, Theme.R.inner)

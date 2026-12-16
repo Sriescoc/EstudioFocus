@@ -207,9 +207,9 @@ class LockActivity : Activity() {
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
             ).apply { bottomMargin = dp(6) }
         }
-        head.addView(label("ESTUDIOFOCUS", 11, Pal.violet, true, 0.18f))
+        head.addView(label("ESTUDIOFOCUS", Theme.Type.label, Pal.violet, true, 0.18f))
         head.addView(View(this).apply { layoutParams = LinearLayout.LayoutParams(0, 1, 1f) })
-        head.addView(label(if (preview) "VISTA PREVIA" else "SESIÓN ACTIVA", 10.5f, Pal.textDim, true, 0.1f))
+        head.addView(label(if (preview) "VISTA PREVIA" else "SESIÓN ACTIVA", Theme.Type.label, Pal.textDim, true, 0.1f))
         col.addView(head)
 
         if (preview) {
@@ -223,7 +223,7 @@ class LockActivity : Activity() {
             }
             aviso.addView(label("ESTO ES UN EJEMPLO", Theme.T.caption, Theme.accent, true, 0.10f))
             aviso.addView(
-                label("Así se ve el teléfono durante una sesión de estudio. No es una sesión real.", 11.5f, Pal.textDim)
+                label("Así se ve el teléfono durante una sesión de estudio. No es una sesión real.", Theme.Type.caption, Pal.textDim)
                     .apply { setPadding(0, dp(4), 0, 0) }
             )
             col.addView(aviso)
@@ -240,7 +240,7 @@ class LockActivity : Activity() {
         }
         col.addView(tvRamo)
 
-        tvBlocked = label("", 11.5f, Pal.amber, true).apply {
+        tvBlocked = label("", Theme.Type.label, Pal.amber, true).apply {
             gravity = Gravity.CENTER_HORIZONTAL
             setPadding(0, dp(6), 0, 0)
             visibility = View.GONE
@@ -269,7 +269,7 @@ class LockActivity : Activity() {
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
             ).apply { topMargin = dp(18) }
         }
-        tvTrack = label("Música", 12.5f, Pal.textDim, true).apply {
+        tvTrack = label("Música", Theme.Type.bodyStrong, Pal.textDim, true).apply {
             gravity = Gravity.CENTER_HORIZONTAL
             maxLines = 1
         }
@@ -309,15 +309,14 @@ class LockActivity : Activity() {
 
         val note = label(
             if (preview) "La cuenta de arriba es de ejemplo. En una sesión real baja sola."
-            else "Solo Gemini y esta app. El resto está bloqueado, también la pantalla de inicio.",
-            11.5f, Pal.textDim
+            else "Solo Gemini y esta app. El resto está bloqueado, también la pantalla de inicio.", Theme.Type.caption, Pal.textDim
         ).apply {
             gravity = Gravity.CENTER_HORIZONTAL
             setPadding(0, dp(14), 0, dp(4))
         }
         col.addView(note)
 
-        val exit = label(if (preview) "Cerrar" else "Salir de la sesión", 13.5f, Pal.text, true).apply {
+        val exit = label(if (preview) "Cerrar" else "Salir de la sesión", Theme.Type.bodyStrong, Pal.text, true).apply {
             gravity = Gravity.CENTER_HORIZONTAL
             background = pressable(outlined(0x1AFFFFFF, Theme.R.button, 1f, Pal.textDim))
             setPadding(dp(14), dp(14), dp(14), dp(14))
@@ -352,8 +351,7 @@ class LockActivity : Activity() {
         // Salida de la prueba: siempre a la vista, un solo toque, sin escribir nada.
         if (preview || DemoLock.active()) {
             root.addView(label(
-                if (DemoLock.active()) "Salir de la prueba" else "Cerrar la vista previa",
-                15, 0xFF06110F.toInt(), true
+                if (DemoLock.active()) "Salir de la prueba" else "Cerrar la vista previa", Theme.Type.headline, 0xFF06110F.toInt(), true
             ).apply {
                 gravity = Gravity.CENTER
                 background = pressable(rounded(Theme.accent, Theme.R.button))
