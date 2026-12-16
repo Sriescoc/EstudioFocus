@@ -89,6 +89,31 @@ fun gradientBox(
 fun pressable(content: GradientDrawable, rippleColor: Int = 0x33FFFFFF): RippleDrawable =
     RippleDrawable(ColorStateList.valueOf(rippleColor), content, null)
 
+/**
+ * Manrope empaquetada en la app (sin dependencias): un cache por peso, para no crear una
+ * tipografia nueva en cada etiqueta.
+ */
+object Fuente {
+    private val cache = HashMap<Int, Typeface>()
+
+    fun de(context: Context, peso: Int): Typeface {
+        cache[peso]?.let { return it }
+        val res = when (peso) {
+            500 -> R.font.manrope_500
+            600 -> R.font.manrope_600
+            700 -> R.font.manrope_700
+            else -> R.font.manrope_400
+        }
+        val t = try {
+            context.resources.getFont(res)
+        } catch (e: Exception) {
+            Typeface.create("sans-serif", Typeface.NORMAL)
+        }
+        cache[peso] = t
+        return t
+    }
+}
+
 fun Context.label(
     text: String,
     sizeSp: Number,
@@ -96,19 +121,22 @@ fun Context.label(
     bold: Boolean = false,
     letterSpacing: Float = 0f
 ): TextView = TextView(this).apply {
+    val ctx = this@label
     this.text = text
     setTextColor(color)
     setTextSize(TypedValue.COMPLEX_UNIT_SP, sizeSp.toFloat())
-    typeface = if (bold) Typeface.create("sans-serif-medium", Typeface.BOLD)
-    else Typeface.create("sans-serif", Typeface.NORMAL)
+    typeface = Fuente.de(ctx, if (bold) 600 else 400)
     if (letterSpacing != 0f) this.letterSpacing = letterSpacing
     includeFontPadding = false
 }
 
-fun Context.number(text: String, sizeSp: Number, color: Int = Pal.text): TextView =
-    label(text, sizeSp, color, true).apply {
-        typeface = Typeface.create("sans-serif-light", Typeface.NORMAL)
+fun Context.number(text: String, sizeSp: Number, color: Int = Pal.text): TextView {
+    val ctx = this
+    return label(text, sizeSp, color, true).apply {
+        // Cifras en Manrope 500: sin el peso light sintetizado de antes.
+        typeface = Fuente.de(ctx, 500)
     }
+}
 
 fun Context.row(): LinearLayout = LinearLayout(this).apply {
     orientation = LinearLayout.HORIZONTAL
@@ -230,7 +258,7 @@ class RingView(context: Context) : View(context) {
 
         bigPaint.color = Pal.text
         bigPaint.textAlign = Paint.Align.CENTER
-        bigPaint.typeface = Typeface.create("sans-serif-light", Typeface.NORMAL)
+        bigPaint.typeface = Fuente.de(context, 500)
         bigPaint.textSize = size * 0.20f
         val hasSmall = smallText.isNotEmpty()
         val bigY = cy + if (hasSmall) -size * 0.02f else bigPaint.textSize * 0.34f
@@ -239,7 +267,7 @@ class RingView(context: Context) : View(context) {
         if (hasSmall) {
             smallPaint.color = Pal.textDim
             smallPaint.textAlign = Paint.Align.CENTER
-            smallPaint.typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+            smallPaint.typeface = Fuente.de(context, 600)
             smallPaint.textSize = size * 0.075f
             canvas.drawText(smallText, cx, bigY + bigPaint.textSize * 0.34f + smallPaint.textSize * 1.6f, smallPaint)
         }

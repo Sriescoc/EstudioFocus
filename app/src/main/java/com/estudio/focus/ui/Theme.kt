@@ -168,10 +168,12 @@ fun Context.section(text: String): TextView =
     label(text.uppercase(), Theme.T.caption, Theme.textFaint, true, 0.10f)
 
 /** Numero grande, ligero, para cifras que importan. */
-fun Context.number(text: String, size: Float = Theme.T.display, color: Int = Theme.text): TextView =
-    label(text, size, color, false).apply {
-        typeface = Typeface.create("sans-serif-light", Typeface.NORMAL)
+fun Context.number(text: String, size: Float = Theme.T.display, color: Int = Theme.text): TextView {
+    val ctx = this
+    return label(text, size, color, false).apply {
+        typeface = Fuente.de(ctx, 500)
     }
+}
 
 /** Tarjeta: superficie + borde de 1 px, con aire adentro. */
 fun Context.cardBox(padH: Int = Theme.Sp.l, padV: Int = Theme.Sp.l, top: Int = 0, bottom: Int = Theme.Sp.m): LinearLayout =
