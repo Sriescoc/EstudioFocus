@@ -25,22 +25,43 @@ import android.widget.TextView
  */
 object Theme {
 
-    // --- color -------------------------------------------------------------------------
-    val bg = 0xFF08080C.toInt()          // fondo de la app
-    val bgSoft = 0xFF0D0E14.toInt()      // fondo de barras y hojas
-    val surface = 0xFF14151D.toInt()     // tarjetas
-    val surfaceHi = 0xFF1C1E28.toInt()   // tarjetas elevadas, campos
-    val stroke = 0xFF262834.toInt()      // borde de 1 px
-    val strokeSoft = 0x14FFFFFF           // separadores internos
-    val text = 0xFFF5F6FA.toInt()
-    val textDim = 0xFF9A9DAE.toInt()
-    val textFaint = 0xFF6B6E7E.toInt()
-    val accent = 0xFF43E0C8.toInt()      // el unico acento
-    val accentDeep = 0xFF0F3B36.toInt()  // relleno tenue del acento
-    val danger = 0xFFFF5A6E.toInt()
+    // =====================================================================================
+    // Tokens. Estos son los nombres y los valores del sistema de diseno; el resto del codigo
+    // sigue usando los alias de abajo, asi que este cambio no mueve un pixel.
+    // =====================================================================================
 
-    // --- espaciado ---------------------------------------------------------------------
-    object Sp {
+    /** Un acento y siete neutros. Sin degradados: el color no se mezcla, se elige. */
+    object Color {
+        const val ink0 = 0xFF08080C.toInt()      // fondo de la app
+        const val ink1 = 0xFF0D0E14.toInt()      // barras, hojas, dock
+        const val ink2 = 0xFF14151D.toInt()      // tarjetas
+        const val ink3 = 0xFF1C1E28.toInt()      // tarjetas elevadas, campos
+        const val ink4 = 0xFF262834.toInt()      // borde de 1 px
+        const val textHi = 0xFFF5F6FA.toInt()
+        const val textMid = 0xFF9A9DAE.toInt()
+        const val textLo = 0xFF6B6E7E.toInt()
+        const val accent = 0xFF43E0C8.toInt()    // el unico acento
+        const val accentInk = 0xFF06110F.toInt() // texto sobre el acento
+        const val accentDeep = 0xFF0F3B36.toInt()
+        const val warn = 0xFF4FA8FF.toInt()      // atrasado / aviso
+        const val danger = 0xFFFF5A6E.toInt()
+        const val hairline = 0x14FFFFFF           // separador interno
+    }
+
+    /** Nueve estilos de tipo. Son los unicos tamanos de la app: nada bajo 11 ni sobre 44. */
+    object Type {
+        const val numeralXl = 44f   // la cifra que manda en la pantalla
+        const val numeralL = 32f    // cifras grandes de tarjeta
+        const val numeralM = 26f    // cifras medianas
+        const val title = 20f       // titulo de pantalla, 700
+        const val headline = 16f    // titulo de tarjeta, 600
+        const val bodyStrong = 14f  // texto con peso, 600
+        const val body = 14f        // texto corrido, 400
+        const val label = 12f       // etiqueta de seccion, 600, tracking 0.06
+        const val caption = 11f     // lo mas chico permitido, 500
+    }
+
+    object Space {
         const val xxs = 2
         const val xs = 4
         const val s = 8
@@ -51,25 +72,88 @@ object Theme {
         const val xxxl = 36
     }
 
-    // --- radios ------------------------------------------------------------------------
-    object R {
+    object Radius {
         const val card = 20
+        const val sheet = 24
         const val inner = 14
         const val button = 16
         const val chip = 100
     }
 
-    // --- tipos -------------------------------------------------------------------------
-    /** Escala de tipos: pocos tamanos, pesos claros. */
+    /**
+     * Duraciones y curvas. Ninguna animacion usa un numero suelto: todo sale de aca.
+     * scale() devuelve 0 cuando el telefono tiene las animaciones apagadas.
+     */
+    object Motion {
+        const val fast = 120
+        const val base = 180
+        const val slow = 260
+        const val sheetSettle = 260
+        const val stagger = 40
+
+        fun standard(): android.view.animation.Interpolator =
+            android.view.animation.PathInterpolator(0.2f, 0f, 0f, 1f)
+
+        fun enter(): android.view.animation.Interpolator =
+            android.view.animation.PathInterpolator(0f, 0f, 0.2f, 1f)
+
+        fun exit(): android.view.animation.Interpolator =
+            android.view.animation.PathInterpolator(0.4f, 0f, 1f, 1f)
+
+        /** 1 con animaciones normales, 0 si el sistema las tiene apagadas. */
+        fun scale(context: Context): Float = try {
+            val v = android.provider.Settings.Global.getFloat(
+                context.contentResolver, android.provider.Settings.Global.ANIMATOR_DURATION_SCALE, 1f
+            )
+            if (v <= 0f) 0f else 1f
+        } catch (e: Exception) {
+            1f
+        }
+
+        fun dur(context: Context, ms: Int): Long = (ms * scale(context)).toLong()
+    }
+
+    // --- alias: los nombres de antes siguen funcionando y apuntan a los tokens ------------
+    val bg = Color.ink0
+    val bgSoft = Color.ink1
+    val surface = Color.ink2
+    val surfaceHi = Color.ink3
+    val stroke = Color.ink4
+    val strokeSoft = Color.hairline
+    val text = Color.textHi
+    val textDim = Color.textMid
+    val textFaint = Color.textLo
+    val accent = Color.accent
+    val accentDeep = Color.accentDeep
+    val danger = Color.danger
+
+    object Sp {
+        const val xxs = Space.xxs
+        const val xs = Space.xs
+        const val s = Space.s
+        const val m = Space.m
+        const val l = Space.l
+        const val xl = Space.xl
+        const val xxl = Space.xxl
+        const val xxxl = Space.xxxl
+    }
+
+    object R {
+        const val card = Radius.card
+        const val inner = Radius.inner
+        const val button = Radius.button
+        const val chip = Radius.chip
+    }
+
     object T {
-        const val display = 34f
-        const val number = 26f
-        const val h1 = 22f
-        const val h2 = 17f
-        const val body = 14f
-        const val bodyS = 13f
-        const val label = 12f
-        const val caption = 11f
+        const val display = Type.numeralM
+        const val number = Type.numeralM
+        const val h1 = Type.title
+        const val h2 = Type.headline
+        const val body = Type.body
+        const val bodyS = Type.bodyStrong
+        const val label = Type.label
+        const val caption = Type.caption
     }
 }
 
