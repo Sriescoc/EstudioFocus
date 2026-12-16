@@ -6,6 +6,7 @@ import android.os.Bundle
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
+import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ScrollView
@@ -68,11 +69,14 @@ class CourseActivity : Activity() {
         }
         cover.addView(scrim)
 
-        val back = label("\u2190", Theme.Type.title, Theme.Color.textHi, true).apply {
+        val back = FrameLayout(this).apply {
             background = pressable(outlined(0x66000000, 40, 1f, 0x33FFFFFF))
-            setPadding(dp(11), dp(5), dp(13), dp(7))
+            setPadding(dp(8), dp(8), dp(8), dp(8))
             isClickable = true
             setOnClickListener { finish() }
+            addView(AppIcon(this@CourseActivity, AppIcon.BACK).apply {
+                tint = Theme.Color.textHi
+            })
         }
         val backLp = android.widget.FrameLayout.LayoutParams(
             ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT
@@ -195,25 +199,39 @@ class CourseActivity : Activity() {
     }
 
     private fun chip(n: Int, isDone: Boolean, onClick: () -> Unit): View {
-        val tv = label(if (isDone) "\u2713" else n.toString(), Theme.Type.bodyStrong, if (isDone) 0xFF08080F.toInt() else Theme.Color.textMid, true).apply {
-            gravity = Gravity.CENTER
+        val host = FrameLayout(this).apply {
             background = pressable(
                 if (isDone) rounded(Theme.accent, Theme.R.inner)
                 else outlined(Theme.surfaceHi, Theme.R.inner, 1f, Theme.stroke)
             )
             isClickable = true
             setOnClickListener {
-                it.animate().scaleX(0.88f).scaleY(0.88f).setDuration(70).withEndAction {
-                    it.animate().scaleX(1f).scaleY(1f).setDuration(110).start()
-                }.start()
+                it.animate().scaleX(0.88f).scaleY(0.88f)
+                    .setDuration(Theme.Motion.dur(this@CourseActivity, Theme.Motion.press)).withEndAction {
+                        it.animate().scaleX(1f).scaleY(1f)
+                            .setDuration(Theme.Motion.dur(this@CourseActivity, Theme.Motion.fast)).start()
+                    }.start()
                 onClick()
             }
+            layoutParams = LinearLayout.LayoutParams(dp(56), dp(46)).apply {
+                marginEnd = dp(8)
+                bottomMargin = dp(8)
+            }
         }
-        val lp = LinearLayout.LayoutParams(dp(56), dp(46)).apply {
-            marginEnd = dp(8)
-            bottomMargin = dp(8)
+        if (isDone) {
+            host.addView(AppIcon(this, AppIcon.CHECK).apply {
+                tint = 0xFF08080F.toInt()
+                sizeDp = 18
+                layoutParams = FrameLayout.LayoutParams(dp(18), dp(18), Gravity.CENTER)
+            })
+        } else {
+            host.addView(label(n.toString(), Theme.Type.bodyStrong, Theme.Color.textMid, true).apply {
+                gravity = Gravity.CENTER
+                layoutParams = FrameLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT
+                )
+            })
         }
-        tv.layoutParams = lp
-        return tv
+        return host
     }
 }

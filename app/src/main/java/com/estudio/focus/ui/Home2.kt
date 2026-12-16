@@ -7,7 +7,6 @@ import android.view.MotionEvent
 import android.view.VelocityTracker
 import android.view.View
 import android.view.ViewConfiguration
-import android.view.animation.DecelerateInterpolator
 import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.ScrollView
@@ -73,7 +72,7 @@ class DragSheet(context: Context) : FrameLayout(context) {
         translationY = if (estabaAbierta) expandedY else collapsedY
         ready = true
         // Ya tiene posicion: recien ahora aparece.
-        if (alpha < 1f) animate().alpha(1f).setDuration(140).start()
+        if (alpha < 1f) animate().alpha(1f).setDuration(Theme.Motion.dur(context, Theme.Motion.pressOut)).start()
     }
 
     fun open(animate: Boolean = true) {
@@ -83,8 +82,9 @@ class DragSheet(context: Context) : FrameLayout(context) {
         if (animate) {
             // Una sola pasada de 260 ms con una curva que frena al final: sin rebote y sin
             // parada intermedia, que era lo que se sentia como un enganche.
-            animate().translationY(expandedY).setDuration(260)
-                .setInterpolator(android.view.animation.PathInterpolator(0.2f, 0f, 0f, 1f))
+            animate().translationY(expandedY)
+                .setDuration(Theme.Motion.dur(context, Theme.Motion.slow))
+                .setInterpolator(Theme.Motion.standard())
                 .withEndAction { onOpened?.invoke() }.start()
         } else {
             translationY = expandedY
@@ -94,8 +94,9 @@ class DragSheet(context: Context) : FrameLayout(context) {
 
     fun close() {
         if (!ready) return
-        animate().translationY(collapsedY).setDuration(240)
-            .setInterpolator(DecelerateInterpolator()).withEndAction { onClosed?.invoke() }.start()
+        animate().translationY(collapsedY)
+            .setDuration(Theme.Motion.dur(context, Theme.Motion.slow))
+            .setInterpolator(Theme.Motion.standard()).withEndAction { onClosed?.invoke() }.start()
     }
 
     fun toggle() {
@@ -173,9 +174,9 @@ fun staggerIn(views: List<View>) {
         v.alpha = 0f
         v.translationY = v.context.dp(18).toFloat()
         v.animate().alpha(1f).translationY(0f)
-            .setStartDelay(60L + i * 55L)
-            .setDuration(260L)
-            .setInterpolator(DecelerateInterpolator())
+            .setStartDelay((Theme.Motion.staggerBase + i * Theme.Motion.staggerStep).toLong())
+            .setDuration(Theme.Motion.dur(context, Theme.Motion.slow))
+            .setInterpolator(Theme.Motion.standard())
             .start()
     }
 }
@@ -214,7 +215,7 @@ class SegmentedDock(context: Context) : FrameLayout(context) {
             }
             item.addView(NavIcon(context, icons[i]).apply {
                 tint = Theme.textDim
-                layoutParams = LinearLayout.LayoutParams(context.dp(18), context.dp(18))
+                layoutParams = LinearLayout.LayoutParams(context.dp(24), context.dp(24))
                     .apply { marginEnd = context.dp(6) }
             })
             item.addView(context.label(labels[i], Theme.T.label, Theme.textDim, true))
@@ -239,14 +240,16 @@ class SegmentedDock(context: Context) : FrameLayout(context) {
             val icon = items[i].getChildAt(0) as NavIcon
             val text = items[i].getChildAt(1) as android.widget.TextView
             icon.tint = if (on) Theme.accent else Theme.textDim
+            icon.filled = on
             text.setTextColor(if (on) Theme.text else Theme.textDim)
             icon.animate().scaleX(if (on) 1.15f else 1f).scaleY(if (on) 1.15f else 1f)
-                .setDuration(180).start()
+                .setDuration(Theme.Motion.dur(context, Theme.Motion.base)).start()
         }
         val target = index * itemWidth
         if (animate) {
-            indicator.animate().translationX(target).setDuration(260)
-                .setInterpolator(DecelerateInterpolator()).start()
+            indicator.animate().translationX(target)
+                .setDuration(Theme.Motion.dur(context, Theme.Motion.slow))
+                .setInterpolator(Theme.Motion.standard()).start()
         } else {
             indicator.translationX = target
         }

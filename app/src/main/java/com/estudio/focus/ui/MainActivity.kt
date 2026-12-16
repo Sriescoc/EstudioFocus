@@ -349,8 +349,9 @@ class MainActivity : Activity() {
         // Arranque: la app entra con un fundido y un desplazamiento corto, no de golpe.
         root.alpha = 0f
         root.translationY = dp(12).toFloat()
-        root.animate().alpha(1f).translationY(0f).setDuration(280)
-            .setInterpolator(android.view.animation.DecelerateInterpolator())
+        root.animate().alpha(1f).translationY(0f)
+            .setDuration(Theme.Motion.dur(this, Theme.Motion.slow))
+            .setInterpolator(Theme.Motion.standard())
             .start()
     }
 
@@ -650,12 +651,14 @@ class MainActivity : Activity() {
     /** Latido suave del boton mientras corre una sesion. */
     private fun pulse(v: View) {
         if (!v.isAttachedToWindow) return
-        v.animate().scaleX(1.02f).scaleY(1.02f).setDuration(900)
-            .setInterpolator(android.view.animation.AccelerateDecelerateInterpolator())
+        v.animate().scaleX(1.02f).scaleY(1.02f)
+            .setDuration(Theme.Motion.dur(this, Theme.Motion.pulse))
+            .setInterpolator(Theme.Motion.pulseCurve())
             .withEndAction {
                 if (!v.isAttachedToWindow) return@withEndAction
-                v.animate().scaleX(1f).scaleY(1f).setDuration(900)
-                    .setInterpolator(android.view.animation.AccelerateDecelerateInterpolator())
+                v.animate().scaleX(1f).scaleY(1f)
+                    .setDuration(Theme.Motion.dur(this, Theme.Motion.pulse))
+                    .setInterpolator(Theme.Motion.pulseCurve())
                     .withEndAction { pulse(v) }.start()
             }.start()
     }
@@ -1108,8 +1111,12 @@ class MainActivity : Activity() {
         )
         for (a in allowed) {
             val rowItem = row().apply { setPadding(0, dp(4), 0, dp(4)) }
-            rowItem.addView(label("\u2713", Theme.Type.bodyStrong, Theme.Color.accent, true).apply {
-                setPadding(0, 0, dp(8), 0)
+            rowItem.addView(AppIcon(this, AppIcon.CHECK).apply {
+                tint = Theme.Color.accent
+                sizeDp = 16
+                layoutParams = LinearLayout.LayoutParams(dp(16), dp(16)).apply {
+                    marginEnd = dp(8); topMargin = dp(2)
+                }
             })
             rowItem.addView(label(a, Theme.Type.body, Theme.Color.textHi))
             allow.addView(rowItem)

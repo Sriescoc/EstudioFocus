@@ -90,6 +90,18 @@ object Theme {
         const val slow = 260
         const val sheetSettle = 260
         const val stagger = 40
+        // Duraciones nombradas: ninguna animacion usa un numero suelto.
+        const val press = 90
+        const val pressOut = 140
+        const val enter = 220
+        const val enterLong = 320
+        const val count = 420
+        const val countLong = 760
+        const val ring = 500
+        const val bar = 800
+        const val pulse = 900
+        const val staggerBase = 60
+        const val staggerStep = 55
 
         fun standard(): android.view.animation.Interpolator =
             android.view.animation.PathInterpolator(0.2f, 0f, 0f, 1f)
@@ -99,6 +111,14 @@ object Theme {
 
         fun exit(): android.view.animation.Interpolator =
             android.view.animation.PathInterpolator(0.4f, 0f, 1f, 1f)
+
+        /** Curva del pulso largo del anillo: antes AccelerateDecelerate, ahora un token. */
+        fun pulseCurve(): android.view.animation.Interpolator =
+            android.view.animation.PathInterpolator(0.4f, 0f, 0.6f, 1f)
+
+        /** Frenada un poco mas marcada para los numeros: antes DecelerateInterpolator(1.7). */
+        fun overshoot(): android.view.animation.Interpolator =
+            android.view.animation.DecelerateInterpolator(1.7f)
 
         /** 1 con animaciones normales, 0 si el sistema las tiene apagadas. */
         fun scale(context: Context): Float = try {
@@ -227,12 +247,14 @@ fun View.pressFeedback(scale: Float = 0.97f) {
     setOnTouchListener { v, event ->
         when (event.actionMasked) {
             MotionEvent.ACTION_DOWN -> {
-                v.animate().scaleX(scale).scaleY(scale).setDuration(90)
-                    .setInterpolator(DecelerateInterpolator()).start()
+                v.animate().scaleX(scale).scaleY(scale)
+                    .setDuration(Theme.Motion.dur(v.context, Theme.Motion.press))
+                    .setInterpolator(Theme.Motion.standard()).start()
             }
             MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
-                v.animate().scaleX(1f).scaleY(1f).setDuration(140)
-                    .setInterpolator(DecelerateInterpolator()).start()
+                v.animate().scaleX(1f).scaleY(1f)
+                    .setDuration(Theme.Motion.dur(v.context, Theme.Motion.pressOut))
+                    .setInterpolator(Theme.Motion.standard()).start()
                 if (event.actionMasked == MotionEvent.ACTION_UP) {
                     v.performHapticFeedback(
                         if (Build.VERSION.SDK_INT >= 30) HapticFeedbackConstants.CONFIRM
@@ -249,12 +271,12 @@ fun View.pressFeedback(scale: Float = 0.97f) {
 fun View.enterScreen(delay: Long = 0L) {
     alpha = 0f
     translationY = context.dp(10).toFloat()
-    animate().alpha(1f).translationY(0f).setDuration(220)
-        .setStartDelay(delay).setInterpolator(DecelerateInterpolator()).start()
+    animate().alpha(1f).translationY(0f).setDuration(Theme.Motion.dur(context, Theme.Motion.enter))
+        .setStartDelay(delay).setInterpolator(Theme.Motion.standard()).start()
 }
 
 /** Contador que sube o baja hasta el numero nuevo en vez de saltar. */
-fun TextView.countTo(target: Int, suffix: String = "", duration: Long = 420) {
+fun TextView.countTo(target: Int, suffix: String = "", duration: Long = -1L) {
     val from = (tag as? Int) ?: target
     tag = target
     if (from == target) {
@@ -262,8 +284,8 @@ fun TextView.countTo(target: Int, suffix: String = "", duration: Long = 420) {
         return
     }
     val anim = android.animation.ValueAnimator.ofInt(from, target)
-    anim.duration = duration
-    anim.interpolator = DecelerateInterpolator()
+    anim.duration = if (duration > 0) duration else Theme.Motion.dur(context, Theme.Motion.count)
+    anim.interpolator = Theme.Motion.standard()
     anim.addUpdateListener { a ->
         text = "${a.animatedValue}$suffix"
     }

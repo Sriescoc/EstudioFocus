@@ -126,7 +126,9 @@ fun Context.col(): LinearLayout = LinearLayout(this).apply {
 fun View.fadeUp(delay: Long = 0L) {
     alpha = 0f
     translationY = context.dp(14).toFloat()
-    animate().alpha(1f).translationY(0f).setDuration(320).setStartDelay(delay).start()
+    animate().alpha(1f).translationY(0f)
+        .setDuration(Theme.Motion.dur(context, Theme.Motion.enterLong))
+        .setStartDelay(delay).setInterpolator(Theme.Motion.standard()).start()
 }
 
 /** Anillo de cuenta regresiva dibujado a mano (sin dependencias). */
@@ -139,13 +141,13 @@ class RingView(context: Context) : View(context) {
         }
 
     /** Mueve el arco hasta la fraccion nueva en vez de saltar. */
-    fun animateTo(target: Float, duration: Long = 500) {
+    fun animateTo(target: Float, duration: Long = -1L) {
         val from = fraction
         val to = target.coerceIn(0f, 1f)
         if (from == to) return
         val anim = android.animation.ValueAnimator.ofFloat(from, to)
-        anim.duration = duration
-        anim.interpolator = android.view.animation.DecelerateInterpolator()
+        anim.duration = if (duration > 0) duration else Theme.Motion.dur(context, Theme.Motion.ring)
+        anim.interpolator = Theme.Motion.standard()
         anim.addUpdateListener { a -> fraction = a.animatedValue as Float }
         anim.start()
     }
@@ -174,8 +176,8 @@ class RingView(context: Context) : View(context) {
     fun pulseBall() {
         ballAnim?.cancel()
         ballAnim = android.animation.ValueAnimator.ofFloat(0f, 1f).apply {
-            duration = 900
-            interpolator = android.view.animation.DecelerateInterpolator()
+            duration = Theme.Motion.dur(context, Theme.Motion.pulse)
+            interpolator = Theme.Motion.pulseCurve()
             addUpdateListener { a ->
                 ballT = a.animatedValue as Float
                 invalidate()
@@ -250,14 +252,14 @@ class RingView(context: Context) : View(context) {
 }
 
 /** Sube un numero desde cero hasta el valor final, con la misma curva en toda la app. */
-fun countUp(view: TextView, target: Int, prefix: String = "", suffix: String = "", duration: Long = 760) {
+fun countUp(view: TextView, target: Int, prefix: String = "", suffix: String = "", duration: Long = -1L) {
     if (target <= 0) {
         view.text = "$prefix$target$suffix"
         return
     }
     val anim = android.animation.ValueAnimator.ofInt(0, target)
-    anim.duration = duration
-    anim.interpolator = android.view.animation.DecelerateInterpolator(1.7f)
+    anim.duration = if (duration > 0) duration else Theme.Motion.dur(view.context, Theme.Motion.countLong)
+    anim.interpolator = Theme.Motion.overshoot()
     anim.addUpdateListener { a -> view.text = "$prefix${a.animatedValue as Int}$suffix" }
     view.setTag(0x7F0F0001, anim)
     anim.start()
@@ -280,13 +282,13 @@ class BarView(context: Context) : View(context) {
         }
 
     /** Llena la barra desde donde esta hasta el valor nuevo. */
-    fun animateTo(target: Float, duration: Long = 800) {
+    fun animateTo(target: Float, duration: Long = -1L) {
         val from = progress
         val to = target.coerceIn(0f, 1f)
         if (from == to) return
         val anim = android.animation.ValueAnimator.ofFloat(from, to)
-        anim.duration = duration
-        anim.interpolator = android.view.animation.DecelerateInterpolator()
+        anim.duration = if (duration > 0) duration else Theme.Motion.dur(context, Theme.Motion.bar)
+        anim.interpolator = Theme.Motion.standard()
         anim.addUpdateListener { a -> progress = a.animatedValue as Float }
         anim.start()
     }
@@ -385,6 +387,14 @@ class AppIcon(context: Context, var kind: Int) : View(context) {
             invalidate()
         }
 
+    /** Lado del icono en dp. El trazo no cambia: 1.75dp en todos los tamanos. */
+    var sizeDp: Int = 24
+        set(value) {
+            field = value
+            requestLayout()
+            invalidate()
+        }
+
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE
         strokeCap = Paint.Cap.ROUND
@@ -392,7 +402,8 @@ class AppIcon(context: Context, var kind: Int) : View(context) {
     }
 
     companion object {
-        const val GEAR = 0
+        const val SLIDERS = 0
+        const val GEAR = SLIDERS
         const val CHEVRON = 1
         const val CHECK = 2
         const val BACK = 3
@@ -405,29 +416,26 @@ class AppIcon(context: Context, var kind: Int) : View(context) {
     }
 
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
-        setMeasuredDimension(context.dp(24), context.dp(24))
+        setMeasuredDimension(context.dp(sizeDp), context.dp(sizeDp))
     }
 
     override fun onDraw(canvas: Canvas) {
         val w = width.toFloat()
         val h = height.toFloat()
         paint.color = tint
-        paint.strokeWidth = h * 0.083f
+        // Un solo grosor de trazo en toda la app: 1.75dp, sin importar el tamano del icono.
+        paint.strokeWidth = dpx(1.75f)
         paint.style = Paint.Style.STROKE
         val cx = w / 2f
         val cy = h / 2f
         when (kind) {
-            GEAR -> {
-                val r = w * 0.20f
-                canvas.drawCircle(cx, cy, r, paint)
-                for (i in 0 until 8) {
-                    val a = Math.toRadians(i * 45.0)
-                    val x1 = cx + (r + h * 0.06f) * Math.cos(a).toFloat()
-                    val y1 = cy + (r + h * 0.06f) * Math.sin(a).toFloat()
-                    val x2 = cx + (r + h * 0.16f) * Math.cos(a).toFloat()
-                    val y2 = cy + (r + h * 0.16f) * Math.sin(a).toFloat()
-                    canvas.drawLine(x1, y1, x2, y2, paint)
-                }
+            SLIDERS -> {
+                // Tres lineas con su perilla: se lee como ajustes, no como un sol.
+                val ys = floatArrayOf(h * 0.28f, h * 0.50f, h * 0.72f)
+                val knobs = floatArrayOf(w * 0.64f, w * 0.38f, w * 0.60f)
+                for (i in 0 until 3) canvas.drawLine(w * 0.18f, ys[i], w * 0.82f, ys[i], paint)
+                paint.style = Paint.Style.FILL
+                for (i in 0 until 3) canvas.drawCircle(knobs[i], ys[i], dpx(2.1f), paint)
             }
             CHEVRON -> {
                 val p = android.graphics.Path()
@@ -501,18 +509,26 @@ class NavIcon(context: Context, private val kind: Int) : View(context) {
             invalidate()
         }
 
+    /** El item elegido del dock usa la version rellena de la misma forma. */
+    var filled: Boolean = false
+        set(value) {
+            if (field == value) return
+            field = value
+            invalidate()
+        }
+
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
 
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
-        setMeasuredDimension(context.dp(22), context.dp(22))
+        setMeasuredDimension(context.dp(24), context.dp(24))
     }
 
     override fun onDraw(canvas: Canvas) {
         val w = width.toFloat()
         val h = height.toFloat()
         paint.color = tint
-        paint.style = Paint.Style.STROKE
-        paint.strokeWidth = h * 0.11f
+        paint.style = if (filled) Paint.Style.FILL_AND_STROKE else Paint.Style.STROKE
+        paint.strokeWidth = if (filled) dpx(3.4f) else dpx(1.75f)
         paint.strokeCap = Paint.Cap.ROUND
         when (kind) {
             0 -> { // hoy: anillo con punto
@@ -542,7 +558,7 @@ class NavIcon(context: Context, private val kind: Int) : View(context) {
                     w * 0.18f, bodyTop, w * 0.82f, h * 0.88f,
                     w * 0.1f, w * 0.1f, paint
                 )
-                paint.style = Paint.Style.STROKE
+                paint.style = if (filled) Paint.Style.FILL_AND_STROKE else Paint.Style.STROKE
                 val r = w * 0.22f
                 canvas.drawArc(
                     w * 0.5f - r, h * 0.14f, w * 0.5f + r, h * 0.14f + 2 * r,
