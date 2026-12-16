@@ -722,9 +722,6 @@ class MascotView(context: Context) : FrameLayout(context) {
         }
     }
 
-    /** Foco vertical del recorte: 32% desde arriba. Video y foto usan el mismo. */
-    private val focoY = 0.32f
-
     private fun escalaX(): Float = Math.max(width.toFloat() / videoW, height.toFloat() / videoH)
 
     private fun escalaY(): Float = Math.max(width.toFloat() / videoW, height.toFloat() / videoH)
@@ -742,9 +739,8 @@ class MascotView(context: Context) : FrameLayout(context) {
             else Math.max(width.toFloat() / b.width, height.toFloat() / b.height)
             val dw = b.width * k
             val dh = b.height * k
-            // La foto se recorta con la misma transformada que el video, foco incluido.
-            val l = if (fit) (width - dw) / 2f else (width - dw) / 2f
-            val t = if (fit) (height - dh) / 2f else (height - dh) * focoY
+            val l = (width - dw) / 2f
+            val t = (height - dh) / 2f
             canvas.drawBitmap(b, null, RectF(l, t, l + dw, t + dh), null)
         }
         val texto = aviso ?: return
@@ -762,17 +758,21 @@ class MascotView(context: Context) : FrameLayout(context) {
     /** Escala el video para llenar la tarjeta sin deformarlo (recorta los bordes). */
     private fun crop() {
         if (videoW <= 0 || videoH <= 0 || width <= 0 || height <= 0) return
+        // La superficie del TextureView ya viene escalada al tamano de la vista: aca solo se
+        // corrige la diferencia de proporcion. Escalar por el factor de "cover" real ampliaba
+        // el cuadro al doble y dejaba la cara fuera de lugar.
+        val vista = width.toFloat() / height.toFloat()
+        val video = videoW.toFloat() / videoH.toFloat()
+        val k = video / vista
         val m = Matrix()
         if (fit) {
-            // El cuadro completo, centrado: lo que sobra queda del color del fondo.
-            val k = Math.min(width.toFloat() / videoW, height.toFloat() / videoH)
-            m.setScale(k, k)
-            m.postTranslate((width - videoW * k) / 2f, (height - videoH * k) / 2f)
+            val kf = Math.min(width.toFloat() / videoW, height.toFloat() / videoH)
+            m.setScale(kf, kf)
+            m.postTranslate((width - videoW * kf) / 2f, (height - videoH * kf) / 2f)
+        } else if (k > 1f) {
+            m.setScale(k, 1f, width / 2f, height / 2f)
         } else {
-            // Recorte uniforme (cover) con el foco al 32% desde arriba: la cara del personaje
-            // queda en el tercio de arriba en vez de centrada, y la foto usa la misma cuenta.
-            m.setScale(escalaX(), escalaY())
-            m.postTranslate(desplazamientoX(), desplazamientoY())
+            m.setScale(1f, 1f / k, width / 2f, height / 2f)
         }
         texture.setTransform(m)
     }
