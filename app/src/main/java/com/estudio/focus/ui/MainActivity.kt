@@ -268,9 +268,10 @@ class MainActivity : Activity() {
     private fun tick() {
         val r = ring ?: return
         val st = Schedule.status(state)
-        // La hora y el descanso van en la franja, al lado del anillo chico: adentro de un anillo
-        // de 34 dp no entra texto.
-        val reloj = anilloGrande(st) + " · " + anilloChico(st)
+        // La hora va en la franja, al lado del anillo chico: adentro de un anillo de 32 dp no
+        // entra texto. El "para el descanso" no cabe en una fila con el resto, y el anillo ya lo
+        // dice.
+        val reloj = anilloGrande(st)
         if (tvReloj?.text?.toString() != reloj) tvReloj?.text = reloj
         // El anillo es el tiempo transcurrido del tramo: al empezar la sesion esta vacio y se va
         // llenando. Antes se llenaba al reves y a los diez segundos se veia como terminado.
@@ -724,7 +725,6 @@ class MainActivity : Activity() {
             ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT
         ))
 
-        col.addView(headerRow(lineaDelDia()))
 
         // El heroe absorbe lo que sobra. Sin lengueta no hay nada flotando: alto disponible
         // menos la barra de la app, el anillo visible, los aires, el boton y la fila Siguiente.
@@ -818,44 +818,51 @@ class MainActivity : Activity() {
             handler.post(escenaTicker)
         }
 
-        // LA FRANJA. Todo lo que antes flotaba encima del dibujo vive aca, en una sola fila
-        // fuera de la escena: el anillo chico, la hora con el descanso, el nombre del lugar y el
-        // boton de terminar la sesion. Santiago lo pidio asi: "que se vea totalmente la escena,
-        // el temporizador en otra parte o pequeno en una parte". Nada tapa el dibujo.
+        // La escena toma todo el alto que queda: no hay encabezado arriba ni nada encima del
+        // dibujo. Santiago: "quita todo lo de arriba que dice EstudioFocus etc y esa info
+        // muevela a otra parte y asi puedes subir".
+        col.addView(hero)
+
+        // LA FRANJA, abajo y en una sola fila: el anillo chico, la hora con el descanso, el
+        // titulo de la sesion, el nombre del lugar, el boton de terminar sesion y el engranaje.
         val franja = row().apply {
             gravity = Gravity.CENTER_VERTICAL
             layoutParams = LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, dp(40)
-            ).apply { topMargin = dp(Theme.Sp.xs) }
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(44)
+            ).apply { topMargin = dp(Theme.Sp.s) }
         }
         ring = RingView(this).apply {
-            val size = dp(34)
+            val size = dp(32)
             layoutParams = LinearLayout.LayoutParams(size, size)
             fraction = 0f
-            // A 34 dp no entra texto adentro: la hora va al lado, en la franja.
+            // A 32 dp no entra texto adentro: la hora va al lado, en la franja.
             bigText = ""
             smallText = ""
             accentStart = if (st.locked) Theme.accent else Theme.stroke
             accentEnd = if (st.locked) Theme.accent else Theme.stroke
         }
         franja.addView(ring)
-        tvReloj = label(anilloGrande(st) + " · " + anilloChico(st), Theme.T.label, Theme.text, true)
-            .apply { setPadding(dp(10), 0, dp(8), 0) }
+        tvReloj = label(anilloGrande(st), Theme.T.label, Theme.text, true)
+            .apply { setPadding(dp(8), 0, dp(8), 0) }
         franja.addView(tvReloj)
-        // El nombre del lugar ya no va pegado abajo sobre el dibujo: va en la franja.
+        tvTitle = label(st.title, Theme.T.label, Theme.textDim, true).apply {
+            maxLines = 1
+            ellipsize = android.text.TextUtils.TruncateAt.END
+            layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+        }
+        franja.addView(tvTitle)
         val chip = label(phaseLabel(st), Theme.T.caption, Theme.textDim, true, 0.12f)
         chip.background = outlined(Theme.Color.black78, Theme.R.chip, 1, Theme.Color.white20)
-        chip.setPadding(dp(10), dp(5), dp(10), dp(5))
+        chip.setPadding(dp(8), dp(4), dp(8), dp(4))
         chip.visibility = if (phaseLabel(st).isEmpty()) View.GONE else View.VISIBLE
         tvPhase = chip
         franja.addView(chip)
-        franja.addView(View(this), LinearLayout.LayoutParams(0, 1, 1f))
-        // Con sesion en curso, salir es un toque, y ahora esta fuera de la escena.
+        // Con sesion en curso, salir es un toque, y ahora esta en la franja del pie.
         if (st.locked) {
-            franja.addView(label("Terminar la sesión", Theme.Type.caption, Theme.Color.textHi, true).apply {
+            franja.addView(label("Terminar", Theme.Type.caption, Theme.Color.textHi, true).apply {
                 gravity = Gravity.CENTER
                 background = pressable(outlined(Theme.Color.white10, Theme.R.chip, 1f, Theme.textDim))
-                setPadding(dp(12), 0, dp(12), 0)
+                setPadding(dp(10), 0, dp(10), 0)
                 isClickable = true
                 setOnClickListener {
                     Sound.play(R.raw.sf_session_end)
@@ -867,30 +874,34 @@ class MainActivity : Activity() {
                 }
             }, LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, dp(32)
-            ))
+            ).apply { marginStart = dp(6) })
         }
+        // El engranaje de Ajustes baja aca: estaba en el encabezado que se fue, y sin el no
+        // habria forma de llegar a Ajustes desde Hoy.
+        val gearBox = FrameLayout(this).apply {
+            background = pressable(rounded(Theme.surfaceHi, Theme.R.chip))
+            isClickable = true
+            setOnClickListener { showSettings() }
+            pressFeedback(0.92f)
+            layoutParams = LinearLayout.LayoutParams(dp(32), dp(32)).apply { marginStart = dp(6) }
+        }
+        gearBox.addView(AppIcon(this, AppIcon.GEAR).apply {
+            tint = Theme.textDim
+            layoutParams = FrameLayout.LayoutParams(dp(18), dp(18)).apply {
+                gravity = Gravity.CENTER
+            }
+        })
+        franja.addView(gearBox)
         col.addView(franja)
 
-        // Sin velo: el degradado negro que llegaba al 94 por ciento abajo tapaba media escena.
-        col.addView(hero)
-
-        // La sesion en palabras, fuera del dibujo: el titular y el subtitulo.
-        val textos = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(dp(12), dp(8), dp(12), dp(8))
-            background = rounded(Theme.Color.black78, 14)
-            layoutParams = LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
-            ).apply { topMargin = dp(Theme.Sp.s) }
-        }
-        tvTitle = label(st.title, Theme.Type.headline, Theme.text, true).apply { maxLines = 2 }
-        tvSub = label(st.subtitle, Theme.T.label, Theme.textDim).apply {
-            maxLines = 2
+        // La linea del dia no se pierde: va abajo, chica y en un solo renglon. Lleva la fecha
+        // del examen, que era lo unico de arriba que tenia que seguir a la vista en Hoy.
+        tvDia = label(lineaDelDia(), Theme.T.caption, Theme.textDim).apply {
+            setPadding(0, dp(6), 0, 0)
+            maxLines = 1
             ellipsize = android.text.TextUtils.TruncateAt.END
         }
-        textos.addView(tvTitle)
-        textos.addView(tvSub)
-        col.addView(textos)
+        col.addView(tvDia)
         ring?.animateTo(st.fraction)
 
         col.addView(View(this).apply {
