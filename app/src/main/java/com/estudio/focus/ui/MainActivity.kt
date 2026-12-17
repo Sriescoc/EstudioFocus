@@ -39,6 +39,7 @@ import com.estudio.focus.logic.Seed
 import com.estudio.focus.logic.Status
 import com.estudio.focus.logic.StudyCalendar
 import com.estudio.focus.model.AppState
+import com.estudio.focus.model.Course
 import com.estudio.focus.model.Levels
 import com.estudio.focus.service.BlockerService
 import java.text.SimpleDateFormat
