@@ -424,23 +424,22 @@ adb shell date 121518002026.00 || adb shell "su 0 date 121518002026.00" || true
 adb shell input keyevent KEYCODE_WAKEUP || true
 adb shell wm dismiss-keyguard || true
 sleep 2
-adb shell screenrecord --time-limit 34 --bit-rate 12000000 --size 720x1600 /sdcard/demo.mp4 &
+# VEINTICUATRO SEGUNDOS, que es lo que Santiago pidio: entre veinte y treinta. Antes eran
+# treinta y cuatro y el final abria la hoja de accesibilidad, que no es una animacion de la app.
+adb shell screenrecord --time-limit 26 --bit-rate 12000000 --size 720x1600 /sdcard/demo.mp4 &
 REC=$!
 sleep 2
 startapp -n $PKG/.ui.MainActivity --ez testlock true
 wait_for "MainActivity" || true
-sleep 7
-# Tres cambios de pestana seguidos: es la prueba de H7, no puede quedar un cuadro vacio.
+sleep 8
+# Los tres cambios de pestana seguidos: la transicion, el indicador del dock y los numeros que
+# cuentan al entrar a Avance. Sin abrir la hoja de ajustes.
 adb shell input tap 530 2228 || true
-sleep 2
+sleep 5
 adb shell input tap 880 2228 || true
-sleep 2
-adb shell input tap 190 2228 || true
-sleep 3
-adb shell input tap 530 2228 || true
-sleep 6
-adb shell input tap 210 2228 || true
 sleep 4
+adb shell input tap 190 2228 || true
+sleep 5
 wait $REC || true
 adb pull /sdcard/demo.mp4 shots/demo.mp4 || true
 if command -v ffmpeg >/dev/null 2>&1; then
