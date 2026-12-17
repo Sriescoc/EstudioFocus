@@ -32,6 +32,7 @@ class DragSheet(context: Context) : FrameLayout(context) {
     private var velocity: VelocityTracker? = null
     private val touchSlop = ViewConfiguration.get(context).scaledTouchSlop
     private var ready = false
+    private var ultimoAltoContenido = 0
 
     /** Avisa cuando la hoja queda abierta, para animar las tarjetas de adentro. */
     var onOpened: (() -> Unit)? = null
@@ -50,6 +51,15 @@ class DragSheet(context: Context) : FrameLayout(context) {
         ).apply { topMargin = context.dp(36) }
         contentHost.isVerticalScrollBarEnabled = false
         addView(contentHost)
+        // Cuando el contenido termina de medirse, la hoja se re-ancla: si no, se queda con el
+        // alto de la primera medicion y no aprovecha el 80% de la pantalla.
+        contentHost.viewTreeObserver.addOnGlobalLayoutListener {
+            val alto = contentHost.getChildAt(0)?.height ?: 0
+            if (alto > 0 && alto != ultimoAltoContenido) {
+                ultimoAltoContenido = alto
+                anclar()
+            }
+        }
         // Hasta saber donde va, la hoja no se muestra: nunca puede tapar el personaje.
         alpha = 0f
         handle.setOnTouchListener { _, ev -> onDrag(ev) }
