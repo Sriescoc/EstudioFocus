@@ -71,5 +71,6 @@ jobs:
             shots/*.png
             shots/demo.mp4
             shots/movimiento.mp4
+            shots/arranque.mp4
             logcat.txt
           if-no-files-found: warn

@@ -677,12 +677,12 @@ sleep 10
 adb shell am start -n $PKG/.ui.CourseActivity --es courseId corp_fin >/dev/null 2>&1 || true
 sleep 5
 adb shell input tap 179 996 >/dev/null 2>&1 || true
+# Deshacer se toca enseguida: la franja se vence a los cuatro segundos y sacar la captura tarda
+# mas que eso, asi que primero se toca y despues se fotografia el resultado.
 sleep 1
-shot 35-deshacer-en-video
-# Y se toca Deshacer antes de que la franja se venza a los cuatro segundos: es el retorno de
-# 180 ms de la ficha, lo unico que el disenador no puede ver en una captura quieta.
-adb shell input tap 880 2090 >/dev/null 2>&1 || true
-sleep 4
+adb shell input tap 876 2088 >/dev/null 2>&1 || true
+sleep 3
+shot 35-despues-de-deshacer
 wait $REC || true
 adb pull /sdcard/movimiento.mp4 shots/movimiento.mp4 || true
 
