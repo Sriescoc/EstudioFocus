@@ -2393,6 +2393,83 @@ object Sprite {
 
     )
 
+    /**
+     * EL ANCLA DE CADA PROP, POR POSE. Una pose puede llevar mas de un prop y cada uno apoya en
+     * una celda distinta de la mano, asi que el ancla no puede ser una sola por pose: va un mapa
+     * por pose, con el nombre del prop de catalogo como llave y la celda del bitmap que cae en
+     * MANOS como valor. Vacio quiere decir que esta pose no declara ancla propia para ese prop, y
+     * entonces manda [ANCLAS], que se queda como estaba para no mover nada de lo que ya dibuja.
+     *
+     * Las celdas las declara el catalogo cuando arma la accion; el sprite no las inventa.
+     */
+    val ANCLAS_POR_PROP: Array<Map<String, IntArray>> = arrayOf(
+        mapOf(),  // sentado_recto_leer
+        mapOf(),  // sentado_recto_comer
+        mapOf(),  // sentado_recto_escuchar
+        mapOf(),  // sentado_recto_ver_tele
+        mapOf(),  // sentado_recto_mirar_celular
+        mapOf(),  // sentado_activo_escribir
+        mapOf(),  // sentado_activo_computador
+        mapOf(),  // sentado_activo_jugar
+        mapOf(),  // de_pie_frente_pizarra
+        mapOf(),  // de_pie_frente_laboratorio
+        mapOf(),  // de_pie_frente_cocinar
+        mapOf(),  // de_pie_frente_regar
+        mapOf(),  // de_pie_frente_arreglarse
+        mapOf(),  // de_pie_perfil_pizarra
+        mapOf(),  // de_pie_perfil_laboratorio
+        mapOf(),  // de_pie_perfil_cocinar
+        mapOf(),  // de_pie_perfil_regar
+        mapOf(),  // de_pie_perfil_arreglarse
+        mapOf(),  // sentado_recto_perfil_leer
+        mapOf(),  // sentado_recto_perfil_comer
+        mapOf(),  // sentado_recto_perfil_escuchar
+        mapOf(),  // sentado_recto_perfil_ver_tele
+        mapOf(),  // sentado_recto_perfil_mirar_celular
+        mapOf(),  // caminando_frente_caminar
+        mapOf(),  // caminando_perfil_caminar
+        mapOf(),  // caminando_espaldas_caminar
+        mapOf(),  // recostado_perfil_dormir
+        mapOf(),  // recostado_perfil_mirar_celular
+        mapOf(),  // saltando_frente_celebrar
+        mapOf(),  // de_pie_frente_manos_adelante
+        mapOf(),  // de_pie_frente_esperando
+        mapOf(),  // de_pie_frente_mirar_arriba
+        mapOf(),  // de_pie_frente_agachado
+        mapOf(),  // de_pie_frente_plantar
+        mapOf(),  // de_pie_frente_abrir
+        mapOf(),  // de_pie_frente_barrer
+        mapOf(),  // de_pie_frente_audifonos
+        mapOf(),  // de_pie_frente_brazos_abiertos
+        mapOf(),  // de_pie_frente_celular
+        mapOf(),  // sentado_recto_mirar_ventana
+        mapOf(),  // sentado_recto_dormir
+        mapOf(),  // sentado_recto_bostezar
+        mapOf(),  // sentado_activo_mano_arriba
+        mapOf(),  // sentado_activo_manos_adelante
+        mapOf(),  // sentado_suelo_libro
+        mapOf(),  // sentado_suelo_plato
+        mapOf(),  // sentado_suelo_cuaderno
+        mapOf(),  // de_pie_frente_mano_a_la_cara
+        mapOf(),  // de_pie_perfil_apoyado
+        mapOf(),  // de_pie_perfil_manos_adelante
+        mapOf(),  // caminando_perfil_llevar
+        mapOf(),  // de_pie_perfil_mano_arriba
+        mapOf(),  // de_pie_perfil_escalera
+        mapOf(),  // de_pie_perfil_esperando
+        mapOf(),  // de_pie_perfil_celular
+        mapOf(),  // de_pie_perfil_audifonos
+        mapOf(),  // de_pie_perfil_mirar_arriba
+        mapOf(),  // de_pie_perfil_agachado
+        mapOf(),  // recostado_perfil_leer
+        mapOf(),  // recostado_perfil_ver_tele
+        mapOf(),  // recostado_frente_estirarse
+    )
+
+    /** El ancla del prop en esa pose: la del mapa si esta, y si no la unica de [ANCLAS]. */
+    fun anclaDe(pose: Int, prop: String): IntArray =
+        ANCLAS_POR_PROP.getOrNull(pose)?.get(prop) ?: ANCLAS[pose]
+
     // ---- props: 13 props, 25 variantes resueltas (una por sitio de apoyo)
     // libro: 9 x 6, ancla (4, 4)
     val LIBRO_FRENTE = arrayOf(
@@ -2873,6 +2950,15 @@ object Sprite {
 
     private val VARIANTES_BITMAPS = arrayOf(LIBRO_FRENTE, PLATO_FRENTE, AUDIFONOS_FRENTE, MANDO_FRENTE, CELULAR_FRENTE, CUADERNO_FRENTE, LAPTOP_FRENTE, MANDO_FRENTE_2, TIZA_FRENTE, TUBO_FRENTE, SARTEN_FRENTE, REGADERA_FRENTE, CEPILLO_FRENTE, TIZA_PERFIL, TUBO_PERFIL, SARTEN_PERFIL, REGADERA_PERFIL, CEPILLO_PERFIL, LIBRO_PERFIL, PLATO_PERFIL, MANDO_PERFIL, CELULAR_PERFIL, MOCHILA_PERFIL, MOCHILA_ESPALDAS, CELULAR_PERFIL_2, TAZA_FRENTE, TOALLA_FRENTE, OLLA_FRENTE, CUCHILLO_FRENTE, CUCHARA_FRENTE, BANDEJA_FRENTE, BOLSA_FRENTE, BOLSA_FRENTE_2, CAMISA, CEPILLO_DIENTES_FRENTE, ESCOBA_FRENTE, JABON_FRENTE, AUDIFONOS_PERFIL, LLAVE_FRENTE, MACETA_FRENTE, MAPA_FRENTE, PARAGUAS_FRENTE, PERIODICO_FRENTE
     )
+
+    /** Los nombres de las variantes, en el mismo orden que [VARIANTES_BITMAPS]. */
+    private val VARIANTES_NOMBRES = arrayOf("LIBRO_FRENTE", "PLATO_FRENTE", "AUDIFONOS_FRENTE", "MANDO_FRENTE", "CELULAR_FRENTE", "CUADERNO_FRENTE", "LAPTOP_FRENTE", "MANDO_FRENTE_2", "TIZA_FRENTE", "TUBO_FRENTE", "SARTEN_FRENTE", "REGADERA_FRENTE", "CEPILLO_FRENTE", "TIZA_PERFIL", "TUBO_PERFIL", "SARTEN_PERFIL", "REGADERA_PERFIL", "CEPILLO_PERFIL", "LIBRO_PERFIL", "PLATO_PERFIL", "MANDO_PERFIL", "CELULAR_PERFIL", "MOCHILA_PERFIL", "MOCHILA_ESPALDAS", "CELULAR_PERFIL_2", "TAZA_FRENTE", "TOALLA_FRENTE", "OLLA_FRENTE", "CUCHILLO_FRENTE", "CUCHARA_FRENTE", "BANDEJA_FRENTE", "BOLSA_FRENTE", "BOLSA_FRENTE_2", "CAMISA", "CEPILLO_DIENTES_FRENTE", "ESCOBA_FRENTE", "JABON_FRENTE", "AUDIFONOS_PERFIL", "LLAVE_FRENTE", "MACETA_FRENTE", "MAPA_FRENTE", "PARAGUAS_FRENTE", "PERIODICO_FRENTE")
+
+    /** Las filas de una variante de prop por su nombre, o null si ese dibujo no existe. */
+    fun variantePorNombre(nombre: String): Array<String>? {
+        val k = VARIANTES_NOMBRES.indexOf(nombre)
+        return if (k >= 0) VARIANTES_BITMAPS[k] else null
+    }
 
     /** Filas de la variante de prop de la pose i, o null si la pose no lleva prop. */
     fun varianteDePose(i: Int): Array<String>? {

@@ -44,6 +44,33 @@ object ActividadEscena {
     /** Una actividad de una sola pose. */
     fun personajeDeUnaPose(nombre: String): Personaje = personaje(listOf(nombre))
 
+    /**
+     * EL PROP QUE ELIGE LA ACCION, no la pose. Una misma pose de manos adelante sirve para cargar
+     * una olla, un cuchillo, una camisa o una mochila, y la pose no puede declarar cuatro dibujos.
+     * Aca el prop entra por nombre y el dibujo por su nombre de bitmap, y el ancla sale de
+     * [Sprite.anclaDe], que la busca en ANCLAS_POR_PROP y cae en ANCLAS cuando esa pose no declara
+     * un ancla propia para ese prop.
+     *
+     * Devuelve null si el bitmap no existe o si viene vacio, para que el motor no dibuje nada.
+     */
+    fun prop(pose: Int, prop: String, bitmap: String): PropDePose? {
+        val filas = Sprite.variantePorNombre(bitmap) ?: return null
+        if (filas.isEmpty()) return null
+        val mano = Sprite.MANOS[pose]
+        val ancla = Sprite.anclaDe(pose, prop)
+        return PropDePose { _, x, y ->
+            val px = x - mano[0] + ancla[0]
+            val py = y - mano[1] + ancla[1]
+            if (py < 0 || py >= filas.size) 0
+            else {
+                val fila = filas[py]
+                if (px < 0 || px >= fila.length) 0
+                else if (fila[px] == '0') 0
+                else Sprite.PALETA[fila[px].digitToInt(36)]
+            }
+        }
+    }
+
     /** El prop de una actividad de varias poses, o null si ninguna lo lleva. */
     fun prop(nombres: List<String>): PropDePose? {
         val props = Array(nombres.size) { SpriteEscena.prop(pose(nombres[it])) }
