@@ -654,6 +654,12 @@ startapp -n $PKG/.ui.MainActivity --es seed catalogo --es tab avance
 wait_for "MainActivity" || true
 sleep 3
 shot 30e-catalogo-avance
+# Baja hasta la lista de ramos: ahi se ven las ocho marcas y el ramo con iniciales juntos.
+adb shell input swipe 540 1900 540 500 300 || true
+sleep 1
+adb shell input swipe 540 1900 540 500 300 || true
+sleep 2
+shot 30e2-catalogo-avance-lista
 adb shell input tap 190 2228 || true
 sleep 2
 shot 30f-catalogo-hoy
