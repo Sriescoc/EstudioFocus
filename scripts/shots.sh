@@ -616,20 +616,28 @@ sleep 2
 shot 28-heroe-un-segundo
 
 # 30-34) Los estados vacios del disenador (seccion 8 de la especificacion).
-# Recien instalada: sin plan configurado, sin dock y sin video.
+# Recien instalada: sin onboarding hecho, asi que la app abre en el paso 1 del onboarding.
 adb shell pm clear $PKG >/dev/null 2>&1 || true
 sleep 1
 startapp -n $PKG/.ui.MainActivity
 wait_for "MainActivity" || true
 sleep 4
-shot 30-sin-plan
+shot 30-onboarding-paso-1
+
+# Ya paso el onboarding y se quedo sin ramos: la hoja de configurar plan, no el onboarding.
+adb shell am force-stop $PKG >/dev/null 2>&1 || true
+sleep 1
+startapp -n $PKG/.ui.MainActivity --es seed sinplan
+wait_for "MainActivity" || true
+sleep 3
+shot 30b-sin-plan-configurar
 
 # Con el plan configurado y sin una sola marca: todo en cero. A las 09:00, para que se vea
 # el estado sin sesion con el boton "Marcar lo de hoy".
 adb shell date 121609002026.00 || adb shell "su 0 date 121609002026.00" || true
 adb shell am force-stop $PKG >/dev/null 2>&1 || true
 sleep 1
-startapp -n $PKG/.ui.MainActivity --ez configurar true
+startapp -n $PKG/.ui.MainActivity --es seed sinplan --ez configurar true
 wait_for "MainActivity" || true
 sleep 4
 shot 31-sin-marcas

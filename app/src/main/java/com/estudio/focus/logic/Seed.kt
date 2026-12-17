@@ -16,6 +16,9 @@ object Seed {
             return
         }
         state.testLockUntil = 0L
+        // Los estados sembrados son de un telefono que ya paso el onboarding: si no, el
+        // onboarding taparia todas las capturas.
+        state.onboardingDone = true
         state.marksByDay.clear()
         // Cada escenario tiene su propio plan: la cuota se congela de nuevo para el.
         state.quotaFrozen = false
@@ -24,6 +27,16 @@ object Seed {
         for (c in state.courses) {
             c.doneClases.clear()
             c.doneAyudantias.clear()
+        }
+        if (kind == "sinplan") {
+            // Ya paso el onboarding y despues se quedo sin ramos: tiene que ver la hoja de
+            // configurar plan, no el onboarding otra vez.
+            state.courses.clear()
+            state.planConfigured = false
+            state.onboardingDone = true
+            state.planStartMillis = 0L
+            state.activeCourseId = null
+            return
         }
         if (kind == "dia1") {
             // El caso que reporto: dia 1 del plan con 10 items marcados, dos de ellos sin fecha

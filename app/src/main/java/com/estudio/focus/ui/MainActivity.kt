@@ -39,6 +39,9 @@ import com.estudio.focus.logic.Seed
 import com.estudio.focus.logic.Status
 import com.estudio.focus.logic.StudyCalendar
 import com.estudio.focus.model.AppState
+import com.estudio.focus.model.Availability
+import com.estudio.focus.model.Catalog
+import com.estudio.focus.model.Course
 import com.estudio.focus.model.Course
 import com.estudio.focus.model.Levels
 import com.estudio.focus.service.BlockerService
@@ -58,6 +61,8 @@ class MainActivity : Activity() {
 
     private var ring: RingView? = null
     private var tvPhase: TextView? = null
+    /** True mientras el onboarding de cuatro pasos esta en pantalla. */
+    private var onboardingAbierto = false
     private var tvTitle: TextView? = null
     private var tvSub: TextView? = null
     private var mascot: MascotView? = null
@@ -165,6 +170,8 @@ class MainActivity : Activity() {
         if (intent?.getBooleanExtra("ajustes", false) == true) {
             raiz?.postDelayed({ showSettings() }, 700)
         }
+        // El onboarding va antes que la portada, asi la portada queda encima de el.
+        abrirOnboardingSiToca()
         // Al final: la capa de la secuencia queda encima de todo lo que ya se armo.
         // Para la grabacion del movimiento se puede forzar con "launch".
         Log.d("EstudioFocus", "actividad: onCreate " + Integer.toHexString(System.identityHashCode(this)))
@@ -1583,12 +1590,78 @@ class MainActivity : Activity() {
     }
 
     override fun onBackPressed() {
+        // El onboarding intercepta el atras: vuelve un paso y, en el paso 1, deja salir.
+        if (OnboardingHost.handleBack()) return
         val f = ficha
         if (f != null && f.isOpen) {
             f.dismiss()
             return
         }
         super.onBackPressed()
+    }
+
+    /** El resultado del permiso del calendario, que solo pide el primer paso del onboarding. */
+    override fun onRequestPermissionsResult(
+        requestCode: Int,
+        permissions: Array<String>,
+        grantResults: IntArray
+    ) {
+        if (!OnboardingHost.onRequestPermissionsResult(requestCode, grantResults)) {
+            super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        }
+    }
+
+    /**
+     * El onboarding se muestra una vez por instalacion: lo dice onboardingDone, no la falta de
+     * plan. Si lo ataramos a la falta de plan, cada vez que alguien vacia sus ramos tendria que
+     * recorrer los cuatro pasos otra vez.
+     */
+    private fun abrirOnboardingSiToca() {
+        if (state.onboardingDone || onboardingAbierto) return
+        onboardingAbierto = true
+        OnboardingHost.show(
+            this,
+            courses = OnboardingCourses::step,
+            schedule = OnboardingSchedule::step,
+            onConfirm = { r -> cerrarOnboarding(r) }
+        )
+    }
+
+    /**
+     * El cierre, en el orden que fija la nota: primero el borrador al estado (ramos con sus
+     * minutos y su semilla, y el horario), despues el cierre que ya existia en PlanSetupSheet
+     * (dia de hoy, configurado, cuota congelada y guardado) y al final la marca del onboarding.
+     */
+    private fun cerrarOnboarding(r: OnboardingResult) {
+        onboardingAbierto = false
+        val tomados = HashSet<String>()
+        state.courses.clear()
+        for (c in r.courses) {
+            if (c.name.isBlank() || c.items <= 0) continue
+            val id = Course.idFor(c.name, tomados)
+            tomados.add(id)
+            state.courses.add(
+                Course.custom(
+                    id = id,
+                    name = c.name,
+                    clases = c.clases,
+                    ayudantias = c.ayudantias,
+                    minutesPerItem = c.minutesPerItem,
+                    colorSeed = if (c.colorSeed != 0) c.colorSeed else Course.seedOf(id)
+                )
+            )
+        }
+        val tramos = r.availability.mapValues { (_, spans) ->
+            spans.map { intArrayOf(it.desdeMin, it.hastaMin) }
+        }
+        state.availability = Availability.encode(tramos)
+        state.coursesFromCatalog = state.courses.isNotEmpty() &&
+            state.courses.all { c -> Catalog.courses().any { it.id == c.id } }
+        state.activeCourseId = state.courses.firstOrNull()?.id
+        PlanSetupSheet.applyPlan(this, state, r.examMillis)
+        state.onboardingDone = true
+        Store.save(this, state)
+        despuesDeConfigurar()
     }
 
     private fun showSettings() {
