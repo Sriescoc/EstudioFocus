@@ -233,7 +233,7 @@ object SettingsSheet {
 
         // ---- S7: version ----------------------------------------------------------------
         col.addView(
-            ctx.label("Versión $versionName(activity)", Theme.Type.caption, Theme.Color.textLo)
+            ctx.label("Versión ${versionName(activity)}", Theme.Type.caption, Theme.Color.textLo)
                 .apply { setPadding(0, ctx.dp(Theme.Sp.xl), 0, 0) }
         )
 
