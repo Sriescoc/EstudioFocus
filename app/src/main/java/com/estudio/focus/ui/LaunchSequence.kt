@@ -59,8 +59,11 @@ object LaunchSequence {
     private const val T_FADE_END = 1700
     private const val DURATION = 1700          // tope duro de la especificacion: 1900
 
-    /** Marca en la que suena el archivo. Provisional hasta que el sonidista diga la suya. */
-    const val SOUND_AT_MS = 120
+    /**
+     * Marca en la que suena el archivo: 160 ms, el cuadro en que la marca esta completa y el arco
+     * empieza a cerrar. A 120 caia con la marca al 75%, antes de que se terminara de dibujar.
+     */
+    const val SOUND_AT_MS = 160
 
     // ------------------------------------------------------------------ medidas (dp)
     private const val MARK_RADIUS_DP = 48f
