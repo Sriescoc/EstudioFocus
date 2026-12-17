@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Ventana de arranque: el fondo de la app con el sello centrado a 96 dp.
+     Android la dibuja antes de que el proceso este caliente, asi no hay destello. -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item>
+        <color android:color="#08080C" />
+    </item>
+    <item
+        android:width="96dp"
+        android:height="96dp"
+        android:gravity="center"
+        android:drawable="@drawable/launch_mark" />
+</layer-list>

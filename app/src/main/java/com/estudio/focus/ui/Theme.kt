@@ -39,13 +39,32 @@ object Theme {
         const val ink4 = 0xFF262834.toInt()      // borde de 1 px
         const val textHi = 0xFFF5F6FA.toInt()
         const val textMid = 0xFF9A9DAE.toInt()
-        const val textLo = 0xFF6B6E7E.toInt()
+        const val textLo = 0xFF8A8F9E.toInt()
         const val accent = 0xFF43E0C8.toInt()    // el unico acento
         const val accentInk = 0xFF06110F.toInt() // texto sobre el acento
         const val accentDeep = 0xFF0F3B36.toInt()
         const val warn = 0xFFFFB86B.toInt()      // atrasado / aviso (ambar, no azul)
         const val danger = 0xFFFF5A6E.toInt()
         const val hairline = 0x14FFFFFF           // separador interno
+        // Velos y tintes con nombre: ningun hex suelto fuera de este archivo.
+        const val white8 = 0x14FFFFFF
+        const val white10 = 0x1AFFFFFF
+        const val white12 = 0x1FFFFFFF
+        const val white13 = 0x22FFFFFF
+        const val white20 = 0x33FFFFFF
+        const val white31 = 0x4DFFFFFF
+        const val black14 = 0x24000000
+        const val black18 = 0x2E000000
+        const val black50 = 0x80000000.toInt()
+        const val black66 = 0xA8000000.toInt()
+        const val black78 = 0xC8000000.toInt()
+        const val scrim = 0xCC000000.toInt()
+        const val handle = 0x4DFFFFFF
+        const val accent8 = 0x1443E0C8
+        const val accent13 = 0x2243E0C8
+        const val accentTint = 0x1F43E0C0
+        const val transparent = 0x00000000
+        const val white = 0xFFFFFFFF.toInt()
     }
 
     /** Nueve estilos de tipo. Son los unicos tamanos de la app: nada bajo 11 ni sobre 44. */

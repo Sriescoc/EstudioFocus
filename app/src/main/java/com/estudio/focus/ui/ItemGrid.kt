@@ -111,10 +111,7 @@ class ItemCell(context: Context, val number: Int) : FrameLayout(context) {
     fun onTap(action: (Int) -> Unit) {
         isClickable = true
         setOnClickListener { v ->
-            v.performHapticFeedback(
-                if (Build.VERSION.SDK_INT >= 30) HapticFeedbackConstants.CONFIRM
-                else HapticFeedbackConstants.VIRTUAL_KEY
-            )
+            // El sonido y la vibracion los pone el que sabe si se marca o se desmarca (Feedback).
             v.animate().scaleX(1.08f).scaleY(1.08f)
                 .setDuration(Theme.Motion.dur(context, Theme.Motion.fast))
                 .withEndAction {

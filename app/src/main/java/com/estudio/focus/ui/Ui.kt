@@ -62,7 +62,7 @@ fun outlined(fill: Int, radius: Number, strokeWidth: Number, strokeColor: Int): 
     }
 
 
-fun pressable(content: GradientDrawable, rippleColor: Int = 0x33FFFFFF): RippleDrawable =
+fun pressable(content: GradientDrawable, rippleColor: Int = Theme.Color.white20): RippleDrawable =
     RippleDrawable(ColorStateList.valueOf(rippleColor), content, null)
 
 /**
@@ -209,7 +209,7 @@ class RingView(context: Context) : View(context) {
         bgPaint.style = Paint.Style.STROKE
         bgPaint.strokeWidth = stroke
         bgPaint.strokeCap = Paint.Cap.ROUND
-        bgPaint.color = 0x1FFFFFFF
+        bgPaint.color = Theme.Color.white12
         canvas.drawCircle(cx, cy, radius, bgPaint)
 
         val rect = RectF(cx - radius, cy - radius, cx + radius, cy + radius)
@@ -297,7 +297,7 @@ class BarView(context: Context) : View(context) {
 
     var startColor: Int = Theme.Color.accent
     var endColor: Int = Theme.Color.accent
-    var trackColor: Int = 0x22FFFFFF
+    var trackColor: Int = Theme.Color.white13
 
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
 
@@ -371,7 +371,7 @@ fun divider(ctx: Context): View = View(ctx).apply {
         topMargin = ctx.dp(12)
         bottomMargin = ctx.dp(12)
     }
-    setBackgroundColor(0x1AFFFFFF)
+    setBackgroundColor(Theme.Color.white10)
 }
 
 fun FrameLayout.screen(): FrameLayout = this
@@ -777,10 +777,10 @@ class MascotView(context: Context) : FrameLayout(context) {
         val texto = aviso ?: return
         if (width <= 0 || height <= 0) return
         val p = Paint(Paint.ANTI_ALIAS_FLAG)
-        p.color = 0xCC000000.toInt()
+        p.color = Theme.Color.scrim
         val caja = RectF(8f, height - 74f, width - 8f, height - 8f)
         canvas.drawRoundRect(caja, 12f, 12f, p)
-        p.color = 0xFFFFFFFF.toInt()
+        p.color = Theme.Color.white
         p.textSize = 15f
         p.isFakeBoldText = true
         canvas.drawText(texto, caja.left + 8f, caja.centerY() + 5f, p)

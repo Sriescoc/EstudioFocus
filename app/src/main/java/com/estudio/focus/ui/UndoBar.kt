@@ -75,6 +75,9 @@ class UndoBar(
     private fun undo() {
         removeCallbacks(vencida)
         Undo.forget(this)
+        // Deshacer vuelve a marcar: el mismo tick y el mismo CONFIRM del marcar.
+        Sound.play(com.estudio.focus.R.raw.sf_mark)
+        Haptics.marked(this)
         animate().alpha(0f).translationY(context.dp(Theme.Sp.s).toFloat())
             .setDuration(Theme.Motion.dur(context, Theme.Motion.pressOut))
             .withEndAction { quitar() }.start()

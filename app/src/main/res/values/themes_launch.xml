@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Android 12+ dibuja su propio splash con el icono de la app. Se deja el fondo de tinta
+         y el icono vacio, para que la primera imagen sea el sello de la secuencia y no el icono
+         del lanzador a otro tamano. -->
+    <style name="Theme.EstudioFocus.Launch" parent="Theme.EstudioFocus">
+        <item name="android:windowBackground">@drawable/launch_window</item>
+        <item name="android:statusBarColor">#08080C</item>
+        <item name="android:navigationBarColor">#08080C</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowSplashScreenBackground">#08080C</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/launch_splash_blank</item>
+        <item name="android:windowSplashScreenAnimationDuration">0</item>
+    </style>
+</resources>

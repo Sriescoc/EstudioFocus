@@ -222,8 +222,11 @@ class CourseActivity : Activity() {
     }
 
     private fun toggle(ayudantia: Boolean, n: Int) {
+        val antes = state.marksToday()
+        val meta = state.pace().todayTarget
         val marcado = if (ayudantia) course.toggleAyudantia(n) else course.toggleClase(n)
         state.addMark(if (marcado) 1 else -1)
+        if (marcado) Feedback.marked(root, antes, antes + 1, meta) else Feedback.unmarked(root)
         // Un solo guardado por toque.
         Store.save(this, state)
         // El cuadro cambia en el lugar: la grilla no se reconstruye.

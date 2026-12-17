@@ -184,6 +184,7 @@ object SettingsSheet {
             state.soundOn = encender
             Store.save(ctx, state)
             Sound.setEnabled(encender)
+            Haptics.setEnabled(encender)
             soundSwitch.setChecked(encender)
         }
         soundCard.addView(soundRow)

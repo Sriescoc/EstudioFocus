@@ -321,8 +321,11 @@ class ItemSheet(
     /** Marca o desmarca: el mismo guardado que Curso, una sola escritura por toque. */
     private fun toggle(c: Course, ayudantia: Boolean, n: Int) {
         val st = state ?: return
+        val antes = st.marksToday()
+        val meta = st.pace().todayTarget
         val marcado = if (ayudantia) c.toggleAyudantia(n) else c.toggleClase(n)
         st.addMark(if (marcado) 1 else -1)
+        if (marcado) Feedback.marked(panel, antes, antes + 1, meta) else Feedback.unmarked(panel)
         Store.save(activity, st)
         if (ayudantia) gridAyud?.cell(n)?.setMarked(marcado)
         else gridClases?.cell(n)?.setMarked(marcado)

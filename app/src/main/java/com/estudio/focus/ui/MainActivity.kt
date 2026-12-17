@@ -59,6 +59,8 @@ class MainActivity : Activity() {
     private var dock: SegmentedDock? = null
     private var sheet: DragSheet? = null
     private var ficha: ItemSheet? = null
+    /** Si el bloqueo estaba activo en el tick anterior: la sesion se avisa cuando pasa a true. */
+    private var estabaBloqueado = false
     private var mascotClip = 0
     /** El escalonado de las tarjetas de la hoja se hace una sola vez, no en cada apertura. */
     private var staggered = false
@@ -103,11 +105,15 @@ class MainActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // El tema de arranque solo pinta la primera ventana; la actividad vuelve al suyo.
+        setTheme(R.style.Theme_EstudioFocus)
         window.statusBarColor = Theme.Color.ink0
         window.navigationBarColor = Theme.Color.ink0
         state = Store.load(this)
         Reminders.sync(this)
         Sound.setEnabled(state.soundOn)
+        Haptics.setEnabled(state.soundOn)
+        Sound.warm(this)
         // Versiones anteriores guardaban la prueba de bloqueo: si quedo algo, se suelta ahora.
         if (state.testLockUntil != 0L) {
             state.testLockUntil = 0L
@@ -137,6 +143,8 @@ class MainActivity : Activity() {
         if (intent?.getBooleanExtra("lock", false) == true) {
             openLockScreen()
         }
+        // Al final: la capa de la secuencia queda encima de todo lo que ya se armo.
+        LaunchSequence.showIfDue(this, state)
     }
 
     override fun onNewIntent(intent: Intent?) {
@@ -161,6 +169,15 @@ class MainActivity : Activity() {
         if (intent?.getBooleanExtra("lock", false) == true) {
             openLockScreen()
         }
+        if (intent != null && (
+                intent.flags and Intent.FLAG_ACTIVITY_REORDER_TO_FRONT != 0 ||
+                    intent.flags and Intent.FLAG_ACTIVITY_BROUGHT_TO_FRONT != 0
+                )
+        ) {
+            // El servicio trajo la app adelante: el bloqueo se activo.
+            Sound.play(R.raw.sf_lock_on)
+            Haptics.lockOn(root)
+        }
     }
 
     override fun onResume() {
@@ -170,6 +187,10 @@ class MainActivity : Activity() {
         selectTab(tab)
         handler.post(ticker)
         mascot?.play()
+        if (LaunchSequence.running) {
+            mascot?.pause()
+            LaunchSequence.onEnd = { mascot?.play() }
+        }
         try {
             registerReceiver(pantalla, IntentFilter().apply {
                 addAction(Intent.ACTION_SCREEN_OFF)
@@ -203,16 +224,21 @@ class MainActivity : Activity() {
         // El anillo es el tiempo transcurrido del tramo: al empezar la sesion esta vacio y se va
         // llenando. Antes se llenaba al reves y a los diez segundos se veia como terminado.
         r.fraction = if (st.phase == Phase.LIBRE || st.phase == Phase.DOMINGO || st.phase == Phase.FERIADO || st.phase == Phase.EXAMEN) 1f else st.fraction
+        // La sesion empieza: suena y vibra una vez, solo en el paso de apagado a encendido.
+        if (st.locked && !estabaBloqueado && sessionVisible) {
+            Sound.play(R.raw.sf_session_start)
+            Haptics.sessionStart(root)
+        }
+        estabaBloqueado = st.locked
         // Con sesión en curso, cada segundo sale una bolita del anillo.
         if (st.locked) r.pulseBall()
         val chip = phaseLabel(st)
         if (tvPhase?.text?.toString() != chip) {
             tvPhase?.text = chip
             tvPhase?.background = outlined(
-                0xC8000000.toInt(), Theme.R.chip, 1,
-                if (st.locked) Theme.accent else 0x33FFFFFF
+                Theme.Color.black78, Theme.R.chip, 1, Theme.Color.white20
             )
-            tvPhase?.setTextColor(if (st.locked) Theme.accent else Theme.text)
+            tvPhase?.setTextColor(Theme.Color.textHi)
         }
         // El boton grande cambia con el estado: si se quedo con el texto viejo, la pantalla
         // mostraba una cosa y el boton otra.
@@ -457,6 +483,16 @@ class MainActivity : Activity() {
         }
         hero.addView(mascotBox)
         mascot = mascotBox
+        // El heroe no crece mas del 46% de la pantalla: si sobra alto, se lo queda el aire de abajo.
+        hero.post {
+            val tope = (resources.displayMetrics.heightPixels * 0.46f).toInt()
+            if (hero.height > tope) {
+                hero.layoutParams = LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, tope
+                ).apply { topMargin = dp(Theme.Sp.xs) }
+                hero.requestLayout()
+            }
+        }
         // Cada vez que se arma la pantalla hay una tarjeta nueva: hay que volver a ponerle el clip.
         mascotClip = 0
 
@@ -477,7 +513,7 @@ class MainActivity : Activity() {
             ).apply { gravity = Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL }
         }
         tvPhase = label(phaseLabel(st), Theme.T.caption, if (st.locked) Theme.accent else Theme.text, true, 0.12f)
-        tvPhase?.background = outlined(0xC8000000.toInt(), Theme.R.chip, 1, if (st.locked) Theme.accent else 0x33FFFFFF)
+        tvPhase?.background = outlined(Theme.Color.black78, Theme.R.chip, 1, Theme.Color.white20)
         tvPhase?.setPadding(dp(10), dp(5), dp(10), dp(5))
         val chipRow = row()
         chipRow.addView(tvPhase, LinearLayout.LayoutParams(
@@ -519,11 +555,14 @@ class MainActivity : Activity() {
         if (st.locked) {
             col.addView(label("Terminar la sesión", Theme.Type.bodyStrong, Theme.Color.textHi, true).apply {
                 gravity = Gravity.CENTER
-                background = pressable(outlined(0x1AFFFFFF, Theme.R.button, 1f, Theme.textDim))
-                setPadding(dp(14), dp(13), dp(14), dp(13))
+                background = pressable(outlined(Theme.Color.white10, Theme.R.button, 1f, Theme.textDim))
+                setPadding(dp(14), 0, dp(14), 0)
+                gravity = Gravity.CENTER
                 isClickable = true
                 setOnClickListener {
                     // Un toque, sin escribir nada: nadie queda encerrado.
+                    Sound.play(R.raw.sf_session_end)
+                    Haptics.sessionEnd(root)
                     DemoLock.end()
                     state.sessionSkippedUntil = Schedule.endOfCurrentWindow(state)
                     Store.save(this@MainActivity, state)
@@ -641,15 +680,16 @@ class MainActivity : Activity() {
                 }
             }
         }
-        val b = label(text, Theme.Type.bodyStrong, 0xFF06110F.toInt(), true).apply {
+        val b = label(text, Theme.Type.bodyStrong, Theme.Color.accentInk, true).apply {
             gravity = Gravity.CENTER
             background = pressable(rounded(Theme.accent, Theme.R.button))
-            setPadding(dp(18), dp(16), dp(18), dp(16))
+            setPadding(dp(18), 0, dp(18), 0)
+            gravity = Gravity.CENTER
             isClickable = true
             setOnClickListener { action() }
             pressFeedback(0.97f)
             layoutParams = LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(56)
             ).apply { topMargin = dp(Theme.Sp.m) }
         }
         primaryBtn = b
@@ -776,10 +816,10 @@ class MainActivity : Activity() {
         }
 
         val head = row()
-        head.addView(label("HOY", Theme.Type.label, Theme.Color.accent, true, 0.14f))
+        head.addView(label("HOY", Theme.Type.label, Theme.Color.textMid, true, 0.14f))
         head.addView(View(this).apply { layoutParams = LinearLayout.LayoutParams(0, 1, 1f) })
         val chip = label(p.state.label, Theme.Type.label, color, true, 0.10f).apply {
-            background = outlined(0x1AFFFFFF, 30, 1f, color)
+            background = outlined(Theme.Color.white10, 30, 1f, color)
             setPadding(dp(10), dp(5), dp(10), dp(5))
         }
         head.addView(chip)
@@ -822,7 +862,7 @@ class MainActivity : Activity() {
 
         val caja = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            background = outlined(0x14FFFFFF, 18, 1f, color)
+            background = outlined(Theme.Color.white8, 18, 1f, color)
             setPadding(dp(14), dp(12), dp(14), dp(12))
             layoutParams = LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
@@ -872,7 +912,7 @@ class MainActivity : Activity() {
             }
             val alto = (8f + (d.second.toFloat() / max.toFloat()) * 34f).toInt()
             val bar = View(this).apply {
-                background = rounded(if (d.second > 0) Theme.Color.accent else 0x22FFFFFF, 5)
+                background = rounded(if (d.second > 0) Theme.Color.accent else Theme.Color.white13, 5)
                 layoutParams = LinearLayout.LayoutParams(dp(18), dp(alto))
             }
             cell.addView(bar)
@@ -903,7 +943,7 @@ class MainActivity : Activity() {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER
             setPadding(dp(6), dp(6), dp(6), dp(8))
-            background = if (selected) outlined(0x228B7BFF, 18, 1.5f, Theme.Color.accent)
+            background = if (selected) outlined(Theme.Color.accent13, 18, 1.5f, Theme.Color.accent)
             else outlined(Theme.Color.ink3, 18, 1f, Theme.Color.ink4)
             layoutParams = LinearLayout.LayoutParams(dp(96), ViewGroup.LayoutParams.WRAP_CONTENT).apply {
                 marginEnd = dp(10)
@@ -1034,7 +1074,7 @@ class MainActivity : Activity() {
                 layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
             }
         )
-        titleRow.addView(label("${c.pct}%", Theme.Type.bodyStrong, c.accent, true))
+        titleRow.addView(label("${c.pct}%", Theme.Type.bodyStrong, Theme.Color.textHi, true))
         info.addView(titleRow)
         info.addView(
             label("${c.clasesHechas}/${c.totalClases} clases · ${c.ayudantiasHechas}/${c.totalAyudantias} ayudantías", Theme.Type.caption, Theme.Color.textMid)
@@ -1042,7 +1082,7 @@ class MainActivity : Activity() {
         )
         info.addView(BarView(this).apply {
             progress = c.pct / 100f
-            startColor = c.accent
+            startColor = Theme.Color.accent
             endColor = Theme.Color.accent
         }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(6)))
         card.addView(info)
@@ -1097,7 +1137,7 @@ class MainActivity : Activity() {
         val accBtn = pill(
             if (on) "Ver servicio de accesibilidad" else "Activar bloqueador",
             if (on) Theme.Color.accent else Theme.Color.danger,
-            if (on) 0xFF1FA890.toInt() else 0xFFC43A50.toInt()
+            if (on) Theme.Color.accentDeep else Theme.Color.danger
         ) {
             try {
                 startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))

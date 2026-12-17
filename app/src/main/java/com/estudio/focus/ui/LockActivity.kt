@@ -177,7 +177,7 @@ class LockActivity : Activity() {
         root.addView(personaje)
         // Velo parejo y otro que cierra abajo: el anillo y el reloj se leen sobre cualquier cuadro.
         root.addView(View(this).apply {
-            setBackgroundColor(0x24000000)
+            setBackgroundColor(Theme.Color.black14)
             layoutParams = FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT
             )
@@ -186,7 +186,7 @@ class LockActivity : Activity() {
             // Velo suave: el personaje se tiene que ver, no solo intuirse.
             background = android.graphics.drawable.GradientDrawable(
                 android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
-                intArrayOf(0x00000000, 0x2E000000, 0xA8000000.toInt())
+                intArrayOf(Theme.Color.transparent, Theme.Color.black18, Theme.Color.black66)
             )
             layoutParams = FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT
@@ -194,7 +194,7 @@ class LockActivity : Activity() {
         })
 
         val scroll = ScrollView(this)
-        scroll.setBackgroundColor(0x00000000)
+        scroll.setBackgroundColor(Theme.Color.transparent)
         val col = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER_HORIZONTAL
@@ -215,7 +215,7 @@ class LockActivity : Activity() {
         if (preview) {
             val aviso = LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
-                background = outlined(0x1443E0C8, Theme.R.inner, 1f, Theme.accent)
+                background = outlined(Theme.Color.accent8, Theme.R.inner, 1f, Theme.accent)
                 setPadding(dp(14), dp(10), dp(14), dp(10))
                 layoutParams = LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
@@ -304,7 +304,7 @@ class LockActivity : Activity() {
             pressFeedback(0.98f)
             setOnClickListener { openGemini() }
         }
-        gemini.addView(label("Abrir Gemini", Theme.T.bodyS, 0xFF06110F.toInt(), true))
+        gemini.addView(label("Abrir Gemini", Theme.T.bodyS, Theme.Color.accentInk, true))
         col.addView(gemini)
 
         val note = label(
@@ -318,7 +318,7 @@ class LockActivity : Activity() {
 
         val exit = label(if (preview) "Cerrar" else "Salir de la sesión", Theme.Type.bodyStrong, Theme.Color.textHi, true).apply {
             gravity = Gravity.CENTER_HORIZONTAL
-            background = pressable(outlined(0x1AFFFFFF, Theme.R.button, 1f, Theme.Color.textMid))
+            background = pressable(outlined(Theme.Color.white10, Theme.R.button, 1f, Theme.Color.textMid))
             setPadding(dp(14), dp(14), dp(14), dp(14))
             isClickable = true
             layoutParams = LinearLayout.LayoutParams(
@@ -351,7 +351,7 @@ class LockActivity : Activity() {
         // Salida de la prueba: siempre a la vista, un solo toque, sin escribir nada.
         if (preview || DemoLock.active()) {
             root.addView(label(
-                if (DemoLock.active()) "Salir de la prueba" else "Cerrar la vista previa", Theme.Type.headline, 0xFF06110F.toInt(), true
+                if (DemoLock.active()) "Salir de la prueba" else "Cerrar la vista previa", Theme.Type.headline, Theme.Color.accentInk, true
             ).apply {
                 gravity = Gravity.CENTER
                 background = pressable(rounded(Theme.accent, Theme.R.button))

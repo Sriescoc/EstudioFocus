@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Tema de arranque de MainActivity: solo cambia la ventana que se dibuja antes del codigo. -->
+    <style name="Theme.EstudioFocus.Launch" parent="Theme.EstudioFocus">
+        <item name="android:windowBackground">@drawable/launch_window</item>
+        <item name="android:statusBarColor">#08080C</item>
+        <item name="android:navigationBarColor">#08080C</item>
+        <item name="android:windowLightStatusBar">false</item>
+    </style>
+</resources>

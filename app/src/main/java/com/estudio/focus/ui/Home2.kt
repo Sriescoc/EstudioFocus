@@ -154,7 +154,7 @@ class DragSheet(context: Context) : FrameLayout(context) {
     }
 
     private val handlePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = 0x4DFFFFFF
+        color = Theme.Color.white31
     }
 
     override fun onDraw(canvas: Canvas) {
@@ -190,7 +190,7 @@ class SegmentedDock(context: Context) : FrameLayout(context) {
     private var itemWidth = 0f
 
     init {
-        indicator.background = outlined(0x1F43E0C0.toInt(), Theme.R.chip, 1f, 0x00000000)
+        indicator.background = outlined(Theme.Color.accentTint, Theme.R.chip, 1f, Theme.Color.transparent)
         addView(indicator)
     }
 
