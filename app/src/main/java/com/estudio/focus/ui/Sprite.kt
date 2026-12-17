@@ -1104,7 +1104,8 @@ object Sprite {
     val MANOS = arrayOf(
         intArrayOf(18, 19),  // sentado_recto_leer (mano)
         intArrayOf(20, 12),  // sentado_recto_comer (mano)
-        intArrayOf(10, 2),  // sentado_recto_escuchar (cabeza)
+        intArrayOf(10, 2),  // sentado_recto_escuchar (cabeza). Mano en la columna 10: con la
+                            // cabeza en 10-21 las copas caen en la 10 y la 20, en los bordes del craneo
         intArrayOf(27, 18),  // sentado_recto_ver_tele (mano)
         intArrayOf(20, 16),  // sentado_recto_mirar_celular (mano)
         intArrayOf(20, 18),  // sentado_activo_escribir (mano)
@@ -1183,11 +1184,20 @@ object Sprite {
         "0llmmmm0",
     )
 
-    // audifonos: 11 x 5, ancla (1, 0)
+    // audifonos: 11 x 11, ancla (1, 0). La vincha va en la fila 0, sobre el pelo, y las copas
+    // bajan hasta las filas 8 a 10, que es donde esta la oreja: la cabeza ocupa las filas 1 a 13
+    // y el borde del craneo, o sea la oreja, las columnas 10 y 21 en las filas 6 a 10. Con cinco
+    // filas las copas se quedaban en la coronilla y se leian como dos manchas.
     val AUDIFONOS_FRENTE = arrayOf(
         "0ggggggggg0",
         "n000000000n",
         "n000000000n",
+        "n000000000n",
+        "n000000000n",
+        "n000000000n",
+        "n000000000n",
+        "n000000000n",
+        "nn0000000nn",
         "nn0000000nn",
         "nn0000000nn",
     )

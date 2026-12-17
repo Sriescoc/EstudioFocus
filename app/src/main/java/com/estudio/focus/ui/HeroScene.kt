@@ -570,15 +570,17 @@ class HeroScene @JvmOverloads constructor(
 
     private val dens = resources.displayMetrics.density
     /**
-     * Un píxel lógico en píxeles de dispositivo, REDONDEADO.
+     * El tamano de una celda en pixeles. NO sale de la densidad: sale del hueco. La escena tiene
+     * que verse entera en cualquier pantalla, asi que la densidad es solo el tope, o sea la celda
+     * mas grande que se permite, y si el hueco no da para ese tope se usa el que entra.
      *
-     * 6 dp a densidad 2,625 son 15,75 px, y una celda de 15,75 se parte en 15 y 16 px
-     * alternados: las verticales tiemblan 1 px. Con el redondeo son 16 px enteros y el lienzo
-     * mide 976 x 1152 px, que es lo que el encuadre nuevo necesita.
+     * Antes salia de la densidad, seis dp por celda siempre: a densidad 3 el lienzo medía 1098 px
+     * y el hueco 984, asi que la vista recortaba 57 px por lado, 3,2 celdas. A densidad 2,625 el
+     * lienzo y el hueco median lo mismo y no se recortaba nada.
      */
-    private val paso = kotlin.math.round(Lienzo.DP_POR_PIXEL * dens).toFloat()
-    private val lienzoAnchoPx = Lienzo.ANCHO * paso
-    private val lienzoAltoPx = Lienzo.ALTO * paso
+    private var paso = 0f
+    private var lienzoAnchoPx = 0f
+    private var lienzoAltoPx = 0f
 
     private var fondoBmp: Bitmap? = null
     private var propsBmp: Bitmap? = null
@@ -872,8 +874,17 @@ class HeroScene @JvmOverloads constructor(
     private fun medir() {
         val w = width
         val h = height
-        if (w <= 0 || h <= 0 || paso <= 0f) return
-        // El lienzo se centra: en su pantalla sobran 5 dp, 2 a la izquierda y 3 a la derecha.
+        if (w <= 0 || h <= 0) return
+        // La celda mas grande que entra entera, con la densidad como tope. Si el lienzo entra
+        // justo, el paso es el de la densidad y el dibujo se ve igual de grande que antes.
+        val tope = kotlin.math.round(Lienzo.DP_POR_PIXEL * dens).toFloat()
+        val porAncho = w / Lienzo.ANCHO.toFloat()
+        val porAlto = h / Lienzo.ALTO.toFloat()
+        paso = kotlin.math.floor(kotlin.math.min(tope, kotlin.math.min(porAncho, porAlto)))
+            .coerceAtLeast(1f)
+        lienzoAnchoPx = Lienzo.ANCHO * paso
+        lienzoAltoPx = Lienzo.ALTO * paso
+        // El lienzo se centra en el hueco, y como nunca es mas grande, no sobra nada por fuera.
         origenX = ((w - lienzoAnchoPx) / 2f)
         origenY = ((h - lienzoAltoPx) / 2f)
         // El personaje: su columna 16 cae sobre el ancla y su fila 31 sobre la fila 57.

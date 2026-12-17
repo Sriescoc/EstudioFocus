@@ -58,6 +58,7 @@ class MainActivity : Activity() {
 
     private var ring: RingView? = null
     private var tvPhase: TextView? = null
+    private var tvReloj: TextView? = null
     /** True mientras el onboarding de cuatro pasos esta en pantalla. */
     private var onboardingAbierto = false
     private var tvTitle: TextView? = null
@@ -267,8 +268,10 @@ class MainActivity : Activity() {
     private fun tick() {
         val r = ring ?: return
         val st = Schedule.status(state)
-        r.bigText = anilloGrande(st)
-        r.smallText = anilloChico(st)
+        // La hora y el descanso van en la franja, al lado del anillo chico: adentro de un anillo
+        // de 34 dp no entra texto.
+        val reloj = anilloGrande(st) + " · " + anilloChico(st)
+        if (tvReloj?.text?.toString() != reloj) tvReloj?.text = reloj
         // El anillo es el tiempo transcurrido del tramo: al empezar la sesion esta vacio y se va
         // llenando. Antes se llenaba al reves y a los diez segundos se veia como terminado.
         r.fraction = if (st.phase == Phase.LIBRE || st.phase == Phase.DOMINGO || st.phase == Phase.FERIADO || st.phase == Phase.EXAMEN) 0f else st.fraction
@@ -815,28 +818,41 @@ class MainActivity : Activity() {
             handler.post(escenaTicker)
         }
 
-        // Velo corto abajo: el reloj tiene que leerse sobre el video.
-        hero.addView(View(this).apply {
-            background = scrimBox(24)
-            layoutParams = FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT
-            )
-        })
-
-        // La pildora del dia, arriba del anillo: el anillo se solapa 40 dp sobre el heroe.
-        // En Hoy el acento son dos: el anillo y el boton primario. La etiqueta va en text-mid.
+        // LA FRANJA. Todo lo que antes flotaba encima del dibujo vive aca, en una sola fila
+        // fuera de la escena: el anillo chico, la hora con el descanso, el nombre del lugar y el
+        // boton de terminar la sesion. Santiago lo pidio asi: "que se vea totalmente la escena,
+        // el temporizador en otra parte o pequeno en una parte". Nada tapa el dibujo.
+        val franja = row().apply {
+            gravity = Gravity.CENTER_VERTICAL
+            layoutParams = LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(40)
+            ).apply { topMargin = dp(Theme.Sp.xs) }
+        }
+        ring = RingView(this).apply {
+            val size = dp(34)
+            layoutParams = LinearLayout.LayoutParams(size, size)
+            fraction = 0f
+            // A 34 dp no entra texto adentro: la hora va al lado, en la franja.
+            bigText = ""
+            smallText = ""
+            accentStart = if (st.locked) Theme.accent else Theme.stroke
+            accentEnd = if (st.locked) Theme.accent else Theme.stroke
+        }
+        franja.addView(ring)
+        tvReloj = label(anilloGrande(st) + " · " + anilloChico(st), Theme.T.label, Theme.text, true)
+            .apply { setPadding(dp(10), 0, dp(8), 0) }
+        franja.addView(tvReloj)
+        // El nombre del lugar ya no va pegado abajo sobre el dibujo: va en la franja.
         val chip = label(phaseLabel(st), Theme.T.caption, Theme.textDim, true, 0.12f)
         chip.background = outlined(Theme.Color.black78, Theme.R.chip, 1, Theme.Color.white20)
         chip.setPadding(dp(10), dp(5), dp(10), dp(5))
         chip.visibility = if (phaseLabel(st).isEmpty()) View.GONE else View.VISIBLE
         tvPhase = chip
-        hero.addView(chip, FrameLayout.LayoutParams(
-            ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT
-        ).apply { gravity = Gravity.BOTTOM or Gravity.START; setMargins(dp(Theme.Sp.l), 0, 0, dp(52)) })
-
-        // Con sesion en curso, salir es un toque: va arriba a la derecha del heroe.
+        franja.addView(chip)
+        franja.addView(View(this), LinearLayout.LayoutParams(0, 1, 1f))
+        // Con sesion en curso, salir es un toque, y ahora esta fuera de la escena.
         if (st.locked) {
-            hero.addView(label("Terminar la sesión", Theme.Type.caption, Theme.Color.textHi, true).apply {
+            franja.addView(label("Terminar la sesión", Theme.Type.caption, Theme.Color.textHi, true).apply {
                 gravity = Gravity.CENTER
                 background = pressable(outlined(Theme.Color.white10, Theme.R.chip, 1f, Theme.textDim))
                 setPadding(dp(12), 0, dp(12), 0)
@@ -849,35 +865,23 @@ class MainActivity : Activity() {
                     Store.save(this@MainActivity, state)
                     selectTab(TAB_HOME)
                 }
-            }, FrameLayout.LayoutParams(
+            }, LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, dp(32)
-            ).apply { gravity = Gravity.TOP or Gravity.END; setMargins(0, dp(Theme.Sp.m), dp(Theme.Sp.l), 0) })
+            ))
         }
+        col.addView(franja)
 
+        // Sin velo: el degradado negro que llegaba al 94 por ciento abajo tapaba media escena.
         col.addView(hero)
 
-        // El anillo de 120 dp se solapa 40 dp sobre el borde del heroe: 80 dp quedan en el flujo.
-        val ringRow = row().apply {
-            gravity = Gravity.CENTER_VERTICAL
-            layoutParams = LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
-            ).apply { topMargin = -dp(40) }
-        }
-        ring = RingView(this).apply {
-            val size = dp(120)
-            layoutParams = LinearLayout.LayoutParams(size, size)
-            fraction = 0f
-            bigText = anilloGrande(st)
-            smallText = anilloChico(st)
-            accentStart = if (st.locked) Theme.accent else Theme.stroke
-            accentEnd = if (st.locked) Theme.accent else Theme.stroke
-        }
-        ringRow.addView(ring)
+        // La sesion en palabras, fuera del dibujo: el titular y el subtitulo.
         val textos = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            // Superficie solida: el titular se tiene que leer sobre cualquier cuadro del video.
             setPadding(dp(12), dp(8), dp(12), dp(8))
             background = rounded(Theme.Color.black78, 14)
+            layoutParams = LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
+            ).apply { topMargin = dp(Theme.Sp.s) }
         }
         tvTitle = label(st.title, Theme.Type.headline, Theme.text, true).apply { maxLines = 2 }
         tvSub = label(st.subtitle, Theme.T.label, Theme.textDim).apply {
@@ -886,8 +890,7 @@ class MainActivity : Activity() {
         }
         textos.addView(tvTitle)
         textos.addView(tvSub)
-        ringRow.addView(textos)
-        col.addView(ringRow)
+        col.addView(textos)
         ring?.animateTo(st.fraction)
 
         col.addView(View(this).apply {
