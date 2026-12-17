@@ -62,6 +62,7 @@ class MainActivity : Activity() {
     private var onboardingAbierto = false
     private var tvTitle: TextView? = null
     private var tvSub: TextView? = null
+    private var tvDia: TextView? = null
     private var mascot: MascotView? = null
     private var dock: SegmentedDock? = null
     private var ficha: ItemSheet? = null
@@ -301,6 +302,7 @@ class MainActivity : Activity() {
         tvPhase?.setTextColor(Theme.Color.textMid)
         tvTitle?.text = st.title
         tvSub?.text = st.subtitle
+        tvDia?.text = lineaDelDia()
         mascot?.let { m ->
             val want = clipFor(st)
             if (want != mascotClip) {
@@ -313,6 +315,18 @@ class MainActivity : Activity() {
     /** Domingo, feriado o dia del examen: no hay un solo bloque en todo el dia. */
     private fun sinNadaAgendado(st: Status): Boolean =
         st.phase == Phase.DOMINGO || st.phase == Phase.FERIADO || st.phase == Phase.EXAMEN
+
+    /**
+     * La linea bajo el titulo en Hoy: cuantos lleva hoy, cuantos le tocan hoy y la racha, con la
+     * formula que tenia la app en la v54 ("Hoy 3 de 7 · racha 4"). El examen y los ramos se ven
+     * en Ajustes. En un dia sin cuota se muestra solo la racha, para no decir "0 de 0".
+     */
+    private fun lineaDelDia(): String {
+        val racha = state.streakDays()
+        val rachaTexto = if (racha == 0) "sin racha" else "racha $racha"
+        val cuota = cuotaDeHoy()
+        return if (cuota > 0) "Hoy ${state.marksToday()} de $cuota · $rachaTexto" else rachaTexto
+    }
 
     /** La cuota congelada de hoy, o cero si hoy no es dia de estudio. */
     private fun cuotaDeHoy(): Int {
@@ -681,7 +695,7 @@ class MainActivity : Activity() {
             ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT
         ))
 
-        col.addView(headerRow())
+        col.addView(headerRow(lineaDelDia()))
 
         // El heroe absorbe lo que sobra. Sin lengueta no hay nada flotando: alto disponible
         // menos la barra de la app, el anillo visible, los aires, el boton y la fila Siguiente.
@@ -1524,17 +1538,19 @@ class MainActivity : Activity() {
 
     // ---------------------------------------------------------------- helpers
 
-    private fun headerRow(): View {
+    private fun headerRow(linea: String? = null): View {
         val row = row().apply { setPadding(0, dp(4), 0, dp(18)) }
         val t = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
         }
         t.addView(title("EstudioFocus", Theme.T.h1, Theme.text))
-        t.addView(
-            body("Examen 15 de enero · 8 ramos", Theme.textDim, Theme.T.label)
-                .apply { setPadding(0, dp(2), 0, 0) }
-        )
+        val sub = body(
+            linea ?: "Examen 15 de enero · 8 ramos", Theme.textDim, Theme.T.label
+        ).apply { setPadding(0, dp(2), 0, 0) }
+        // Solo la linea de Hoy se refresca sola: en Avance y Ajustes el texto es fijo.
+        if (linea != null) tvDia = sub
+        t.addView(sub)
         row.addView(t)
         val gearBox = FrameLayout(this).apply {
             background = pressable(rounded(Theme.surfaceHi, Theme.R.chip))
