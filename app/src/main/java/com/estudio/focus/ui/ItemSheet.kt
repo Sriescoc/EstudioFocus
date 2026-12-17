@@ -252,10 +252,13 @@ class ItemSheet(
             val lp = LinearLayout.LayoutParams(activity.dp(40), activity.dp(40))
             if (i > 0) lp.marginStart = activity.dp(6)
             row.addView(ficha, lp)
-            ficha.addView(Monograms.square(activity, c.id, c.name, 40, 12),
-                FrameLayout.LayoutParams(
-                    FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT
-                ))
+            // La marca del ramo, 24 dp dentro de la ficha de 40. Sin iniciales.
+            ficha.addView(MarkView(activity, c.id).apply {
+                tint = Theme.Color.textHi
+                layoutParams = FrameLayout.LayoutParams(
+                    activity.dp(24), activity.dp(24), Gravity.CENTER
+                )
+            })
         }
     }
 

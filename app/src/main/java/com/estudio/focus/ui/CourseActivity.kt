@@ -78,8 +78,14 @@ class CourseActivity : Activity() {
 
         // C1: portada de 160 dp, ancho completo, monograma. Sin foto.
         val cover = FrameLayout(this)
-        val arte = Monograms.cover(this, course.id, course.name, 160, Theme.R.card).apply {
+        val arte = FrameLayout(this).apply {
+            background = rounded(Theme.Color.ink3, Theme.R.card)
             transitionName = "ramo-${course.id}"
+            // La marca a 72 dp al 20%: textura, no informacion. El nombre va debajo.
+            addView(MarkView(this@CourseActivity, course.id).apply {
+                tint = Theme.Color.white20
+                layoutParams = FrameLayout.LayoutParams(dp(72), dp(72), Gravity.CENTER)
+            })
         }
         cover.addView(arte, FrameLayout.LayoutParams(
             FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT

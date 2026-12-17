@@ -203,7 +203,7 @@ shot 08-bloqueo-ajustes-app
 # Marcar clases y ayudantias de verdad, tocando las casillas en pantalla.
 startapp -n $PKG/.ui.CourseActivity --es courseId corp_fin
 wait_for "CourseActivity" || true
-for xy in "116 1083" "290 1083" "463 1083" "116 1226" "290 1751"; do
+for xy in "179 996" "414 996" "648 996" "179 1106" "414 1705"; do
   adb shell input tap $xy >/dev/null 2>&1 || true
   sleep 1
 done
@@ -565,7 +565,7 @@ adb shell am force-stop $PKG >/dev/null 2>&1 || true
 sleep 2
 startapp -n $PKG/.ui.CourseActivity --es courseId corp_fin
 wait_for "CourseActivity" || true
-adb shell input tap 116 1083 >/dev/null 2>&1 || true
+adb shell input tap 179 996 >/dev/null 2>&1 || true
 sleep 2
 shot 24-deshacer
 

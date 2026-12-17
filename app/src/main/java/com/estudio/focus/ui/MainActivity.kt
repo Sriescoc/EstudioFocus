@@ -1014,24 +1014,26 @@ class MainActivity : Activity() {
         )
         col.addView(hero)
 
-        for (c in state.courses) {
+        // Lista de filas de 72 dp con hairline entre ellas, sin borde de tarjeta.
+        for ((i, c) in state.courses.withIndex()) {
             col.addView(courseRow(c))
+            if (i < state.courses.size - 1) col.addView(divider(this))
         }
         return scroll
     }
 
     private fun courseRow(c: Course): View {
-        val card = LinearLayout(this).apply {
+        val fila = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
-            background = pressable(outlined(Theme.surface, Theme.R.card, 1f, Theme.stroke))
-            setPadding(dp(Theme.Sp.m), dp(Theme.Sp.m), dp(Theme.Sp.m), dp(Theme.Sp.m))
+            gravity = Gravity.CENTER_VERTICAL
+            // Fila de lista: 72 dp de alto, sin borde de tarjeta. El separador lo pone la lista.
+            background = pressable(rounded(Theme.Color.transparent, 0))
             layoutParams = LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
-            ).apply { bottomMargin = dp(Theme.Sp.s) }
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(72)
+            )
             isClickable = true
             pressFeedback(0.985f)
             setOnClickListener {
-                // La portada del ramo viaja de la fila a la pantalla del ramo.
                 val cover = getChildAt(0)
                 val opts = android.app.ActivityOptions.makeSceneTransitionAnimation(
                     this@MainActivity, cover, "ramo-${c.id}"
@@ -1042,35 +1044,32 @@ class MainActivity : Activity() {
                 )
             }
         }
-        val img = Images.cover(this, c.id, 64).apply {
-            layoutParams = LinearLayout.LayoutParams(dp(64), dp(64))
+        val marca = FrameLayout(this).apply {
+            background = rounded(Theme.Color.ink3, Theme.R.inner)
+            layoutParams = LinearLayout.LayoutParams(dp(44), dp(44))
             transitionName = "ramo-${c.id}"
         }
-        card.addView(img)
-        val info = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(dp(12), 0, 0, 0)
+        marca.addView(MarkView(this@MainActivity, c.id).apply {
+            tint = Theme.Color.textHi
+            layoutParams = FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT
+            )
+        })
+        fila.addView(marca)
+        val info = col().apply {
+            setPadding(dp(Theme.Sp.m), 0, dp(Theme.Sp.m), 0)
             layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
         }
-        val titleRow = row()
-        titleRow.addView(
-            label(c.name, Theme.Type.headline, Theme.Color.textHi, true).apply {
-                layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
-            }
-        )
-        titleRow.addView(label("${c.pct}%", Theme.Type.bodyStrong, Theme.Color.textHi, true))
-        info.addView(titleRow)
+        info.addView(label(c.name, Theme.Type.headline, Theme.Color.textHi, true))
         info.addView(
-            label("${c.clasesHechas}/${c.totalClases} clases · ${c.ayudantiasHechas}/${c.totalAyudantias} ayudantías", Theme.Type.caption, Theme.Color.textMid)
-                .apply { setPadding(0, dp(3), 0, dp(8)) }
+            label(
+                "${c.clasesHechas} de ${c.totalClases} clases · ${c.ayudantiasHechas} de ${c.totalAyudantias} ayudantías",
+                Theme.Type.caption, Theme.Color.textMid
+            )
         )
-        info.addView(BarView(this).apply {
-            progress = c.pct / 100f
-            startColor = Theme.Color.accent
-            endColor = Theme.Color.accent
-        }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(6)))
-        card.addView(info)
-        return card
+        fila.addView(info)
+        fila.addView(label("${c.pct}%", Theme.Type.bodyStrong, Theme.Color.textHi, true))
+        return fila
     }
 
     // ---------------------------------------------------------------- bloqueo
