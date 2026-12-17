@@ -424,13 +424,15 @@ sleep 2
 adb shell screenrecord --time-limit 34 --bit-rate 12000000 --size 720x1600 /sdcard/demo.mp4 &
 REC=$!
 sleep 2
-startapp -n $PKG/.ui.MainActivity --ez testlock true --ez sheet true
+startapp -n $PKG/.ui.MainActivity --ez testlock true
 wait_for "MainActivity" || true
 sleep 7
-# La manija queda justo arriba del dock (y ~1996 en 1080x2400): de ahi se agarra.
-adb shell input swipe 540 1996 540 1000 700 || true
-sleep 5
-adb shell input swipe 540 200 540 1996 700 || true
+# Tres cambios de pestana seguidos: es la prueba de H7, no puede quedar un cuadro vacio.
+adb shell input tap 530 2228 || true
+sleep 2
+adb shell input tap 880 2228 || true
+sleep 2
+adb shell input tap 190 2228 || true
 sleep 3
 adb shell input tap 530 2228 || true
 sleep 6
@@ -523,25 +525,34 @@ shot 19b-ramo-sin-ayudantias
 # 20) Tanda que pidio el disenador para cerrar P2. Todas con el estado exacto, sin tocar
 # la pantalla salvo donde el gesto es justamente lo que se quiere ver.
 
-# Lengueta abierta con sesion activa (la hoja se abre sola con el extra "sheet").
+# Hoy sin lengueta, con sesion activa: el heroe, el anillo, el boton y la fila Siguiente.
 adb shell am force-stop $PKG >/dev/null 2>&1 || true
   activar_accesibilidad
 sleep 2
-startapp -n $PKG/.ui.MainActivity --ez testlock true --ez sheet true
+startapp -n $PKG/.ui.MainActivity --ez testlock true
 wait_for "MainActivity" || true
 sleep 6
-shot 20-lengueta-abierta-sesion
-adb shell logcat -d -s EFHOJA:I | tail -4 || true
+shot 20-hoy-sin-lengueta
 
-# El final del scroll de la hoja: la tarjeta Siguiente tiene que verse entera y con aire
-# sobre el dock.
-adb shell am force-stop $PKG >/dev/null 2>&1 || true
-  activar_accesibilidad
+# Tres cambios de pestana seguidos: uno por captura, y una cuarta de vuelta a Hoy.
+adb shell input tap 530 2228 || true
+sleep 1
+shot 20b-pestana-avance-1
+adb shell input tap 880 2228 || true
+sleep 1
+shot 20c-pestana-bloqueo-1
+adb shell input tap 190 2228 || true
+sleep 1
+shot 20d-pestana-hoy-1
+adb shell input tap 530 2228 || true
+sleep 1
+shot 20e-pestana-avance-2
+adb shell input tap 880 2228 || true
+sleep 1
+shot 20f-pestana-bloqueo-2
+adb shell input tap 190 2228 || true
 sleep 2
-startapp -n $PKG/.ui.MainActivity --ez testlock true --ez sheet true --ez scrollend true
-wait_for "MainActivity" || true
-sleep 7
-shot 20b-lengueta-al-final
+shot 20g-pestana-hoy-2
 
 # Bloqueo con el bloqueador encendido.
 adb shell am force-stop $PKG >/dev/null 2>&1 || true
@@ -634,7 +645,7 @@ shot 32-domingo
 # La manija queda justo arriba del dock (~1996 en 1080x2400): un toque abre la hoja.
 adb shell input tap 540 1996 || true
 sleep 3
-shot 32b-domingo-lengueta
+shot 32b-domingo-hoy
 
 # Dia de semana a las 09:00: libre hasta las 10:30, sin sesion corriendo.
 adb shell date 121609002026.00 || adb shell "su 0 date 121609002026.00" || true

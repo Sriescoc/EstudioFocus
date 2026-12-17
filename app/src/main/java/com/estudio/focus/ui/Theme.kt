@@ -113,6 +113,7 @@ object Theme {
         const val press = 90
         const val pressOut = 140
         const val enter = 220
+        const val move = 240            // cruce entre pestanas
         const val enterLong = 320
         const val count = 420
         const val countLong = 760

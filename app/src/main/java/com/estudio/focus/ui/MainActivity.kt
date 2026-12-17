@@ -61,13 +61,11 @@ class MainActivity : Activity() {
     private var tvSub: TextView? = null
     private var mascot: MascotView? = null
     private var dock: SegmentedDock? = null
-    private var sheet: DragSheet? = null
     private var ficha: ItemSheet? = null
     /** Si el bloqueo estaba activo en el tick anterior: la sesion se avisa cuando pasa a true. */
     private var estabaBloqueado = false
     private var mascotClip = 0
     /** El escalonado de las tarjetas de la hoja se hace una sola vez, no en cada apertura. */
-    private var staggered = false
     /** Boton grande del inicio: se reescribe desde tick() cuando cambia el estado. */
     private var primaryBtn: TextView? = null
     private var primaryText = ""
@@ -281,9 +279,10 @@ class MainActivity : Activity() {
                 b.setOnClickListener {
                     when {
                         sinNada && st.phase == Phase.EXAMEN -> selectTab(TAB_PROGRESS)
-                        sinNada -> sheet?.open()
+                        // Sin lengueta: el plan vive en Bloqueo y marcar abre la ficha.
+                        sinNada -> selectTab(TAB_BLOCK)
                         st.locked -> openGemini()
-                        else -> sheet?.open() ?: selectTab(TAB_HOME)
+                        else -> abrirFicha()
                     }
                 }
             }
@@ -450,6 +449,10 @@ class MainActivity : Activity() {
         if (state.isPlanConfigured()) root.addView(buildNav()) else dock = null
         setContentView(root)
         raiz = root
+        // Contenedor nuevo: la cache de pantallas de la cascara anterior ya no sirve.
+        pantallas.fill(null)
+        sellos.fill(Int.MIN_VALUE)
+        visible = null
         // Arranque: la app entra con un fundido y un desplazamiento corto, no de golpe.
         root.alpha = 0f
         root.translationY = dp(12).toFloat()
@@ -503,28 +506,64 @@ class MainActivity : Activity() {
             (if (state.isPlanConfigured()) 0 else 7)
     }
 
+    /**
+     * Las tres pantallas se construyen una vez y se cruzan con un fundido de 240 ms. Antes cada
+     * cambio hacia removeAllViews(): el arbol se rearmaba, la animacion se cortaba a mitad y el
+     * anillo volvia a cero. Ahora la que sale se va con el mismo fundido y recien despues se
+     * saca del arbol, asi que nunca hay un cuadro vacio.
+     */
+    private val pantallas = arrayOfNulls<View>(3)
+    private val sellos = IntArray(3) { Int.MIN_VALUE }
+    private var visible: View? = null
+
     private fun selectTab(index: Int) {
+        tab = index
+        dock?.select(index)
         val stamp = estadoStamp(index)
-        if (index == tab && content.childCount == 1 && stamp == builtStamp) {
-            dock?.select(index)
+        val actual = pantallas[index]
+        if (actual != null && sellos[index] == stamp && actual.parent === content) {
+            mostrar(actual)
             tick()
             return
         }
-        tab = index
-        builtStamp = stamp
-        dock?.select(index)
-        content.removeAllViews()
-        ring = null
-        val screen = when {
+        val nueva = when {
             !state.isPlanConfigured() -> setupScreen()
             index == TAB_PROGRESS -> progressScreen()
             index == TAB_BLOCK -> blockScreen()
             else -> homeScreen()
         }
-        content.addView(screen)
-        // Cambio de pestana: la pantalla nueva entra con un fundido corto y un desplazamiento minimo.
-        screen.enterScreen()
+        pantallas[index] = nueva
+        sellos[index] = stamp
+        content.addView(nueva)
+        mostrar(nueva)
+        if (actual != null && actual !== nueva) {
+            actual.animate().alpha(0f)
+                .setDuration(Theme.Motion.dur(this, Theme.Motion.move))
+                .withEndAction {
+                    content.removeView(actual)
+                    actual.alpha = 1f
+                }.start()
+        }
         tick()
+    }
+
+    /** Cruce de 240 ms: la que entra y la que sale se ven a la vez, nunca hay un cuadro vacio. */
+    private fun mostrar(v: View) {
+        val dur = Theme.Motion.dur(this, Theme.Motion.move)
+        for (i in 0 until content.childCount) {
+            val c = content.getChildAt(i)
+            if (c === v) {
+                if (c.visibility == View.VISIBLE && c.alpha == 1f) continue
+                c.visibility = View.VISIBLE
+                c.alpha = 0f
+                c.animate().alpha(1f).setDuration(dur)
+                    .setInterpolator(Theme.Motion.standard()).start()
+            } else if (c.visibility == View.VISIBLE) {
+                c.animate().alpha(0f).setDuration(dur)
+                    .withEndAction { if (c !== v) c.visibility = View.GONE }.start()
+            }
+        }
+        visible = v
     }
 
     // ---------------------------------------------------------------- recien instalada
@@ -623,23 +662,41 @@ class MainActivity : Activity() {
     private fun homeScreen(): View {
         val st = Schedule.status(state)
         val root = FrameLayout(this)
-
+        val scroll = ScrollView(this).apply { isFillViewport = true }
         val col = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
+            // El anillo se sale del heroe hacia abajo: nada puede recortarlo.
+            clipChildren = false
             setPadding(dp(Theme.Sp.l), dp(Theme.Sp.s), dp(Theme.Sp.l), 0)
         }
-        root.addView(col, FrameLayout.LayoutParams(
+        scroll.addView(col)
+        root.addView(scroll, FrameLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT
         ))
 
         col.addView(headerRow())
 
-        // El personaje ocupa el alto que sobra de verdad: no se adivina con numeros fijos,
-        // asi que la lengueta y los botones nunca lo empujan fuera de la pantalla.
+        // El heroe absorbe lo que sobra. Sin lengueta no hay nada flotando: alto disponible
+        // menos la barra de la app, el anillo visible, los aires, el boton y la fila Siguiente.
         val hero = FrameLayout(this).apply {
+            clipChildren = false
             layoutParams = LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(480)
             ).apply { topMargin = dp(Theme.Sp.xs) }
+        }
+        hero.post {
+            // El heroe es lo que sobra de verdad: alto disponible menos lo que ya miden el resto
+            // de los elementos. Nada de constantes adivinadas, y nada flotando.
+            if (root.height > 0 && col.height > 0) {
+                val otros = col.height - hero.height
+                val alto = (root.height - otros).coerceIn(dp(260), dp(520))
+                if (hero.layoutParams.height != alto) {
+                    hero.layoutParams = LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT, alto
+                    ).apply { topMargin = dp(Theme.Sp.xs) }
+                    hero.requestLayout()
+                }
+            }
         }
         val mascotBox = MascotView(this).apply {
             layoutParams = FrameLayout.LayoutParams(
@@ -649,28 +706,6 @@ class MainActivity : Activity() {
         }
         hero.addView(mascotBox)
         mascot = mascotBox
-        // El heroe no crece mas del 46% de la pantalla, y ademas deja 8 dp de aire sobre el
-        // relleno de abajo: el boton fantasma tiene que quedar a 12 dp o mas de la lengueta.
-        // En los estados sin fantasma se reserva su alto igual, para que el heroe mida lo mismo
-        // en todos los estados.
-        // Reserva del fantasma mas la linea de asomo, para que el heroe mida lo mismo en todos
-        // los estados y el contenido de abajo nunca quede tapado por la lengueta.
-        val reservaFantasma = (if (st.locked) 0 else dp(48 + Theme.Sp.s)) + dp(26)
-        hero.post {
-            if (col.height <= 0) return@post
-            val otros = col.height - hero.height
-            val tope = minOf(
-                (col.height * 0.46f).toInt(),
-                col.height - otros - reservaFantasma - dp(8)
-            )
-            if (tope > 0 && hero.height != tope) {
-                hero.layoutParams = LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, tope
-                ).apply { topMargin = dp(Theme.Sp.xs) }
-                hero.requestLayout()
-            }
-        }
-        // Cada vez que se arma la pantalla hay una tarjeta nueva: hay que volver a ponerle el clip.
         mascotClip = 0
 
         // Velo corto abajo: el reloj tiene que leerse sobre el video.
@@ -678,30 +713,50 @@ class MainActivity : Activity() {
             background = scrimBox(24)
             layoutParams = FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT
-            ).apply { gravity = Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL }
+            )
         })
 
-        val overlay = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            gravity = Gravity.BOTTOM
-            setPadding(dp(Theme.Sp.l), 0, dp(Theme.Sp.l), dp(Theme.Sp.l))
-            layoutParams = FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
-            ).apply { gravity = Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL }
-        }
-        tvPhase = label(phaseLabel(st), Theme.T.caption, if (st.locked) Theme.accent else Theme.text, true, 0.12f)
-        tvPhase?.background = outlined(Theme.Color.black78, Theme.R.chip, 1, Theme.Color.white20)
-        tvPhase?.setPadding(dp(10), dp(5), dp(10), dp(5))
-        val chipRow = row()
-        chipRow.addView(tvPhase, LinearLayout.LayoutParams(
+        // La pildora del dia, arriba del anillo: el anillo se solapa 40 dp sobre el heroe.
+        val chip = label(phaseLabel(st), Theme.T.caption, if (st.locked) Theme.accent else Theme.text, true, 0.12f)
+        chip.background = outlined(Theme.Color.black78, Theme.R.chip, 1, Theme.Color.white20)
+        chip.setPadding(dp(10), dp(5), dp(10), dp(5))
+        chip.visibility = if (phaseLabel(st).isEmpty()) View.GONE else View.VISIBLE
+        tvPhase = chip
+        hero.addView(chip, FrameLayout.LayoutParams(
             ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT
-        ))
-        chipRow.addView(View(this).apply { layoutParams = LinearLayout.LayoutParams(0, 1, 1f) })
-        overlay.addView(chipRow)
+        ).apply { gravity = Gravity.BOTTOM or Gravity.START; setMargins(dp(Theme.Sp.l), 0, 0, dp(52)) })
 
-        val ringRow = row().apply { setPadding(0, dp(10), 0, 0) }
+        // Con sesion en curso, salir es un toque: va arriba a la derecha del heroe.
+        if (st.locked) {
+            hero.addView(label("Terminar la sesión", Theme.Type.caption, Theme.Color.textHi, true).apply {
+                gravity = Gravity.CENTER
+                background = pressable(outlined(Theme.Color.white10, Theme.R.chip, 1f, Theme.textDim))
+                setPadding(dp(12), 0, dp(12), 0)
+                isClickable = true
+                setOnClickListener {
+                    Sound.play(R.raw.sf_session_end)
+                    Haptics.sessionEnd(raiz)
+                    DemoLock.end()
+                    state.sessionSkippedUntil = Schedule.endOfCurrentWindow(state)
+                    Store.save(this@MainActivity, state)
+                    selectTab(TAB_HOME)
+                }
+            }, FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, dp(32)
+            ).apply { gravity = Gravity.TOP or Gravity.END; setMargins(0, dp(Theme.Sp.m), dp(Theme.Sp.l), 0) })
+        }
+
+        col.addView(hero)
+
+        // El anillo de 120 dp se solapa 40 dp sobre el borde del heroe: 80 dp quedan en el flujo.
+        val ringRow = row().apply {
+            gravity = Gravity.CENTER_VERTICAL
+            layoutParams = LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
+            ).apply { topMargin = -dp(40) }
+        }
         ring = RingView(this).apply {
-            val size = dp(108)
+            val size = dp(120)
             layoutParams = LinearLayout.LayoutParams(size, size)
             fraction = 0f
             bigText = anilloGrande(st)
@@ -722,109 +777,64 @@ class MainActivity : Activity() {
         textos.addView(tvTitle)
         textos.addView(tvSub)
         ringRow.addView(textos)
-        overlay.addView(ringRow)
-        hero.addView(overlay)
-        // El arco es el tiempo transcurrido del tramo, no el que falta.
+        col.addView(ringRow)
         ring?.animateTo(st.fraction)
-        col.addView(hero)
 
+        col.addView(View(this).apply {
+            layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(20))
+        })
         col.addView(primaryAction(st))
-        // La linea de asomo: cuantos van hoy y como va la racha. En un dia sin nada agendado
-        // no se muestra, para no decir "0 de 0".
-        val cuotaHoy = cuotaDeHoy()
-        if (cuotaHoy > 0 && !sinNadaAgendado(st)) {
-            val rachaHoy = state.streakDays()
-            col.addView(
-                label(
-                    // El numero del dia ya esta en el anillo: aca solo va la racha.
-                    if (rachaHoy == 0) "sin racha" else "racha $rachaHoy",
-                    Theme.Type.caption, Theme.Color.textLo
-                ).apply {
-                    gravity = Gravity.CENTER
-                    layoutParams = LinearLayout.LayoutParams(
-                        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
-                    ).apply { topMargin = dp(Theme.Sp.s) }
-                }
+        col.addView(View(this).apply {
+            layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(12))
+        })
+        col.addView(siguienteFila())
+        col.addView(View(this).apply {
+            layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(20))
+        })
+        return root
+    }
+
+    /** La fila Siguiente de Hoy: monograma, ramo, lo que falta y chevron. Sin boton de acento. */
+    private fun siguienteFila(): View {
+        val c = state.activeCourse() ?: state.courses.firstOrNull()
+        val fila = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            background = pressable(rounded(Theme.Color.ink2, Theme.R.sheet))
+            setPadding(dp(16), 0, dp(12), 0)
+            isClickable = true
+            setOnClickListener { abrirFicha() }
+            pressFeedback(0.97f)
+            layoutParams = LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(72)
             )
         }
-        if (st.locked) {
-            col.addView(label("Terminar la sesión", Theme.Type.bodyStrong, Theme.Color.textHi, true).apply {
-                gravity = Gravity.CENTER
-                background = pressable(outlined(Theme.Color.white10, Theme.R.button, 1f, Theme.textDim))
-                setPadding(dp(14), 0, dp(14), 0)
-                gravity = Gravity.CENTER
-                isClickable = true
-                setOnClickListener {
-                    // Un toque, sin escribir nada: nadie queda encerrado.
-                    Sound.play(R.raw.sf_session_end)
-                    Haptics.sessionEnd(raiz)
-                    DemoLock.end()
-                    state.sessionSkippedUntil = Schedule.endOfCurrentWindow(state)
-                    Store.save(this@MainActivity, state)
-                    selectTab(TAB_HOME)
-                }
-                layoutParams = LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, dp(48)
-                ).apply { topMargin = dp(Theme.Sp.s) }
+        if (c != null) {
+            val ficha = FrameLayout(this).apply {
+                background = rounded(Theme.Color.ink3, Theme.R.inner)
+                layoutParams = LinearLayout.LayoutParams(dp(40), dp(40))
+            }
+            ficha.addView(MarkView(this@MainActivity, c.id).apply {
+                tint = Theme.Color.textHi
+                layoutParams = FrameLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT
+                )
+            })
+            fila.addView(ficha)
+            val info = col().apply {
+                setPadding(dp(Theme.Sp.m), 0, 0, 0)
+                layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+            }
+            info.addView(label(c.name, Theme.Type.headline, Theme.Color.textHi, true))
+            info.addView(label("faltan ${c.totalItems - c.hechos}", Theme.Type.body, Theme.Color.textMid))
+            fila.addView(info)
+            fila.addView(AppIcon(this, AppIcon.CHEVRON).apply {
+                sizeDp = 20
+                tint = Theme.Color.textMid
+                layoutParams = LinearLayout.LayoutParams(dp(20), dp(20))
             })
         }
-
-        // Las tarjetas ya no se apilan en la pantalla: viven en la hoja de abajo.
-        val sheetCol = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            // 12 dp arriba y 124 abajo: el dock flota 109 dp sobre el borde inferior, asi que
-            // la ultima tarjeta necesita ese aire para no quedar debajo de el.
-            setPadding(dp(Theme.Sp.xl), dp(Theme.Sp.m), dp(Theme.Sp.xl), dp(124))
-        }
-        val cards = ArrayList<View>()
-        // Cuatro tarjetas, en el orden del criterio: Tu dia, Racha, Nivel, Siguiente.
-        val day = dayCard()
-        cards.add(day)
-        sheetCol.addView(day)
-        val racha = rachaCard()
-        cards.add(racha)
-        sheetCol.addView(racha)
-        val nivel = nivelCard()
-        cards.add(nivel)
-        sheetCol.addView(nivel)
-        val sig = siguienteCard()
-        cards.add(sig)
-        sheetCol.addView(sig)
-        val sheet = DragSheet(this)
-        this.sheet = sheet
-        // Aire abajo igual al alto real de la lengueta: la hoja cerrada nunca puede quedar
-        // encima del ultimo boton, y abierta deja el alto que ocupa.
-        val aireAbajo = { abierta: Boolean ->
-            col.setPadding(
-                dp(Theme.Sp.l), dp(Theme.Sp.s), dp(Theme.Sp.l),
-                if (abierta) dp(96) else sheet.altoLengueta + dp(Theme.Sp.m)
-            )
-        }
-        aireAbajo(false)
-        // Para las capturas y el video: la hoja se abre sola, con su misma animacion.
-        if (intent?.getBooleanExtra("sheet", false) == true) {
-            sheet.postDelayed({ sheet.open() }, 900)
-        }
-        sheet.setContent(sheetCol)
-        sheet.onOpened = {
-            if (!staggered) {
-                staggered = true
-                staggerIn(cards)
-            }
-            // La hoja tapa al personaje: el video no tiene para que seguir gastando.
-            mascot?.pause()
-            aireAbajo(true)
-            // Para la captura del final del scroll: se pide el fondo de la hoja sin gestos.
-            if (intent?.getBooleanExtra("scrollend", false) == true) sheet.scrollToEnd()
-        }
-        sheet.onClosed = {
-            mascot?.play()
-            aireAbajo(false)
-        }
-        root.addView(sheet, FrameLayout.LayoutParams(
-            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT
-        ))
-        return root
+        return fila
     }
 
     /** El boton grande del inicio: dice y hace lo que toca segun el estado. */
@@ -841,7 +851,8 @@ class MainActivity : Activity() {
                 background = pressable(outlined(Theme.Color.white10, Theme.R.button, 1f, Theme.textDim))
                 isClickable = true
                 setOnClickListener {
-                    if (examen) selectTab(TAB_PROGRESS) else sheet?.open()
+                    // Sin lengueta, el plan de mañana se ve en Bloqueo, que lleva el riel.
+                    if (examen) selectTab(TAB_PROGRESS) else selectTab(TAB_BLOCK)
                 }
                 layoutParams = LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, dp(48)
@@ -864,10 +875,7 @@ class MainActivity : Activity() {
                 // El inicio no arranca bloqueos: se arman solos con el horario.
                 // La prueba vive en Ajustes, con confirmacion y salida de un toque.
                 text = "Marcar lo de hoy"
-                action = {
-                    val hoja = sheet
-                    if (hoja != null) hoja.open() else selectTab(TAB_HOME)
-                }
+                action = { abrirFicha() }
             }
         }
         val b = label(text, Theme.Type.bodyStrong, Theme.Color.accentInk, true).apply {
@@ -1141,46 +1149,6 @@ class MainActivity : Activity() {
     }
 
     /** Siguiente: la marca del ramo, lo que falta y el boton que abre la ficha. */
-    private fun siguienteCard(): View {
-        val card = card()
-        card.addView(label("SIGUIENTE", Theme.Type.label, Theme.Color.textLo, true, 0.14f))
-        val c = state.activeCourse() ?: state.courses.firstOrNull()
-        if (c != null) {
-            val fila = row().apply {
-                gravity = Gravity.CENTER_VERTICAL
-                setPadding(0, dp(Theme.Sp.m), 0, 0)
-            }
-            val ficha = FrameLayout(this).apply {
-                background = rounded(Theme.Color.ink3, Theme.R.inner)
-                layoutParams = LinearLayout.LayoutParams(dp(40), dp(40))
-            }
-            ficha.addView(MarkView(this@MainActivity, c.id).apply {
-                tint = Theme.Color.textHi
-                layoutParams = FrameLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT
-                )
-            })
-            fila.addView(ficha)
-            val info = col().apply {
-                setPadding(dp(Theme.Sp.m), 0, 0, 0)
-                layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
-            }
-            info.addView(label(c.name, Theme.Type.headline, Theme.Color.textHi, true))
-            info.addView(label("faltan ${c.totalItems - c.hechos}", Theme.Type.body, Theme.Color.textMid))
-            fila.addView(info)
-            card.addView(fila)
-        }
-        card.addView(
-            buttonGhost("Marcar") { abrirFicha() }.apply {
-                gravity = Gravity.CENTER
-                layoutParams = LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, dp(40)
-                ).apply { topMargin = dp(Theme.Sp.m) }
-            }
-        )
-        return card
-    }
-
     private fun weekChart(): View {
         val data = state.lastWeek()
         var max = 1
@@ -1317,6 +1285,11 @@ class MainActivity : Activity() {
         )
         col.addView(hero)
 
+        // Las tarjetas que vivian en la hoja de Hoy tienen un solo destino: Racha y Nivel van
+        // aca, despues de la barra global.
+        col.addView(rachaCard())
+        col.addView(nivelCard())
+
         // Lista de filas de 72 dp con hairline entre ellas, sin borde de tarjeta.
         for ((i, c) in state.courses.withIndex()) {
             col.addView(courseRow(c))
@@ -1402,6 +1375,8 @@ class MainActivity : Activity() {
         }
         scroll.addView(col)
         col.addView(headerRow())
+        // Tu dia vive en Bloqueo, arriba, como el riel de hoy.
+        col.addView(dayCard())
 
         val on = BlockerService.isEnabled(this)
         val st = Schedule.status(state)

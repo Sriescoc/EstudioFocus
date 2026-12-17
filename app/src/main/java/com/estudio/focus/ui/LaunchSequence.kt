@@ -46,16 +46,18 @@ import kotlin.math.sin
 object LaunchSequence {
 
     // ------------------------------------------------------------------ tiempos (ms)
-    private const val T_MARK_IN = 120          // el sello aparece 0 -> 1, escala 0.94 -> 1
-    private const val T_ARC_END = 700          // el arco cierra el circulo
-    private const val T_WORD_END = 620         // el nombre termina de entrar
-    private const val T_LINE_IN = 700
-    private const val T_LINE_END = 900
-    private const val T_COUNT_IN = 700         // la cifra del centro cuenta desde cero
-    private const val T_COUNT_END = 1000
-    private const val T_FADE_IN = 900          // el sello se va, la app aparece
-    private const val T_FADE_END = 1120
-    private const val DURATION = 1180          // tope duro de la especificacion: 1300
+    // Tiempos de la especificacion de v68: 1700 ms con un tramo quieto de 200 ms entre 1300 y
+    // 1500. Ese tramo es el que hace que la animacion se alcance a leer.
+    private const val T_MARK_IN = 160          // el sello aparece 0 -> 1, escala 0.94 -> 1
+    private const val T_ARC_END = 900          // el arco cierra el circulo
+    private const val T_WORD_END = 780         // el nombre termina de entrar
+    private const val T_LINE_IN = 900
+    private const val T_LINE_END = 1200
+    private const val T_COUNT_IN = 900         // la cifra del centro cuenta desde cero
+    private const val T_COUNT_END = 1300
+    private const val T_FADE_IN = 1500         // el sello se va, la app aparece
+    private const val T_FADE_END = 1700
+    private const val DURATION = 1700          // tope duro de la especificacion: 1900
 
     /** Marca en la que suena el archivo. Provisional hasta que el sonidista diga la suya. */
     const val SOUND_AT_MS = 120
