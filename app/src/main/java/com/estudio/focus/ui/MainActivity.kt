@@ -720,9 +720,14 @@ class MainActivity : Activity() {
                 fila.startMinute == 0 -> "Hasta las ${Schedule.hhmm(fila.endMinute)}"
                 else -> "${Schedule.hhmm(fila.startMinute)}–${Schedule.hhmm(fila.endMinute)}"
             }
+            // La columna de hora arranca en 56 dp y crece si la hora necesita mas: nunca se parte.
             linea.addView(
                 label(hora, Theme.Type.body, if (actual) Theme.Color.textHi else Theme.Color.textMid, actual).apply {
-                    layoutParams = LinearLayout.LayoutParams(dp(56), ViewGroup.LayoutParams.WRAP_CONTENT)
+                    maxLines = 1
+                    layoutParams = LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT
+                    ).apply { marginEnd = dp(Theme.Sp.m) }
+                    minWidth = dp(56)
                 }
             )
             val texto = when {
@@ -765,10 +770,13 @@ class MainActivity : Activity() {
             if (valor == maximo && valor > 0) {
                 columna.addView(label("$valor", Theme.Type.caption, Theme.Color.textHi, true))
             }
+            // Un dia sin marcas no dibuja tocon: se ve el contorno de hoy y nada mas.
             val alto = dp(6 + (valor * 46) / maximo)
             columna.addView(View(this).apply {
-                background = if (esHoy) outlined(Theme.Color.accent13, 4, 1f, Theme.Color.accent)
-                else rounded(Theme.Color.ink4, 4)
+                if (valor > 0 || esHoy) {
+                    background = if (esHoy) outlined(Theme.Color.accent13, 4, 1f, Theme.Color.accent)
+                    else rounded(Theme.Color.ink4, 4)
+                }
                 layoutParams = LinearLayout.LayoutParams(dp(24), alto).apply { topMargin = dp(4) }
             })
             fila.addView(columna)
