@@ -511,6 +511,79 @@ echo "PRUEBA telefono: arriba=$(arriba_es dialer) app=$(arriba_es estudio.focus)
 adb shell am force-stop $PKG >/dev/null 2>&1 || true
   activar_accesibilidad
 
+# 20) Tanda que pidio el disenador para cerrar P2. Todas con el estado exacto, sin tocar
+# la pantalla salvo donde el gesto es justamente lo que se quiere ver.
+
+# Lengueta abierta con sesion activa (la hoja se abre sola con el extra "sheet").
+adb shell am force-stop $PKG >/dev/null 2>&1 || true
+  activar_accesibilidad
+sleep 2
+startapp -n $PKG/.ui.MainActivity --ez testlock true --ez sheet true
+wait_for "MainActivity" || true
+sleep 6
+shot 20-lengueta-abierta-sesion
+
+# Bloqueo con el bloqueador encendido.
+adb shell am force-stop $PKG >/dev/null 2>&1 || true
+  activar_accesibilidad
+sleep 2
+startapp -n $PKG/.ui.MainActivity --es tab bloqueo
+wait_for "MainActivity" || true
+sleep 4
+shot 21-bloqueo-encendido
+
+# Ajustes con la hoja abierta.
+adb shell am force-stop $PKG >/dev/null 2>&1 || true
+  activar_accesibilidad
+sleep 2
+startapp -n $PKG/.ui.MainActivity --ez ajustes true
+wait_for "MainActivity" || true
+sleep 4
+shot 22-ajustes-hoja
+
+# La ficha del item abierta.
+adb shell am force-stop $PKG >/dev/null 2>&1 || true
+  activar_accesibilidad
+sleep 2
+startapp -n $PKG/.ui.MainActivity --es seed dia1 --ez ficha true
+wait_for "MainActivity" || true
+sleep 4
+shot 23-ficha-item
+
+# La franja de deshacer: en Curso se desmarca un cuadro que ya estaba marcado.
+adb shell am force-stop $PKG >/dev/null 2>&1 || true
+  activar_accesibilidad
+sleep 2
+startapp -n $PKG/.ui.CourseActivity --es courseId corp_fin
+wait_for "CourseActivity" || true
+adb shell input tap 116 1083 >/dev/null 2>&1 || true
+sleep 2
+shot 24-deshacer
+
+# Avance con datos sembrados y desplazado hasta abajo.
+adb shell am force-stop $PKG >/dev/null 2>&1 || true
+  activar_accesibilidad
+sleep 2
+startapp -n $PKG/.ui.MainActivity --es seed dia1 --es tab avance
+wait_for "MainActivity" || true
+sleep 3
+shot 25-avance-arriba-sembrado
+adb shell input swipe 540 1900 540 500 300 || true
+sleep 1
+adb shell input swipe 540 1900 540 500 300 || true
+sleep 2
+shot 26-avance-abajo
+
+# El heroe en dos tiempos: al aparecer y un segundo despues. Tienen que coincidir.
+adb shell am force-stop $PKG >/dev/null 2>&1 || true
+  activar_accesibilidad
+sleep 2
+startapp -n $PKG/.ui.MainActivity --ez testlock true
+wait_for "MainActivity" || true
+shot 27-heroe-primer-cuadro
+sleep 2
+shot 28-heroe-un-segundo
+
 # Capturas en blanco o incompletas: mejor saberlo antes de mandarlas.
 MIN=20000
 FALLAS=0

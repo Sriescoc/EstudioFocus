@@ -143,6 +143,13 @@ class MainActivity : Activity() {
         if (intent?.getBooleanExtra("lock", false) == true) {
             openLockScreen()
         }
+        // Para las capturas: abrir la ficha del item o la hoja de Ajustes sin tocar la pantalla.
+        if (intent?.getBooleanExtra("ficha", false) == true) {
+            root.postDelayed({ abrirFicha() }, 700)
+        }
+        if (intent?.getBooleanExtra("ajustes", false) == true) {
+            root.postDelayed({ showSettings() }, 700)
+        }
         // Al final: la capa de la secuencia queda encima de todo lo que ya se armo.
         LaunchSequence.showIfDue(this, state)
     }
