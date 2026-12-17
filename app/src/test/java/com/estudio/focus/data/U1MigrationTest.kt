@@ -185,8 +185,8 @@ fun correrU1(prefs: PrefsFake, ctx: Context, args: Array<String> = emptyArray())
     )
 
     // ------------------------------------------------------------------ U2: instalacion limpia
-    val prefsLimpio = SharedPreferences()
-    val ctxLimpio = Context(prefsLimpio)
+    val prefsLimpio = PrefsFake()
+    val ctxLimpio = CtxFake(prefsLimpio)
     val nuevo = Store.load(ctxLimpio, ahora)
     check("U2 instalacion limpia sin ramos", nuevo.courses.isEmpty(), "${nuevo.courses.size} ramos (esperado 0)")
     check("U2 instalacion limpia sin plan", !nuevo.planConfigured && !nuevo.onboardingDone, "planConfigured=${nuevo.planConfigured}")

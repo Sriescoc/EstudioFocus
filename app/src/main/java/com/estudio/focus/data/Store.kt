@@ -29,6 +29,13 @@ object Store {
                 // La migracion de esquema corre antes que nada: agrega campos con su defecto y
                 // no toca marcas, racha, cuota ni fecha de examen.
                 val migro = Migration.migrate(it, now)
+                // Un plan sin ramos no es un plan: si se quedo sin ninguno, la app vuelve a
+                // pedir que lo configure en vez de mostrar un Hoy vacio para siempre.
+                var sinRamos = false
+                if (it.courses.isEmpty() && it.planConfigured) {
+                    it.planConfigured = false
+                    sinRamos = true
+                }
                 if (it.planConfigured) {
                     // Se cuadra en cada arranque. Es idempotente: solo ajusta la diferencia entre
                     // el total y el libro por dia, asi que una actualizacion no deja numeros
@@ -37,7 +44,7 @@ object Store {
                     // La cuota se congela una vez y queda guardada: nunca se vuelve a repartir.
                     val congelo = it.freezeQuota(now)
                     if (migro || congelo) save(ctx, it)
-                } else if (migro) {
+                } else if (migro || sinRamos) {
                     save(ctx, it)
                 }
                 return it
