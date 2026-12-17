@@ -493,10 +493,19 @@ class MainActivity : Activity() {
         }
         hero.addView(mascotBox)
         mascot = mascotBox
-        // El heroe no crece mas del 46% de la pantalla: si sobra alto, se lo queda el aire de abajo.
+        // El heroe no crece mas del 46% de la pantalla, y ademas deja 8 dp de aire sobre el
+        // relleno de abajo: el boton fantasma tiene que quedar a 12 dp o mas de la lengueta.
+        // En los estados sin fantasma se reserva su alto igual, para que el heroe mida lo mismo
+        // en todos los estados.
+        val reservaFantasma = if (st.locked) 0 else dp(48 + Theme.Sp.s)
         hero.post {
-            val tope = (resources.displayMetrics.heightPixels * 0.46f).toInt()
-            if (hero.height > tope) {
+            if (col.height <= 0) return@post
+            val otros = col.height - hero.height
+            val tope = minOf(
+                (col.height * 0.46f).toInt(),
+                col.height - otros - reservaFantasma - dp(8)
+            )
+            if (tope > 0 && hero.height != tope) {
                 hero.layoutParams = LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, tope
                 ).apply { topMargin = dp(Theme.Sp.xs) }
@@ -579,7 +588,7 @@ class MainActivity : Activity() {
                     selectTab(TAB_HOME)
                 }
                 layoutParams = LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
+                    ViewGroup.LayoutParams.MATCH_PARENT, dp(48)
                 ).apply { topMargin = dp(Theme.Sp.s) }
             })
         }
@@ -587,7 +596,8 @@ class MainActivity : Activity() {
         // Las tarjetas ya no se apilan en la pantalla: viven en la hoja de abajo.
         val sheetCol = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(Theme.Sp.xl), dp(Theme.Sp.xs), dp(Theme.Sp.xl), dp(Theme.Sp.xxl))
+            // 12 dp arriba y 40 abajo: la ultima tarjeta tiene que quedar libre del dock.
+            setPadding(dp(Theme.Sp.xl), dp(Theme.Sp.m), dp(Theme.Sp.xl), dp(40))
         }
         val cards = ArrayList<View>()
         // Cuatro tarjetas, en el orden del criterio: Tu dia, Racha, Nivel, Siguiente.
@@ -770,12 +780,14 @@ class MainActivity : Activity() {
             if (valor == maximo && valor > 0) {
                 columna.addView(label("$valor", Theme.Type.caption, Theme.Color.textHi, true))
             }
-            // Un dia sin marcas no dibuja tocon: se ve el contorno de hoy y nada mas.
+            // Las siete columnas se dibujan siempre, tambien con cero marcas. Un dia vacio va
+            // hueco, con contorno y nada adentro: nunca un tocon gris.
             val alto = dp(6 + (valor * 46) / maximo)
             columna.addView(View(this).apply {
-                if (valor > 0 || esHoy) {
-                    background = if (esHoy) outlined(Theme.Color.accent13, 4, 1f, Theme.Color.accent)
-                    else rounded(Theme.Color.ink4, 4)
+                background = when {
+                    esHoy -> outlined(Theme.Color.accent13, 4, 1f, Theme.Color.accent)
+                    valor > 0 -> rounded(Theme.Color.ink4, 4)
+                    else -> outlined(Theme.Color.transparent, 4, 1f, Theme.Color.white13)
                 }
                 layoutParams = LinearLayout.LayoutParams(dp(24), alto).apply { topMargin = dp(4) }
             })
@@ -828,16 +840,31 @@ class MainActivity : Activity() {
         for (i in 1..Levels.COUNT) {
             val lleno = i < nivel
             val actual = i == nivel
-            segmentos.addView(View(this).apply {
-                background = when {
-                    lleno -> rounded(Theme.Color.accent, 2)
-                    actual -> rounded(Theme.Color.accent13, 2)
-                    else -> rounded(Theme.Color.ink4, 2)
-                }
+            val pct = if (actual && state.levelXpSpan > 0) {
+                (state.xpInLevel.toFloat() / state.levelXpSpan).coerceIn(0f, 1f)
+            } else 0f
+            val seg = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                background = rounded(if (lleno) Theme.Color.accent else Theme.Color.ink4, 2)
                 layoutParams = LinearLayout.LayoutParams(0, dp(4), 1f).apply {
                     marginEnd = if (i < Levels.COUNT) dp(4) else 0
                 }
-            })
+            }
+            // El tramo en curso se llena hasta donde va el XP del nivel: no queda en gris.
+            if (actual && pct > 0f) {
+                seg.addView(View(this).apply {
+                    background = rounded(Theme.Color.accent, 2)
+                    layoutParams = LinearLayout.LayoutParams(
+                        0, ViewGroup.LayoutParams.MATCH_PARENT, pct
+                    )
+                })
+                seg.addView(View(this).apply {
+                    layoutParams = LinearLayout.LayoutParams(
+                        0, ViewGroup.LayoutParams.MATCH_PARENT, 1f - pct
+                    )
+                })
+            }
+            segmentos.addView(seg)
         }
         card.addView(segmentos)
         card.addView(
@@ -1075,6 +1102,16 @@ class MainActivity : Activity() {
                 Theme.Type.caption, Theme.Color.textMid
             )
         )
+        // La barra de 4 dp: dice en que ramo va sin tener que leer ocho porcentajes.
+        val barra = BarView(this).apply {
+            progress = 0f
+            startColor = Theme.Color.accent
+            endColor = Theme.Color.accent
+        }
+        info.addView(barra, LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, dp(4)
+        ).apply { topMargin = dp(6) })
+        barra.post { barra.animateTo(c.pct / 100f) }
         fila.addView(info)
         fila.addView(label("${c.pct}%", Theme.Type.bodyStrong, Theme.Color.textHi, true))
         return fila

@@ -91,12 +91,15 @@ object Marks {
                 }
                 c.drawPath(p, paint)
             }
-            // Una onda: lo que se mueve y no se detiene.
+            // Dos peldanos que suben a la derecha: una escalera. No se lee como letra a ningun
+            // tamano y se distingue de la L de Supply Chain, que tiene un solo codo.
             "dyn_global" -> {
                 val p = Path().apply {
-                    moveTo(x(4.5f), y(13f))
-                    cubicTo(x(6.4f), y(6.6f), x(9.6f), y(6.6f), x(11.5f), y(13f))
-                    cubicTo(x(13.4f), y(19.4f), x(16.6f), y(19.4f), x(18.5f), y(13f))
+                    moveTo(x(5.5f), y(18.5f))
+                    lineTo(x(11f), y(18.5f))
+                    lineTo(x(11f), y(12.5f))
+                    lineTo(x(17.5f), y(12.5f))
+                    lineTo(x(17.5f), y(6.5f))
                 }
                 c.drawPath(p, paint)
             }

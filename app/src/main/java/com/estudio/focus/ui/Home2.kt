@@ -62,19 +62,33 @@ class DragSheet(context: Context) : FrameLayout(context) {
     fun setContent(v: View) {
         contentHost.removeAllViews()
         contentHost.addView(v)
+        // Recien con el contenido medido se sabe donde termina la hoja.
+        contentHost.post { anclar() }
     }
 
     override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
         super.onSizeChanged(w, h, oldw, oldh)
-        if (h <= 0) return
-        // Si el alto cambia, la hoja vuelve a su posicion: cerrada salvo que estuviera abierta.
+        anclar()
+    }
+
+    /**
+     * El alto de la hoja sale del contenido: termina donde termina la ultima tarjeta, y el borde
+     * superior nunca sube mas alla del 20% de la pantalla. Una hoja que se ajusta se ve terminada;
+     * una que choca contra un tope fijo se ve cortada.
+     */
+    fun anclar() {
+        if (height <= 0) return
         val estabaAbierta = ready && isOpen
-        collapsedY = (h - context.dp(36)).toFloat()
-        expandedY = (h * 0.10f)
-        translationY = if (estabaAbierta) expandedY else collapsedY
+        collapsedY = (height - context.dp(36)).toFloat()
+        val altoContenido = contentHost.getChildAt(0)?.height ?: 0
+        val visible = context.dp(36) + altoContenido
+        expandedY = Math.max(height * 0.20f, (height - visible).toFloat()).coerceAtMost(collapsedY)
         ready = true
+        translationY = if (estabaAbierta) expandedY else collapsedY
         // Ya tiene posicion: recien ahora aparece.
-        if (alpha < 1f) animate().alpha(1f).setDuration(Theme.Motion.dur(context, Theme.Motion.pressOut)).start()
+        if (alpha < 1f) {
+            animate().alpha(1f).setDuration(Theme.Motion.dur(context, Theme.Motion.pressOut)).start()
+        }
     }
 
     fun open(animate: Boolean = true) {
