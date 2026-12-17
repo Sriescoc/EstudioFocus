@@ -1104,7 +1104,7 @@ object Sprite {
     val MANOS = arrayOf(
         intArrayOf(18, 19),  // sentado_recto_leer (mano)
         intArrayOf(20, 12),  // sentado_recto_comer (mano)
-        intArrayOf(13, 2),  // sentado_recto_escuchar (cabeza)
+        intArrayOf(10, 2),  // sentado_recto_escuchar (cabeza)
         intArrayOf(27, 18),  // sentado_recto_ver_tele (mano)
         intArrayOf(20, 16),  // sentado_recto_mirar_celular (mano)
         intArrayOf(20, 18),  // sentado_activo_escribir (mano)

@@ -46,6 +46,20 @@
 // contraste de tarde y 4 de noche, o sea que de noche desaparece. Con la cabecera de madera
 // detras da 125 y 101. La cabecera no esta ancha por gusto: esta ancha para que la Z se vea.
 //
+// ESTE ES UN LIVING CON CAMA, Y ESO SE DECLARA. La cama va de la columna 7 a la 53, asi que en
+// las tres anclas el personaje se sienta sobre la cama: no hay silla en este lugar. No es un
+// defecto, es el mueble que hay, y va escrito para que no haya que descubrirlo midiendo.
+//
+// AJUSTE_SENTADO = -1. El colchon tiene la superficie en la fila 46 y la pose sentada apoya la
+// cadera en la 47, asi que sin ajuste se hunde una fila en la cama. Se declara el ajuste y no se
+// sube el colchon: mover el colchon obliga a re-medir la pose recostada, y el ajuste es una
+// constante que no toca el dibujo. Con el ajuste los pies quedan una fila arriba de la linea de
+// piso, que es lo que pasa cuando uno se sienta en una cama mas alta que una silla: le cuelgan.
+//
+// POR QUE EL TELEVISOR BAJO DOS FILAS. Con la pose sentada una fila mas arriba, la punta del
+// pelo cae en la fila 25 y el televisor encendido llegaba hasta la 26: el pelo contra la luz de
+// la pantalla da 42 y el contorno de la cabeza se borraba. Ahora el televisor termina en la 24.
+//
 // EL CHARCO DE LUZ EN EL PISO no esta aca: es la pasada 3.
 //
 // Ranuras usadas: 1 pared, 2 pared-som, 3 piso, 4 madera, 5 metal, 6 follaje, 8 luz, 9 tela.
@@ -60,6 +74,9 @@ object LugarLiving {
 
     /** Cuantas filas se sube la pose recostada para quedar apoyada en el colchon. */
     const val RECOSTADO_FILAS = -11
+
+    /** Cuantas filas se sube la pose sentada para que la cadera quede sobre el colchon (fila 46). */
+    const val AJUSTE_SENTADO = -1
 
     private val FONDO = arrayOf(
         "1111111111111111111111111111111111111111111111111111111111111",  // fila 0
@@ -86,10 +103,10 @@ object LugarLiving {
         "1115888888888888888885111111111111111144924424295492554441111",  // fila 21
         "1115888888888888888885111111111111111144444444444444444441111",  // fila 22
         "1115888888888888888885111111111111111144444444444444444441111",  // fila 23
-        "1115888888888888888885111111111111111144229922222222422441111",  // fila 24
-        "1115888888888888888885111111111111111144529922224224442441111",  // fila 25
-        "1115555555555555555555111111111111111144529922224224442441111",  // fila 26
-        "1111111111555551111111111111111111111144444444444444444441111",  // fila 27
+        "1115555555555555555555111111111111111144229922222222422441111",  // fila 24
+        "1111111111555551111111111111111111111144529922224224442441111",  // fila 25
+        "1111111111111111111111111111111111111144529922224224442441111",  // fila 26
+        "1111111111111111111111111111111111111144444444444444444441111",  // fila 27
         "1111111111111111111111111111111111111144444444444444444441111",  // fila 28
         "1111111111111111111111111111111111111111111111111111111111111",  // fila 29
         "1111111444444444444444444411111111111111111111111111111111111",  // fila 30
