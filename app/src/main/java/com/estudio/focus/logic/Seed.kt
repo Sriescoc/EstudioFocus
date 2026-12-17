@@ -38,6 +38,7 @@ object Seed {
             // las capturas de los demas escenarios saldrian con cero ramos.
             state.courses.clear()
             val tomados = HashSet<String>()
+            var semilla = 0
             for (c in Catalog.courses()) {
                 // El id se genera con el nombre, igual que en el cierre del onboarding: un ramo
                 // armado a mano no trae el id del catalogo.
@@ -50,16 +51,19 @@ object Seed {
                         clases = c.totalClases,
                         ayudantias = c.totalAyudantias,
                         minutesPerItem = 30,
-                        colorSeed = Course.seedOf(id)
+                        // El paso 1 numera las semillas de color 1, 2, 3... en el orden en que se
+                        // agregan los ramos. No usa el hash del id.
+                        colorSeed = semilla + 1
                     )
                 )
+                semilla++
             }
             // Los ids son generados, no los del catalogo.
             state.coursesFromCatalog = false
             state.availability = Migration.defaultAvailability()
             state.planConfigured = true
             state.onboardingDone = true
-            state.planStartMillis = now
+            state.planStartMillis = AppState.startOfDay(now)
             state.activeCourseId = state.courses.firstOrNull()?.id
             state.freezeQuota(now)
             return

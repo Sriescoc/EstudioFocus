@@ -6,7 +6,6 @@ import com.estudio.focus.logic.Seed
 import com.estudio.focus.model.AppState
 import com.estudio.focus.model.Availability
 import com.estudio.focus.model.Catalog
-import com.estudio.focus.model.Course
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import java.util.Calendar
@@ -29,13 +28,16 @@ class OnboardingCierreTest {
 
     /** El borrador que deja el paso 1 con los ocho ramos del catalogo y el paso 2 con el horario fijo. */
     private fun resultadoDeLosOcho(): OnboardingResult {
+        // El paso 1 numera las semillas de color 1, 2, 3... en el orden en que se agregan.
+        var semilla = 0
         val ramos = Catalog.courses().map { c ->
+            semilla++
             DraftCourse(
                 name = c.name,
                 clases = c.totalClases,
                 ayudantias = c.totalAyudantias,
                 minutesPerItem = 30,
-                colorSeed = Course.seedOf(c.id)
+                colorSeed = semilla
             )
         }
         val horario = Availability.tramos(Migration.defaultAvailability()).mapValues { (_, lista) ->
@@ -61,6 +63,8 @@ class OnboardingCierreTest {
         val porCierre = AppState(mutableListOf(), Catalog.defaultExamMillis())
         aplicarOnboarding(porCierre, resultadoDeLosOcho())
         PlanSetupSheet.aplicar(porCierre, Catalog.defaultExamMillis(), ahora)
+        // Es el ultimo paso de cerrarOnboarding, despues de applyPlan.
+        porCierre.onboardingDone = true
 
         // B: lo que deja la semilla que usan las capturas.
         val porSemilla = AppState(mutableListOf(), Catalog.defaultExamMillis())
