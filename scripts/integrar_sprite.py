@@ -463,6 +463,8 @@ def main(argv):
     fin_indice = arrays_del_sprite(nuevo)
     largos = {}
     for nombre in ARRAYS_POR_POSE:
+        if nombre not in fin_indice and nombre == "ANCLAS_POR_PROP":
+            continue
         largos[nombre] = contar(nombre, fin_indice[nombre][2])
     if len(set(largos.values())) != 1:
         raise Error("los arrays por pose quedaron desparejos: %s" % largos)

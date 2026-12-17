@@ -1,7 +1,7 @@
 package com.estudio.focus.ui
 
 // Sprite.kt - datos puros del personaje 8 bit de EstudioFocus: 61 poses y 18 props de catalogo
-// (43 dibujos de prop). El archivo base llego del dibujante con 48 poses y 37 props; los trece
+// (43 dibujos de prop). El archivo base llego del dibujante con 48 poses y 37 props; las trece
 // poses y los seis props que faltaban se integraron con scripts/integrar_sprite.py, y
 // sentado_recto_perfil_escuchar quedo apuntada a AUDIFONOS_PERFIL en la misma pasada.
 // Sin dibujo, sin Canvas, sin package.
@@ -132,7 +132,7 @@ object Sprite {
         "sentado_suelo_plato",
         "sentado_suelo_cuaderno",
         "de_pie_frente_mano_a_la_cara",
-            "de_pie_perfil_apoyado",
+        "de_pie_perfil_apoyado",
         "de_pie_perfil_manos_adelante",
         "caminando_perfil_llevar",
         "de_pie_perfil_mano_arriba",
@@ -145,7 +145,7 @@ object Sprite {
         "recostado_perfil_leer",
         "recostado_perfil_ver_tele",
         "recostado_frente_estirarse",
-)
+    )
 
     val POSES = arrayOf(
         arrayOf(  // sentado_recto_leer
@@ -1804,7 +1804,7 @@ object Sprite {
             "00000000000aaab00aaab00000000000",
             "00000000000aaab00aaab00000000000",
         ),
-            arrayOf(  // de_pie_perfil_apoyado
+        arrayOf(  // de_pie_perfil_apoyado
             "00000000000003333340000000000000",
             "00000000000033333334000000000000",
             "00000000000033333334000000000000",
@@ -2246,7 +2246,7 @@ object Sprite {
             "00003333340666666666666666aaabb0",
             "000000000000000000000000000bbb00",
         ),
-)
+    )
 
     val MANOS = arrayOf(
         intArrayOf(18, 19),  // sentado_recto_leer (mano)
@@ -2305,7 +2305,8 @@ object Sprite {
 
         intArrayOf(11, 27),  // sentado_suelo_cuaderno
 
-        intArrayOf(22, 10),  // de_pie_frente_mano_a_la_cara (mano)        intArrayOf(20, 15),  // de_pie_perfil_apoyado
+        intArrayOf(22, 10),  // de_pie_frente_mano_a_la_cara (mano)
+        intArrayOf(20, 15),  // de_pie_perfil_apoyado
         intArrayOf(19, 19),  // de_pie_perfil_manos_adelante
         intArrayOf(19, 19),  // caminando_perfil_llevar
         intArrayOf(20, 1),  // de_pie_perfil_mano_arriba
@@ -2318,7 +2319,6 @@ object Sprite {
         intArrayOf(15, 23),  // recostado_perfil_leer
         intArrayOf(19, 19),  // recostado_perfil_ver_tele
         intArrayOf(0, 0),  // recostado_frente_estirarse
-
     )
 
     val ANCLAS = arrayOf(
@@ -2377,7 +2377,8 @@ object Sprite {
 
         intArrayOf(2, 3),  // sentado_suelo_cuaderno
 
-        intArrayOf(0,4),  // de_pie_frente_mano_a_la_cara        intArrayOf(0, 0),  // de_pie_perfil_apoyado
+        intArrayOf(0,4),  // de_pie_frente_mano_a_la_cara
+        intArrayOf(0, 0),  // de_pie_perfil_apoyado
         intArrayOf(0, 0),  // de_pie_perfil_manos_adelante
         intArrayOf(0, 0),  // caminando_perfil_llevar
         intArrayOf(0, 0),  // de_pie_perfil_mano_arriba
@@ -2390,7 +2391,6 @@ object Sprite {
         intArrayOf(0, 5),  // recostado_perfil_leer
         intArrayOf(1, 2),  // recostado_perfil_ver_tele
         intArrayOf(0, 0),  // recostado_frente_estirarse
-
     )
 
     /**
@@ -2466,9 +2466,14 @@ object Sprite {
         mapOf(),  // recostado_frente_estirarse
     )
 
-    /** El ancla del prop en esa pose: la del mapa si esta, y si no la unica de [ANCLAS]. */
+    /**
+     * El ancla del prop en esa pose: la del mapa si esta, y si no la unica de [ANCLAS]. Con una
+     * pose fuera de rango devuelve (0, 0) en vez de reventar, para que el que llama decida.
+     */
     fun anclaDe(pose: Int, prop: String): IntArray =
-        ANCLAS_POR_PROP.getOrNull(pose)?.get(prop) ?: ANCLAS[pose]
+        ANCLAS_POR_PROP.getOrNull(pose)?.get(prop)
+            ?: ANCLAS.getOrNull(pose)
+            ?: intArrayOf(0, 0)
 
     // ---- props: 13 props, 25 variantes resueltas (una por sitio de apoyo)
     // libro: 9 x 6, ancla (4, 4)

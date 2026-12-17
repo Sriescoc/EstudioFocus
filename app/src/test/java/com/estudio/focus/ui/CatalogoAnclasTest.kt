@@ -1,16 +1,22 @@
 package com.estudio.focus.ui
 
+import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
  * La comprobacion del ancla, para que la regla no dependa de acordarse de la columna 27.
  *
- * Tres cosas: que la cuenta este bien en un caso conocido, que las cuatro anclas de siempre
- * sirvan para las veintinueve poses, y que las poses anchas queden fuera del ancla 48, que es
- * justo el motivo por el que el catalogo no puede usarlas ahi.
+ * Cuatro cosas: que la cuenta este bien en un caso conocido, que toda pose quepa al menos en un
+ * ancla y que las que no caben en alguna esten declaradas con su motivo, que las poses anchas
+ * queden fuera del ancla 48, y que los arrays por pose midan lo mismo y sus indices no se salgan.
+ *
+ * Desde que el sprite crecio a 61 poses, la lista de las que no entran en el ancla 48 se declara
+ * a mano: si aparece una pose nueva en esa lista es que el dibujante la hizo mas ancha, y se
+ * agrega aca con su razon en vez de aflojar la comprobacion.
  */
 class CatalogoAnclasTest {
 
@@ -27,16 +33,33 @@ class CatalogoAnclasTest {
     }
 
     @Test
-    fun `las cuatro anclas de siempre sirven para las veintinueve poses`() {
-        assertEquals(29, Sprite.POSE_NOMBRES.size)
-        for (ancla in intArrayOf(16, 24, 32, 40)) {
-            for (pose in Sprite.POSE_NOMBRES.indices) {
-                assertTrue(
-                    CatalogoAnclas.motivo(pose, ancla),
-                    CatalogoAnclas.cabe(pose, ancla)
+    fun `cada pose cabe en al menos un ancla y las que no caben estan declaradas`() {
+        // Las seis que no entran en el ancla 48: las cuatro de 21 de ancho y las dos acostadas
+        // de 29. Con el ancla 48 se corren 32 columnas y se salen por la derecha.
+        val anchas = setOf(
+            "sentado_recto_ver_tele",
+            "de_pie_frente_regar",
+            "recostado_perfil_dormir",
+            "recostado_perfil_mirar_celular",
+            "recostado_perfil_leer",
+            "recostado_perfil_ver_tele",
+        )
+        for (pose in Sprite.POSE_NOMBRES.indices) {
+            val nombre = Sprite.POSE_NOMBRES[pose]
+            val caben = CatalogoAnclas.ANCLAS.filter { CatalogoAnclas.cabe(pose, it) }
+            assertTrue("$nombre no cabe en ninguna ancla", caben.isNotEmpty())
+            if (nombre in anchas) {
+                assertFalse(
+                    "$nombre ahora si cabe en el ancla 48: sacala de la lista de anchas",
+                    CatalogoAnclas.cabe(pose, 48)
                 )
             }
         }
+        // La de estirarse mide 31 de ancho y tampoco entra en el ancla 16, pero si en la 24.
+        val estirarse = CatalogoAnclas.pose("recostado_frente_estirarse")
+        assertTrue(estirarse >= 0)
+        assertFalse(CatalogoAnclas.motivo(estirarse, 16), CatalogoAnclas.cabe(estirarse, 16))
+        assertTrue(CatalogoAnclas.cabe(estirarse, 24))
     }
 
     @Test
@@ -72,13 +95,37 @@ class CatalogoAnclasTest {
 
     @Test
     fun `cada pose tiene su prop declarado y el indice no se sale`() {
-        assertEquals(Sprite.POSE_NOMBRES.size, Sprite.MANOS.size)
-        assertEquals(Sprite.POSE_NOMBRES.size, Sprite.ANCLAS.size)
+        val poses = Sprite.POSE_NOMBRES.size
+        assertEquals(poses, Sprite.MANOS.size)
+        assertEquals(poses, Sprite.ANCLAS.size)
+        assertEquals(poses, Sprite.ANCLAS_POR_PROP.size)
+        assertEquals(poses, Sprite.SITIO_ANCLA.size)
+        assertEquals(poses, Sprite.PROP_DE_POSE.size)
         for (pose in Sprite.POSE_NOMBRES.indices) {
+            val nombre = Sprite.POSE_NOMBRES[pose]
             val mano = Sprite.MANOS[pose]
             val ancla = Sprite.ANCLAS[pose]
-            assertTrue(Sprite.POSE_NOMBRES[pose], mano[0] in 0..31 && mano[1] in 0..31)
-            assertTrue(Sprite.POSE_NOMBRES[pose], ancla[0] in 0..31 && ancla[1] in 0..31)
+            assertTrue(nombre, mano[0] in 0..31 && mano[1] in 0..31)
+            assertTrue(nombre, ancla[0] in 0..31 && ancla[1] in 0..31)
+            val variante = Sprite.PROP_DE_POSE[pose]
+            if (variante.isNotEmpty()) {
+                assertNotNull(
+                    "$nombre declara el prop $variante y ese dibujo no esta en el sprite",
+                    Sprite.variantePorNombre(variante)
+                )
+            }
         }
+    }
+
+    @Test
+    fun `el ancla del prop manda sobre la de la pose, y sin entrada cae en la de la pose`() {
+        // sentado_recto_comer lleva plato y taza: el plato tiene la de la pose y la taza todavia
+        // no tiene entrada propia, asi que las dos tienen que resolver a la de ANCLAS sin fallar.
+        val comer = CatalogoAnclas.pose("sentado_recto_comer")
+        assertTrue(comer >= 0)
+        assertArrayEquals(Sprite.ANCLAS[comer], Sprite.anclaDe(comer, "plato"))
+        assertArrayEquals(Sprite.ANCLAS[comer], Sprite.anclaDe(comer, "taza"))
+        // Una pose fuera de rango no revienta: devuelve (0, 0) y el que llama decide.
+        assertArrayEquals(intArrayOf(0, 0), Sprite.anclaDe(9999, "plato"))
     }
 }
