@@ -143,6 +143,11 @@ class MainActivity : Activity() {
             Seed.apply(state, kind)
             Store.save(this, state)
         }
+        // Para las capturas: deja un ramo concreto como activo, sin tocar la pantalla.
+        intent?.getStringExtra("curso")?.let { id ->
+            state.activeCourseId = id
+            Store.save(this, state)
+        }
 
         when (intent?.getStringExtra("tab")) {
             "avance" -> tab = TAB_PROGRESS

@@ -664,6 +664,38 @@ adb shell am force-stop $PKG >/dev/null 2>&1 || true
 sleep 2
 adb shell input keyevent KEYCODE_HOME || true
 sleep 1
+# 36) Verificacion de lo que el disenador dejo pendiente: Avance en cero y los ramos sin
+# ayudantias.
+adb shell am force-stop $PKG >/dev/null 2>&1 || true
+  activar_accesibilidad
+sleep 2
+startapp -n $PKG/.ui.MainActivity --es seed cero --es tab avance
+wait_for "MainActivity" || true
+sleep 4
+shot 36-avance-cero
+for id in intl_fin supply_chain dyn_global global_bus_env marketing_1 corp_fin; do
+  adb shell am force-stop $PKG >/dev/null 2>&1 || true
+    activar_accesibilidad
+  sleep 2
+  startapp -n $PKG/.ui.MainActivity --es seed cero >/dev/null 2>&1 || true
+  wait_for "MainActivity" || true
+  sleep 2
+  adb shell am start -n $PKG/.ui.CourseActivity --es courseId $id >/dev/null 2>&1 || true
+  wait_for "CourseActivity" || true
+  sleep 3
+  shot "36-curso-$id"
+done
+# La ficha de un ramo sin ayudantias y de uno con, para comparar.
+for id in intl_fin corp_fin; do
+  adb shell am force-stop $PKG >/dev/null 2>&1 || true
+    activar_accesibilidad
+  sleep 2
+  startapp -n $PKG/.ui.MainActivity --es seed cero --es curso $id --ez ficha true
+  wait_for "MainActivity" || true
+  sleep 4
+  shot "36-ficha-$id"
+done
+
 # Dos grabaciones cortas en vez de una larga: el emulador tira cuadros cuando la pantalla queda
 # quieta, y una toma de cuarenta segundos se queda con huecos de diez. Cortas y chicas, el
 # codificador alcanza.

@@ -42,6 +42,13 @@ object Seed {
             state.freezeQuota(now)
             return
         }
+        if (kind == "cero") {
+            // Plan configurado y nada marcado: sirve para ver Avance con todos los ceros.
+            state.planStartMillis = now
+            state.activeCourseId = state.courses.firstOrNull()?.id
+            state.freezeQuota(now)
+            return
+        }
         if (kind == "hoy") {
             // Un dia normal en curso, para el video: cinco items marcados hoy con la meta del
             // dia por delante, asi la linea de asomo nunca se lee como un error ("Hoy 5 de 7").
