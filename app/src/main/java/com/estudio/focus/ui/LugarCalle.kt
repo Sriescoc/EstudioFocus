@@ -1,3 +1,5 @@
+package com.estudio.focus.ui
+
 // LugarCalle.kt - datos puros de la CALLE O VEREDA: dos fachadas con ventanas, dos faroles
 // encendidos, vereda de losas y asfalto. Sin dibujo, sin Canvas: dos Capa de 61 x 72 celdas y
 // cada celda es una RANURA de PaletaEscena.
@@ -22,12 +24,7 @@
 // LAS TRES ANCLAS son 16, 32 y 48, y son de paso: caminar y mirar el celular. Los faroles van en
 // las puntas para no caer dentro de ninguno de los tres cuerpos. La capa de adelante va vacia.
 //
-// CONSTANTES
-object LugarCalle {
-    const val FACHADA_ALTO = 45
-    const val CORDON_FILA = 57
-}
-package com.estudio.focus.ui
+
 
 object LugarCalle {
     const val ANCHO = 61

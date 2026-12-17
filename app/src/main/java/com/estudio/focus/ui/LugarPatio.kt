@@ -1,3 +1,5 @@
+package com.estudio.focus.ui
+
 // LugarPatio.kt - datos puros del PATIO O JARDIN: reja, macetas con planta, sol directo,
 // pasto y un banco. Sin dibujo, sin Canvas: dos Capa de 61 x 72 celdas y cada celda es una
 // RANURA de PaletaEscena.
@@ -23,13 +25,7 @@
 // macizo miden exactamente el cuerpo del ancla, de la 24 a la 39. Las anclas 16 y 48 son de pie,
 // caminar y regar, y no llevan nada delante porque el frente del banco les cortaria las piernas.
 //
-// CONSTANTES
-object LugarPatio {
-    const val ASIENTO_FILA = 47
-    const val BANCO_DESDE = 24
-    const val BANCO_HASTA = 39
-}
-package com.estudio.focus.ui
+
 
 object LugarPatio {
     const val ANCHO = 61

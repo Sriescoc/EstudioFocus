@@ -1,3 +1,5 @@
+package com.estudio.focus.ui
+
 // LugarLibreria.kt - datos puros de la LIBRERIA: estanterias hasta el techo, vitrina encendida,
 // alfombra y un banco. Sin dibujo, sin Canvas: dos Capa de 61 x 72 celdas y cada celda es una
 // RANURA de PaletaEscena.
@@ -17,12 +19,7 @@
 // LAS DOS ANCLAS son 24 y 40, sentadas las dos, leer y mirar el celular. El frente del banco va de
 // la 16 a la 47, que es la union de los dos cuerpos.
 //
-// CONSTANTES
-object LugarLibreria {
-    const val VITRINA_DESDE = 48
-    const val VITRINA_HASTA = 59
-}
-package com.estudio.focus.ui
+
 
 object LugarLibreria {
     const val ANCHO = 61

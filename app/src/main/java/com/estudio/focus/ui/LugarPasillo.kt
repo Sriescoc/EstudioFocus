@@ -1,3 +1,5 @@
+package com.estudio.focus.ui
+
 // LugarPasillo.kt - datos puros del PASILLO O ENTRADA: dos puertas de madera, luz de techo,
 // entablado de pared, zocalo y piso de madera. Sin dibujo, sin Canvas: dos Capa de 61 x 72
 // celdas y cada celda es una RANURA de PaletaEscena.
@@ -16,12 +18,7 @@
 // LAS DOS ANCLAS son 16 y 48, y son de paso: caminar. No hay mueble delante de ninguna, asi que
 // la capa de adelante va vacia a proposito.
 //
-// CONSTANTES
-object LugarPasillo {
-    const val DINTEL_FILA = 22
-    const val PUERTA_ALTO = 57
-}
-package com.estudio.focus.ui
+
 
 object LugarPasillo {
     const val ANCHO = 61

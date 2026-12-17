@@ -1,3 +1,5 @@
+package com.estudio.focus.ui
+
 // LugarPasilloFacultad.kt - datos puros del PASILLO DE LA FACULTAD: casilleros, cartelera, luz de
 // techo y piso duro. Sin dibujo, sin Canvas: dos Capa de 61 x 72 celdas y cada celda es una
 // RANURA de PaletaEscena.
@@ -19,12 +21,7 @@
 //
 // LAS DOS ANCLAS son 16 y 48, de paso: escuchar y caminar. La capa de adelante va vacia.
 //
-// CONSTANTES
-object LugarPasilloFacultad {
-    const val CASILLEROS_HASTA = 14
-    const val CARTELERA_DESDE = 46
-}
-package com.estudio.focus.ui
+
 
 object LugarPasilloFacultad {
     const val ANCHO = 61

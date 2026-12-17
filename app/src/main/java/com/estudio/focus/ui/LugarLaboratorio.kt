@@ -1,3 +1,5 @@
+package com.estudio.focus.ui
+
 // LugarLaboratorio.kt - datos puros del LABORATORIO: meson con luz, estantes de tubos y piso de
 // ceramica. Sin dibujo, sin Canvas: dos Capa de 61 x 72 celdas y cada celda es una RANURA de
 // PaletaEscena.
@@ -19,13 +21,7 @@
 // LAS DOS ANCLAS son 24 y 40. El meson es el frente de las dos y va a la altura de la cadera: tapa
 // las piernas y no el pecho. La luz del meson va arriba y no detras de ninguna cabeza.
 //
-// CONSTANTES
-object LugarLaboratorio {
-    const val MESON_FILA = 40
-    const val MESON_DESDE = 14
-    const val MESON_HASTA = 50
-}
-package com.estudio.focus.ui
+
 
 object LugarLaboratorio {
     const val ANCHO = 61

@@ -1,3 +1,5 @@
+package com.estudio.focus.ui
+
 // LugarPlaza.kt - datos puros de la PLAZA: pergola con parra, pavimento, dos faroles y un banco.
 // Sin dibujo, sin Canvas: dos Capa de 61 x 72 celdas y cada celda es una RANURA de PaletaEscena.
 //
@@ -17,13 +19,7 @@
 // LAS TRES ANCLAS. La 16 es de paso, caminar, y no lleva nada delante. La 32 y la 48 son sentadas,
 // leer y comer, y el frente del banco las cubre a las dos.
 //
-// CONSTANTES
-object LugarPlaza {
-    const val HORIZONTE_FILA = 44
-    const val BANCO_DESDE = 24
-    const val BANCO_HASTA = 55
-}
-package com.estudio.focus.ui
+
 
 object LugarPlaza {
     const val ANCHO = 61

@@ -1,3 +1,5 @@
+package com.estudio.focus.ui
+
 // LugarMicro.kt - datos puros de la MICRO: ventanas corridas con cielo, luz de techo, pared
 // bajo la ventana, dos pasamanos, piso de goma y el asiento de adelante. Sin dibujo, sin Canvas:
 // dos Capa de 61 x 72 celdas y cada celda es una RANURA de PaletaEscena.
@@ -22,14 +24,7 @@
 // la cintura, asi que el que viaja se lee sentado y no parado. Lo que va sobre el respaldo va con
 // la base en la 45.
 //
-// CONSTANTES
-object LugarMicro {
-    const val LUZ_FILA = 10
-    const val VENTANA_ALTO = 38
-    const val ASIENTO_FILA = 47
-    const val RESPALDO_FILA = 46
-}
-package com.estudio.focus.ui
+
 
 object LugarMicro {
     const val ANCHO = 61

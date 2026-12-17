@@ -1,3 +1,5 @@
+package com.estudio.focus.ui
+
 // LugarParadero.kt - datos puros del PARADERO DEL BUS: refugio con techo y postes, letrero,
 // luz de calle, vereda, asfalto y banco. Sin dibujo, sin Canvas: dos Capa de 61 x 72 celdas y
 // cada celda es una RANURA de PaletaEscena.
@@ -20,14 +22,7 @@
 // del banco las cubre a las dos y por eso las dos se leen sentadas. Lo que va sobre el banco va en
 // la capa de adelante con la base en la 46.
 //
-// CONSTANTES
-object LugarParadero {
-    const val TECHO_FILA = 18
-    const val ASIENTO_FILA = 47
-    const val BANCO_DESDE = 16
-    const val BANCO_HASTA = 47
-}
-package com.estudio.focus.ui
+
 
 object LugarParadero {
     const val ANCHO = 61
