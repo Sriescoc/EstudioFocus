@@ -1,6 +1,9 @@
 package com.estudio.focus.logic
 
+import com.estudio.focus.data.Migration
 import com.estudio.focus.model.AppState
+import com.estudio.focus.model.Catalog
+import com.estudio.focus.model.Course
 import java.util.Calendar
 
 /**
@@ -27,6 +30,26 @@ object Seed {
         for (c in state.courses) {
             c.doneClases.clear()
             c.doneAyudantias.clear()
+        }
+        if (kind == "instalado") {
+            // Lo que deja el onboarding al terminar: los ocho ramos del catalogo con sus minutos
+            // por clase y su semilla, el horario por defecto, el plan configurado y el onboarding
+            // hecho. Una instalacion limpia ya no siembra el catalogo, asi que sin este estado
+            // las capturas de los demas escenarios saldrian con cero ramos.
+            state.courses.clear()
+            for (c in Catalog.courses()) {
+                c.minutesPerItem = 30
+                c.colorSeed = Course.seedOf(c.id)
+                state.courses.add(c)
+            }
+            state.coursesFromCatalog = true
+            state.availability = Migration.defaultAvailability()
+            state.planConfigured = true
+            state.onboardingDone = true
+            state.planStartMillis = now
+            state.activeCourseId = state.courses.firstOrNull()?.id
+            state.freezeQuota(now)
+            return
         }
         if (kind == "sinplan") {
             // Ya paso el onboarding y despues se quedo sin ramos: tiene que ver la hoja de

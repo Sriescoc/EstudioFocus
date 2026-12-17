@@ -156,8 +156,11 @@ if [ "$HORA" != "18" ]; then
 fi
 
 # 1) Pantalla de hoy con el horario real (sesion de la manana).
-startapp -n $PKG/.ui.MainActivity
+# Primero se deja el telefono como lo deja el onboarding: una instalacion limpia ya no siembra
+# el catalogo, y sin ramos todas las capturas de estados saldrian vacias.
+startapp -n $PKG/.ui.MainActivity --es seed instalado
 wait_for "$PKG" || true
+sleep 2
 shot 01-hoy
 
 # Cuanto cuesta tener la app adelante con la sesion andando.
