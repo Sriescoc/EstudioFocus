@@ -95,6 +95,90 @@ import android.graphics.Paint
 import android.util.AttributeSet
 import android.view.View
 
+/**
+ * EL RELOJ DEL MOVIMIENTO. Todo en milisegundos y con reloj absoluto: el estado se calcula
+ * desde el tiempo transcurrido, nunca sumando cuadros, así que a 60 Hz y a 120 Hz da lo mismo
+ * y no deriva.
+ *
+ * NO SE INTERPOLA: el reloj elige el estado y dibuja ese. Mezclar dos cuadros es inventar un
+ * cuadro que nadie dibujó, y en pixel art se ve como una mancha. El aliento de 1 px es un
+ * salto de 16 px de pantalla y está bien que lo sea: es una decisión, no un efecto secundario.
+ *
+ * LAS CINCO REGLAS QUE EL REVISOR MIDE, con su número:
+ *  1. La fila de apoyo no se mueve: el aliento solo desplaza las filas de arriba del doblez,
+ *     así que los pies quedan en la fila 57 del lienzo en todos los estados. Medible:
+ *     apoyo_min igual a apoyo_max en la tira de cuadros.
+ *  2. El ancho de la caja del personaje no cambia ni 1 px: el aliento es vertical.
+ *  3. El parpadeo toca exactamente las celdas de ojo de esa pose, que son 4 en las de frente,
+ *     1 en las de perfil y ninguna en dormir (sus celdas de ojo son la Z) ni en la de espaldas.
+ *  4. El prop no se separa de la mano más de 1 px.
+ *  5. Nada se asigna por cuadro: los Bitmap se construyen una vez en setEscena.
+ */
+object Reloj {
+    /** 2400 ms por respiración: 25 por minuto, que es un reposo. Con 1000 eran 60, jadear. */
+    const val MS_ALIENTO = 2400L
+
+    /** Cuánto de cada respiración está arriba. La mitad, centrada. */
+    const val MS_ALIENTO_ARRIBA = 1200L
+
+    /** Un parpadeo cada 3000 ms: 20 por minuto. */
+    const val MS_PARPADEO = 3000L
+
+    /** Lo que dura el ojo cerrado. Un parpadeo real dura 100 ms; en cuadros serían 33 ms a 60 Hz. */
+    const val MS_OJO_CERRADO = 100L
+
+    /**
+     * Dónde cae el primer parpadeo dentro de su período. Con 1000 el primero es a los 2000 ms
+     * y la escena nunca arranca con los ojos cerrados, que es lo que pasaba con el período
+     * empezando en cero.
+     */
+    const val MS_FASE_PARPADEO = 1000L
+
+    /** El prop que la mano manipula sube y baja 1 px. */
+    const val MS_PROP = 700L
+
+    /** Un salto completo, y lo que dura cada uno de sus seis estados. */
+    const val MS_SALTO = 800L
+    const val MS_SALTO_ESTADO = 133L
+
+    private val SALTO = intArrayOf(0, -2, -4, -4, -2, 0)
+
+    /** -1 cuando está arriba, 0 cuando está abajo. 1 px, y es un salto, no un deslizamiento. */
+    fun aliento(ms: Long): Int {
+        val t = ms % MS_ALIENTO
+        val desde = (MS_ALIENTO - MS_ALIENTO_ARRIBA) / 2
+        return if (t >= desde && t < desde + MS_ALIENTO_ARRIBA) -1 else 0
+    }
+
+    /** Ojo cerrado los primeros 100 ms de cada 3000. */
+    fun parpadea(ms: Long): Boolean = ((ms + MS_FASE_PARPADEO) % MS_PARPADEO) < MS_OJO_CERRADO
+
+    /**
+     * La Z sube 1 px exactamente cuando el cuerpo baja, o sea en contrafase con el aliento.
+     * Es media respiración de desfase (1200 de 2400) y así la Z no parece pegada a la cabeza.
+     */
+    const val MS_SUENO = 1200L
+
+    /**
+     * La Z flota con su propio vaivén: 1 px arriba la primera mitad de cada 1200 ms.
+     *
+     * Medido: con la Z en contrafase exacta del aliento (arriba cuando el cuerpo baja) la
+     * posición absoluta de la Z NO CAMBIA, porque aliento + contrafase es siempre -1. Lo que
+     * se movía era el hueco contra la cabeza, 1 px, y eso no se lee. Con período propio la
+     * suma toma tres valores en el ciclo y la Z se ve flotar.
+     */
+    fun suenoDy(ms: Long): Int = if ((ms % MS_SUENO) < MS_SUENO / 2) -1 else 0
+
+    /** El prop sube 1 px la primera mitad de cada 700 ms. */
+    fun propDy(ms: Long): Int = if ((ms % MS_PROP) < MS_PROP / 2) -1 else 0
+
+    /** El cuerpo entero en el aire: 0, -2, -4, -4, -2, 0. Es la única traslación que mueve los pies. */
+    fun saltoDy(ms: Long): Int {
+        val i = ((ms % MS_SALTO) / MS_SALTO_ESTADO).toInt()
+        return SALTO[if (i < 0) 0 else if (i >= SALTO.size) SALTO.size - 1 else i]
+    }
+}
+
 /** La rejilla del panorama. Los números son los del spec y no se mueven por lugar. */
 object Lienzo {
     /** Columnas del lienzo. */
@@ -283,6 +367,32 @@ fun interface Capa {
  */
 fun interface Personaje {
     fun pixel(pose: Int, x: Int, y: Int, luz: Luz): Int
+
+    /**
+     * La fila donde el cuerpo dobla para el aliento. 0 = esta pose no respira.
+     *
+     * Es la cadera declarada en el sprite, 21 en las 26 poses de pie y sentadas. En las dos
+     * recostadas el sprite declara 0 porque no doblan de pie, pero el aliento igual las mueve:
+     * ahí el adaptador devuelve 27, que es donde el pecho termina y empiezan las piernas,
+     * medido sobre la pose. En el salto devuelve 0 y la escena traslada el cuerpo entero.
+     */
+    fun doblez(pose: Int): Int = 0
+
+    /**
+     * El color con el que se pinta esta celda cuando el personaje parpadea, o 0 si la celda
+     * no es ojo. El adaptador decide cuáles son ojos; la escena solo pinta lo que le dan.
+     */
+    fun parpadeo(pose: Int, x: Int, y: Int): Int = 0
+
+    /**
+     * El color de la celda si esa celda es el símbolo de sueño (la Z), o 0.
+     *
+     * La Z va en su propia capa porque se mueve sola: en la pose donde el personaje duerme es
+     * el único elemento que puede flotar, y sin ella esa escena tiene un solo canal de
+     * movimiento, el aliento. Las celdas de la Z NO se dibujan en el cuerpo: si se dibujaran
+     * en los dos lados, se vería dos veces.
+     */
+    fun sueno(pose: Int, x: Int, y: Int): Int = 0
 }
 
 /**
@@ -440,21 +550,33 @@ class HeroScene @JvmOverloads constructor(
     /** El píxel lógico en dp: 6, siempre. Expuesto para que la verificación lo mida. */
     val dpPorPixel: Int get() = Lienzo.DP_POR_PIXEL
 
+    /**
+     * El tiempo acumulado del reloj, en ms. Expuesto para que la verificación lo mida: dos
+     * secuencias de tick con deltas distintos que suman lo mismo tienen que dar este mismo
+     * número y el mismo estado. Si alguna vez no dan igual, alguien volvió a contar cuadros.
+     */
+    val relojParaPrueba: Long get() = relojMs
+
+    /** El estado del movimiento en este instante, para la verificación: aliento, ojo, prop. */
+    fun estadoParaPrueba(): IntArray = intArrayOf(
+        if (salta) Reloj.saltoDy(relojMs) else Reloj.aliento(relojMs),
+        if (Reloj.parpadea(relojMs)) 1 else 0,
+        Reloj.propDy(relojMs)
+    )
+
     // ------------------------------------------------------------------------------------
     // Estado
     // ------------------------------------------------------------------------------------
 
     private val dens = resources.displayMetrics.density
     /**
-     * El paso se redondea a pixeles enteros de dispositivo. A densidad 2,625 una celda de 6 dp son
-     * 15,75 px, y con paso fraccionario las celdas caen entre pixeles y las verticales tiemblan un
-     * pixel: como se dibuja sin suavizado, el borde se parte en 15 y 16 px alternados. Redondeando,
-     * cada celda mide lo mismo en toda la pantalla. El costo es que el lienzo puede no entrar a lo
-     * ancho en un telefono angosto (en densidad 3 mide 1098 px en una pantalla de 1080): la vista ya
-     * lo centra y lo recorta por igual a los dos lados, y ese medio celda se come el margen seguro
-     * de 2 celdas, no el contenido.
+     * Un píxel lógico en píxeles de dispositivo, REDONDEADO.
+     *
+     * 6 dp a densidad 2,625 son 15,75 px, y una celda de 15,75 se parte en 15 y 16 px
+     * alternados: las verticales tiemblan 1 px. Con el redondeo son 16 px enteros y el lienzo
+     * mide 976 x 1152 px, que es lo que el encuadre nuevo necesita.
      */
-    private val paso = Math.round(Lienzo.DP_POR_PIXEL * dens).toFloat()
+    private val paso = kotlin.math.round(Lienzo.DP_POR_PIXEL * dens).toFloat()
     private val lienzoAnchoPx = Lienzo.ANCHO * paso
     private val lienzoAltoPx = Lienzo.ALTO * paso
 
@@ -463,12 +585,16 @@ class HeroScene @JvmOverloads constructor(
     private var frenteBmp: Bitmap? = null
     private var climaBmps: Array<Bitmap>? = null
     private var posesBmp: Array<Bitmap>? = null
+    private var parpadeoBmp: Array<Bitmap?>? = null
+    private var propPersonajeBmp: Array<Bitmap?>? = null
+    private var suenoBmp: Array<Bitmap?>? = null
     private val ajustes = IntArray(32)
 
     private var relojMs = 0L
     private var ultimoMs = -1L
     private var arranquePoseMs = 0L
     private var ultimoCorteMs = 0L
+    private var salta = false
 
     private var pantallaEncendida = true
     private var primerPlano = true
@@ -523,7 +649,8 @@ class HeroScene @JvmOverloads constructor(
         ancla: Int,
         poses: Int,
         cicloMs: Int,
-        luz: Luz
+        luz: Luz,
+        salta: Boolean = false
     ) {
         this.fondo = fondo
         this.props = props
@@ -534,6 +661,7 @@ class HeroScene @JvmOverloads constructor(
         this.poses = poses
         this.cicloMs = cicloMs
         this.luz = luz
+        this.salta = salta
         // El corte cae en el borde de un cuadro y el personaje arranca en su pose 1.
         arranquePoseMs = relojMs
         ultimoCorteMs = relojMs
@@ -609,8 +737,7 @@ class HeroScene @JvmOverloads constructor(
         soltar(frenteBmp); frenteBmp = null
         climaBmps?.forEach { soltar(it) }
         climaBmps = null
-        posesBmp?.forEach { soltar(it) }
-        posesBmp = null
+        soltarPoses()
     }
 
     // ------------------------------------------------------------------------------------
@@ -648,33 +775,85 @@ class HeroScene @JvmOverloads constructor(
     }
 
     private fun construirPoses() {
-        posesBmp?.forEach { soltar(it) }
-        posesBmp = null
+        soltarPoses()
         val quien = personaje ?: return
         val lleva = prop
         val lado = Lienzo.LADO_PERSONAJE
-        posesBmp = Array(poses) { pose ->
-            val pix = IntArray(lado * lado)
+        val cuerpo = Array(poses) { IntArray(lado * lado) }
+        val zeta = Array(poses) { IntArray(lado * lado) }
+        for (pose in 0 until poses) {
+            val pix = cuerpo[pose]
+            val z = zeta[pose]
             for (y in 0 until lado) {
                 val fila = y * lado
                 for (x in 0 until lado) {
-                    pix[fila + x] = quien.pixel(pose, x, y, luz)
-                }
-            }
-            // El prop va encima del cuerpo: el laptop y el cuaderno quedan delante de las manos.
-            if (lleva != null) {
-                for (y in 0 until lado) {
-                    val fila = y * lado
-                    for (x in 0 until lado) {
-                        val c = lleva.pixel(pose, x, y)
-                        if (c != 0) pix[fila + x] = c
+                    val dormido = quien.sueno(pose, x, y)
+                    if (dormido != 0) {
+                        z[fila + x] = dormido
+                    } else {
+                        pix[fila + x] = quien.pixel(pose, x, y, luz)
                     }
                 }
             }
-            val bmp = Bitmap.createBitmap(lado, lado, Bitmap.Config.ARGB_8888)
-            bmp.setPixels(pix, 0, lado, 0, 0, lado, lado)
-            bmp
         }
+        posesBmp = Array(poses) { crearBitmap(cuerpo[it], lado) }
+        // El parpadeo es el mismo cuerpo con las celdas de ojo pintadas. Se construye una vez:
+        // si la pose no declara ninguna celda de ojo, no hay bitmap y esa pose no parpadea.
+        parpadeoBmp = Array(poses) { pose ->
+            val copia = cuerpo[pose].copyOf()
+            var toca = false
+            for (y in 0 until lado) {
+                val fila = y * lado
+                for (x in 0 until lado) {
+                    val c = quien.parpadeo(pose, x, y)
+                    if (c != 0) {
+                        copia[fila + x] = c
+                        toca = true
+                    }
+                }
+            }
+            if (toca) crearBitmap(copia, lado) else null
+        }
+        // El prop va en su propia capa, encima del cuerpo. Separado es lo que permite moverlo
+        // 1 px sin tocar la pose, y así el parpadeo y el prop pueden coincidir sin pelearse.
+        suenoBmp = Array(poses) { pose ->
+            val z = zeta[pose]
+            var algo = false
+            for (v in z) if (v != 0) { algo = true; break }
+            if (algo) crearBitmap(z, lado) else null
+        }
+        propPersonajeBmp = if (lleva == null) null else Array(poses) { pose ->
+            val pix = IntArray(lado * lado)
+            var algo = false
+            for (y in 0 until lado) {
+                val fila = y * lado
+                for (x in 0 until lado) {
+                    val c = lleva.pixel(pose, x, y)
+                    if (c != 0) {
+                        pix[fila + x] = c
+                        algo = true
+                    }
+                }
+            }
+            if (algo) crearBitmap(pix, lado) else null
+        }
+    }
+
+    private fun crearBitmap(pix: IntArray, lado: Int): Bitmap {
+        val bmp = Bitmap.createBitmap(lado, lado, Bitmap.Config.ARGB_8888)
+        bmp.setPixels(pix, 0, lado, 0, 0, lado, lado)
+        return bmp
+    }
+
+    private fun soltarPoses() {
+        posesBmp?.forEach { soltar(it) }
+        posesBmp = null
+        parpadeoBmp?.forEach { soltar(it) }
+        parpadeoBmp = null
+        propPersonajeBmp?.forEach { soltar(it) }
+        propPersonajeBmp = null
+        suenoBmp?.forEach { soltar(it) }
+        suenoBmp = null
     }
 
     private fun soltar(bmp: Bitmap?) {
@@ -730,13 +909,26 @@ class HeroScene @JvmOverloads constructor(
         val climas = climaBmps
         if (climas != null) dibujar(canvas, climas[cuadroClima()], origenX, origenY)
 
-        // 4. personaje
+        // 4. personaje, con el reloj del movimiento
         val posiciones = posesBmp
         if (posiciones != null) {
             val pose = poseAhora()
             if (pose < posiciones.size) {
                 val ajuste = if (pose < ajustes.size) ajustes[pose] else 0
-                dibujar(canvas, posiciones[pose], anclaX, anclaY + ajuste * paso)
+                val baseY = anclaY + ajuste * paso
+                // El salto traslada el cuerpo entero; el aliento dobla en la cadera.
+                val dy = if (salta) Reloj.saltoDy(relojMs) else Reloj.aliento(relojMs)
+                val cerrado = if (Reloj.parpadea(relojMs)) parpadeoBmp?.getOrNull(pose) else null
+                dibujarCuerpo(canvas, cerrado ?: posiciones[pose], anclaX, baseY, dy, doblezDe(pose))
+                val capa = propPersonajeBmp?.getOrNull(pose)
+                if (capa != null) {
+                    dibujar(canvas, capa, anclaX, baseY + Reloj.propDy(relojMs) * paso)
+                }
+                // La Z flota: acompaña al aliento y encima tiene su propio vaivén en contrafase.
+                val z = suenoBmp?.getOrNull(pose)
+                if (z != null) {
+                    dibujar(canvas, z, anclaX, baseY + (dy + Reloj.suenoDy(relojMs)) * paso)
+                }
             }
         }
 
@@ -745,6 +937,34 @@ class HeroScene @JvmOverloads constructor(
         if (fr != null) dibujar(canvas, fr, origenX, origenY)
 
         canvas.restore()
+    }
+
+    /**
+     * Dibuja el cuerpo partido en la fila donde dobla: lo de arriba se desplaza [dy] px y lo
+     * de abajo se queda. Es lo que mantiene los pies en su fila mientras el pecho respira.
+     * Con doblez 0 o dy 0 se dibuja entero de una vez. Dos drawBitmap con clip, sin asignar.
+     */
+    private fun dibujarCuerpo(canvas: Canvas, bmp: Bitmap, x: Float, y: Float, dy: Int, doblez: Int) {
+        val ladoPx = Lienzo.LADO_PERSONAJE * paso
+        if (dy == 0 || doblez <= 0) {
+            dibujar(canvas, bmp, x, y + dy * paso)
+            return
+        }
+        val corte = y + doblez * paso
+        canvas.save()
+        canvas.clipRect(x, y - paso, x + ladoPx, corte)
+        dibujar(canvas, bmp, x, y + dy * paso)
+        canvas.restore()
+        canvas.save()
+        canvas.clipRect(x, corte, x + ladoPx, y + ladoPx)
+        dibujar(canvas, bmp, x, y)
+        canvas.restore()
+    }
+
+    private fun doblezDe(pose: Int): Int {
+        if (salta) return 0
+        val quien = personaje ?: return 0
+        return quien.doblez(pose)
     }
 
     private fun dibujar(canvas: Canvas, bmp: Bitmap, x: Float, y: Float) {

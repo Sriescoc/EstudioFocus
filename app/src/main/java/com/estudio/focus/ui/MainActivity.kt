@@ -777,8 +777,10 @@ class MainActivity : Activity() {
         if (cualEscena != null) {
             mascotBox.visibility = View.GONE
             val esAndamio = cualEscena == "andamio"
-            // Una actividad de una sola pose: el motor pide el cuadro 0 y el adaptador lo traduce.
-            val quien = PersonajeDeActividad.deUnaPose("sentado_activo_computador")
+            // Una actividad de una sola pose: el motor pide el cuadro 0 y el mapeo lo traduce.
+            val actividad = listOf("sentado_activo_computador")
+            val quien = ActividadEscena.personaje(actividad)
+            val conProp = ActividadEscena.prop(actividad)
             val nueva = HeroScene(this).apply {
                 layoutParams = FrameLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT
@@ -799,6 +801,7 @@ class MainActivity : Activity() {
                     luz = Luz.DIA
                 )
             }
+            if (!esAndamio && conProp != null) nueva.prop = conProp
             hero.addView(nueva)
             escena = nueva
             handler.post(escenaTicker)
