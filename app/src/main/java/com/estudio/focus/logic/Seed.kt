@@ -68,6 +68,30 @@ object Seed {
             state.freezeQuota(now)
             return
         }
+        if (kind == "nuevo") {
+            // Un ramo que no esta en el catalogo, como los que arma el onboarding: el id sale
+            // del nombre y no hay marca dibujada para el. Sirve para ver que muestra la ficha.
+            state.courses.clear()
+            val id = Course.idFor("Calculo I", emptySet())
+            state.courses.add(
+                Course.custom(
+                    id = id,
+                    name = "Calculo I",
+                    clases = 16,
+                    ayudantias = 4,
+                    minutesPerItem = 30,
+                    colorSeed = 1
+                )
+            )
+            state.coursesFromCatalog = false
+            state.availability = Migration.defaultAvailability()
+            state.planConfigured = true
+            state.onboardingDone = true
+            state.planStartMillis = AppState.startOfDay(now)
+            state.activeCourseId = id
+            state.freezeQuota(now)
+            return
+        }
         if (kind == "sinplan") {
             // Ya paso el onboarding y despues se quedo sin ramos: tiene que ver la hoja de
             // configurar plan, no el onboarding otra vez.

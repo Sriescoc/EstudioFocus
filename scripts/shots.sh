@@ -635,6 +635,17 @@ wait_for "MainActivity" || true
 sleep 3
 shot 30b-sin-plan-configurar
 
+# Un ramo que no esta en el catalogo, con el id generado del nombre como los del onboarding.
+adb shell am force-stop $PKG >/dev/null 2>&1 || true
+sleep 1
+startapp -n $PKG/.ui.MainActivity --es seed nuevo
+wait_for "MainActivity" || true
+sleep 3
+shot 30c-ramo-nuevo-hoy
+adb shell input tap 530 2228 || true
+sleep 2
+shot 30d-ramo-nuevo-avance
+
 # Con el plan configurado y sin una sola marca: todo en cero. A las 09:00, para que se vea
 # el estado sin sesion con el boton "Marcar lo de hoy".
 adb shell date 121609002026.00 || adb shell "su 0 date 121609002026.00" || true
