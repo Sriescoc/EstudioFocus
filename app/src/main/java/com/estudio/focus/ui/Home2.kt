@@ -81,8 +81,18 @@ class DragSheet(context: Context) : FrameLayout(context) {
         val estabaAbierta = ready && isOpen
         collapsedY = (height - context.dp(36)).toFloat()
         val altoContenido = contentHost.getChildAt(0)?.height ?: 0
-        val visible = context.dp(36) + altoContenido
-        expandedY = Math.max(height * 0.20f, (height - visible).toFloat()).coerceAtMost(collapsedY)
+        // La hoja se topa al 80% de la pantalla: si el contenido es mas largo, se desplaza
+        // adentro. El borde superior queda en el 20% exacto.
+        val visible = Math.min(context.dp(36) + altoContenido, (height * 0.80f).toInt())
+        expandedY = (height - visible).toFloat()
+        // El ScrollView mide lo que se ve, no la pantalla entera: sin esto no desplazaria nada.
+        val altoScroll = (visible - context.dp(36)).coerceAtLeast(context.dp(36))
+        val lp = contentHost.layoutParams as LayoutParams
+        if (lp.height != altoScroll) {
+            lp.height = altoScroll
+            contentHost.layoutParams = lp
+            contentHost.requestLayout()
+        }
         ready = true
         translationY = if (estabaAbierta) expandedY else collapsedY
         // Ya tiene posicion: recien ahora aparece.
