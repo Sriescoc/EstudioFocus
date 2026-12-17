@@ -85,6 +85,11 @@ class AppState(
     var quotaSaturday: Int = 0,
     /** Ya se congelo la cuota: no se vuelve a calcular nunca. */
     var quotaFrozen: Boolean = false,
+    /**
+     * El plan ya se configuro: la persona eligio la fecha y apreto "Empezar el plan".
+     * Mientras sea false no se congela la cuota, porque la fecha todavia puede cambiar.
+     */
+    var planConfigured: Boolean = false
     /** Sonido y vibracion de los avisos de la app. Apagado por defecto. */
     var soundOn: Boolean = false
 ) {
@@ -237,6 +242,14 @@ class AppState(
      * repartidos por los minutos de estudio que hay desde ese dia hasta la víspera del examen.
      * Devuelve true si hubo algo que guardar.
      */
+    /**
+     * El plan cuenta como configurado si el campo nuevo esta en true, si ya hay un dia de inicio
+     * guardado o si hay al menos un item marcado. Asi su telefono y cualquier instalacion con
+     * datos siguen funcionando exactamente igual, sin migracion que romper.
+     */
+    fun isPlanConfigured(): Boolean =
+        planConfigured || planStartMillis > 0L || totalHechos > 0
+
     fun freezeQuota(now: Long = System.currentTimeMillis()): Boolean {
         if (quotaFrozen) return false
         val inicio = planStart(now)

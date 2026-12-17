@@ -25,7 +25,9 @@ object Store {
                 // asi que una actualizacion futura no puede volver a dejar los numeros distintos.
                 it.reconcileMarks()
                 // La cuota se congela una vez y queda guardada: nunca se vuelve a repartir.
-                if (it.freezeQuota()) save(ctx, it)
+                // Pero solo cuando el plan ya esta configurado: en una instalacion nueva se
+                // espera a que elija la fecha. Si se congelara antes, cambiarla no la moveria.
+                if (it.isPlanConfigured() && it.freezeQuota()) save(ctx, it)
                 return it
             }
         }
@@ -33,13 +35,14 @@ object Store {
         val migrated = migrateV1(prefs.getString(KEY_V1, null))
         if (migrated != null) {
             migrated.reconcileMarks()
-            migrated.freezeQuota()
+            if (migrated.isPlanConfigured()) migrated.freezeQuota()
             save(ctx, migrated)
             return migrated
         }
 
+        // Instalacion nueva: no se congela nada hasta que configure el plan. La fecha que se
+        // muestra es la de por defecto, pero la cuota todavia no esta tomada.
         val fresh = AppState(Catalog.courses(), Catalog.defaultExamMillis())
-        fresh.freezeQuota()
         save(ctx, fresh)
         return fresh
     }
@@ -60,6 +63,7 @@ object Store {
         root.put("quotaWeekday", state.quotaWeekday)
         root.put("quotaSaturday", state.quotaSaturday)
         root.put("quotaFrozen", state.quotaFrozen)
+        root.put("planConfigured", state.planConfigured)
         root.put("soundOn", state.soundOn)
         val arr = JSONArray()
         for (c in state.courses) {
@@ -107,6 +111,7 @@ object Store {
                 quotaWeekday = root.optInt("quotaWeekday", 0),
                 quotaSaturday = root.optInt("quotaSaturday", 0),
                 quotaFrozen = root.optBoolean("quotaFrozen", false),
+                planConfigured = root.optBoolean("planConfigured", false)
                 soundOn = root.optBoolean("soundOn", false)
             )
             val marks = root.optJSONObject("marksByDay")

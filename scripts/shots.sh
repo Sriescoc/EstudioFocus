@@ -601,6 +601,53 @@ shot 27-heroe-primer-cuadro
 sleep 2
 shot 28-heroe-un-segundo
 
+# 30-34) Los estados vacios del disenador (seccion 8 de la especificacion).
+# Recien instalada: sin plan configurado, sin dock y sin video.
+adb shell pm clear $PKG >/dev/null 2>&1 || true
+sleep 1
+startapp -n $PKG/.ui.MainActivity
+wait_for "MainActivity" || true
+sleep 4
+shot 30-sin-plan
+
+# Con el plan configurado y sin una sola marca: todo en cero.
+adb shell am force-stop $PKG >/dev/null 2>&1 || true
+sleep 1
+startapp -n $PKG/.ui.MainActivity --ez configurar true
+wait_for "MainActivity" || true
+sleep 4
+shot 31-sin-marcas
+
+# Domingo: sin nada agendado, sin boton de acento y con una sola fila en Tu dia.
+adb shell date 122012002026.00 || adb shell "su 0 date 122012002026.00" || true
+adb shell am force-stop $PKG >/dev/null 2>&1 || true
+sleep 2
+startapp -n $PKG/.ui.MainActivity
+wait_for "MainActivity" || true
+sleep 3
+shot 32-domingo
+adb shell input swipe 540 1900 540 800 300 || true
+sleep 2
+shot 32b-domingo-lengueta
+
+# Dia de semana a las 09:00: libre hasta las 10:30, sin sesion corriendo.
+adb shell date 121609002026.00 || adb shell "su 0 date 121609002026.00" || true
+adb shell am force-stop $PKG >/dev/null 2>&1 || true
+sleep 2
+startapp -n $PKG/.ui.MainActivity
+wait_for "MainActivity" || true
+sleep 3
+shot 33-libre
+
+# El dia del examen.
+adb shell date 011509002027.00 || adb shell "su 0 date 011509002027.00" || true
+adb shell am force-stop $PKG >/dev/null 2>&1 || true
+sleep 2
+startapp -n $PKG/.ui.MainActivity
+wait_for "MainActivity" || true
+sleep 3
+shot 34-dia-examen
+
 # Capturas en blanco o incompletas: mejor saberlo antes de mandarlas.
 MIN=20000
 FALLAS=0

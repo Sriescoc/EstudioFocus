@@ -179,28 +179,24 @@ object Schedule {
         val windows = windowsFor(now)
         if (cal.get(Calendar.DAY_OF_WEEK) == Calendar.SUNDAY) {
             return Status(
-                Phase.DOMINGO, false, "Domingo libre",
-                "Hoy no hay bloqueo. ${despedida(now)}", 0L, 0f
+                Phase.DOMINGO, false, "Domingo libre", despedida(now), 0L, 0f
             )
         }
         if (StudyCalendar.isExamDay(now, state.examMillis)) {
             return Status(
-                Phase.EXAMEN, false, "Día del examen",
-                "Hoy no hay bloqueo ni cuenta como día de estudio.", 0L, 0f
+                Phase.EXAMEN, false, "Día del examen", "Hoy es el examen.", 0L, 0f
             )
         }
         if (StudyCalendar.isHoliday(now)) {
             return Status(
-                Phase.FERIADO, false, "Feriado libre",
-                "Hoy no hay bloqueo. ${despedida(now)}", 0L, 0f
+                Phase.FERIADO, false, "Feriado", despedida(now), 0L, 0f
             )
         }
 
         val minutes = cal.get(Calendar.HOUR_OF_DAY) * 60 + cal.get(Calendar.MINUTE)
         val w = windows.firstOrNull { minutes >= it.start && minutes < it.end }
             ?: return Status(
-                Phase.LIBRE, false, "Día terminado",
-                "No queda nada por bloquear hoy. ${despedida(now)}", 0L, 0f
+                Phase.LIBRE, false, "Día terminado", despedida(now), 0L, 0f
             )
 
         if (w.phase == Phase.LIBRE) {
@@ -208,12 +204,11 @@ object Schedule {
             return if (proximo != null) {
                 Status(
                     Phase.LIBRE, false, "Libre hasta las ${hhmm(proximo)}",
-                    "El próximo bloque de estudio empieza a las ${hhmm(proximo)}.", 0L, 0f
+                    "Vuelve el bloqueo a las ${hhmm(proximo)}.", 0L, 0f
                 )
             } else {
                 Status(
-                    Phase.LIBRE, false, "Día terminado",
-                    "No queda nada por bloquear hoy. ${despedida(now)}", 0L, 0f
+                    Phase.LIBRE, false, "Día terminado", despedida(now), 0L, 0f
                 )
             }
         }

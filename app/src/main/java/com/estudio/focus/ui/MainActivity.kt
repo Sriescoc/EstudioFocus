@@ -36,11 +36,13 @@ import com.estudio.focus.logic.Phase
 import com.estudio.focus.logic.Schedule
 import com.estudio.focus.logic.Seed
 import com.estudio.focus.logic.Status
+import com.estudio.focus.logic.StudyCalendar
 import com.estudio.focus.model.AppState
 import com.estudio.focus.model.Course
 import com.estudio.focus.model.Levels
 import com.estudio.focus.service.BlockerService
 import java.text.SimpleDateFormat
+import java.util.Calendar
 import java.util.Date
 import java.util.Locale
 
@@ -128,6 +130,13 @@ class MainActivity : Activity() {
             Store.save(this, state)
             // La prueba abre su pantalla, igual que si se empezara desde Ajustes.
             openLockScreen()
+        }
+
+        // Para las capturas de los estados vacios: configura el plan sin tocar la pantalla.
+        if (intent?.getBooleanExtra("configurar", false) == true && !state.isPlanConfigured()) {
+            PlanSetupSheet.applyPlan(this, state, state.examMillis)
+            state = Store.load(this)
+            buildShell()
         }
 
         intent?.getStringExtra("seed")?.let { kind ->
@@ -232,7 +241,7 @@ class MainActivity : Activity() {
         }
         // El anillo es el tiempo transcurrido del tramo: al empezar la sesion esta vacio y se va
         // llenando. Antes se llenaba al reves y a los diez segundos se veia como terminado.
-        r.fraction = if (st.phase == Phase.LIBRE || st.phase == Phase.DOMINGO || st.phase == Phase.FERIADO || st.phase == Phase.EXAMEN) 1f else st.fraction
+        r.fraction = if (st.phase == Phase.LIBRE || st.phase == Phase.DOMINGO || st.phase == Phase.FERIADO || st.phase == Phase.EXAMEN) 0f else st.fraction
         // La sesion empieza: suena y vibra una vez, solo en el paso de apagado a encendido.
         if (st.locked && !estabaBloqueado && sessionVisible) {
             Sound.play(R.raw.sf_session_start)
@@ -253,12 +262,23 @@ class MainActivity : Activity() {
         // mostraba una cosa y el boton otra.
         val b = primaryBtn
         if (b != null) {
-            val quiero = if (st.locked) "Abrir Gemini" else "Ver el horario de hoy"
+            val sinNada = !st.locked && sinNadaAgendado(st)
+            val quiero = when {
+                sinNada && st.phase == Phase.EXAMEN -> "Ver mi avance"
+                sinNada -> "Ver el plan de mañana"
+                st.locked -> "Abrir Gemini"
+                else -> "Marcar lo de hoy"
+            }
             if (b.text?.toString() != quiero) {
                 b.text = quiero
                 primaryText = quiero
                 b.setOnClickListener {
-                    if (st.locked) openGemini() else sheet?.open() ?: selectTab(TAB_HOME)
+                    when {
+                        sinNada && st.phase == Phase.EXAMEN -> selectTab(TAB_PROGRESS)
+                        sinNada -> sheet?.open()
+                        st.locked -> openGemini()
+                        else -> sheet?.open() ?: selectTab(TAB_HOME)
+                    }
                 }
             }
             if (st.locked != primaryLocked) {
@@ -276,6 +296,20 @@ class MainActivity : Activity() {
                 m.show(want, posterFor(want))
             }
         }
+    }
+
+    /** Domingo, feriado o dia del examen: no hay un solo bloque en todo el dia. */
+    private fun sinNadaAgendado(st: Status): Boolean =
+        st.phase == Phase.DOMINGO || st.phase == Phase.FERIADO || st.phase == Phase.EXAMEN
+
+    /** La cuota congelada de hoy, o cero si hoy no es dia de estudio. */
+    private fun cuotaDeHoy(): Int {
+        val ahora = System.currentTimeMillis()
+        if (!StudyCalendar.isStudyDay(ahora)) return 0
+        val c = Calendar.getInstance()
+        c.timeInMillis = ahora
+        return if (c.get(Calendar.DAY_OF_WEEK) == Calendar.SATURDAY) state.quotaSaturday
+        else state.quotaWeekday
     }
 
     /** Clip del personaje segun el tramo: lo elige MascotClips, igual que en la pantalla de bloqueo. */
@@ -384,7 +418,9 @@ class MainActivity : Activity() {
         )
 
         root.addView(content)
-        root.addView(buildNav())
+        // Sin plan configurado no hay dock: tres pestanas vacias son una invitacion a tocar y
+        // no encontrar nada.
+        if (state.isPlanConfigured()) root.addView(buildNav()) else dock = null
         setContentView(root)
         raiz = root
         // Arranque: la app entra con un fundido y un desplazamiento corto, no de golpe.
@@ -436,7 +472,8 @@ class MainActivity : Activity() {
             index * 101 +
             st.phase.ordinal * 1009 +
             st.title.hashCode() * 3 +
-            state.marksToday() * 17
+            state.marksToday() * 17 +
+            (if (state.isPlanConfigured()) 0 else 7)
     }
 
     private fun selectTab(index: Int) {
@@ -451,15 +488,107 @@ class MainActivity : Activity() {
         dock?.select(index)
         content.removeAllViews()
         ring = null
-        val screen = when (index) {
-            TAB_PROGRESS -> progressScreen()
-            TAB_BLOCK -> blockScreen()
+        val screen = when {
+            !state.isPlanConfigured() -> setupScreen()
+            index == TAB_PROGRESS -> progressScreen()
+            index == TAB_BLOCK -> blockScreen()
             else -> homeScreen()
         }
         content.addView(screen)
         // Cambio de pestana: la pantalla nueva entra con un fundido corto y un desplazamiento minimo.
         screen.enterScreen()
         tick()
+    }
+
+    // ---------------------------------------------------------------- recien instalada
+
+    /**
+     * Estado 1: la app recien instalada, sin plan configurado. Explica en una linea y lleva a
+     * configurar. Sin dock, sin video del personaje y sin tutorial: la marca quieta alcanza.
+     */
+    private fun setupScreen(): View {
+        val root = FrameLayout(this).apply { setBackgroundColor(Theme.Color.ink0) }
+        val col = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER_HORIZONTAL
+            setPadding(dp(32), 0, dp(32), dp(32))
+        }
+        root.addView(col, FrameLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT
+        ))
+
+        col.addView(View(this), LinearLayout.LayoutParams(1, 0, 1f))
+
+        // La marca de la app: el anillo de 72 dp con el punto. Es el logo, no un icono nuevo.
+        col.addView(ImageView(this).apply {
+            setImageResource(R.drawable.launch_mark)
+            scaleType = ImageView.ScaleType.FIT_CENTER
+            layoutParams = LinearLayout.LayoutParams(dp(72), dp(72))
+        })
+        col.addView(
+            label("EstudioFocus", Theme.Type.title, Theme.Color.textHi, true).apply {
+                gravity = Gravity.CENTER
+                setPadding(0, dp(24), 0, 0)
+            }
+        )
+        col.addView(
+            label(
+                "Tu plan hasta el examen, con el teléfono bloqueado mientras estudias.",
+                Theme.Type.body, Theme.Color.textMid
+            ).apply {
+                gravity = Gravity.CENTER
+                maxLines = 2
+                setPadding(0, dp(Theme.Sp.m), 0, 0)
+            }
+        )
+        col.addView(
+            label(
+                "${state.courses.size} ramos · ${state.totalItems} ítems",
+                Theme.Type.label, Theme.Color.textLo, true
+            ).apply {
+                gravity = Gravity.CENTER
+                setPadding(0, dp(Theme.Sp.m), 0, 0)
+            }
+        )
+
+        col.addView(View(this), LinearLayout.LayoutParams(1, 0, 1f))
+
+        col.addView(
+            label("Configurar mi plan", Theme.Type.bodyStrong, Theme.Color.accentInk, true).apply {
+                gravity = Gravity.CENTER
+                background = pressable(rounded(Theme.accent, Theme.R.button))
+                isClickable = true
+                pressFeedback(0.97f)
+                setOnClickListener {
+                    PlanSetupSheet.show(this@MainActivity, state) { examMillis ->
+                        PlanSetupSheet.applyPlan(this@MainActivity, state, examMillis)
+                        despuesDeConfigurar()
+                    }
+                }
+                layoutParams = LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, dp(56)
+                )
+            }
+        )
+        col.addView(
+            label(
+                "Dura hasta el examen. Se puede cambiar después.",
+                Theme.Type.caption, Theme.Color.textLo
+            ).apply {
+                gravity = Gravity.CENTER
+                setPadding(0, dp(Theme.Sp.m), 0, 0)
+            }
+        )
+        return root
+    }
+
+    /** Al confirmar el plan la app cae en Hoy, con el heroe y el anillo. */
+    private fun despuesDeConfigurar() {
+        state = Store.load(this)
+        buildShell()
+        tab = TAB_HOME
+        selectTab(TAB_HOME)
+        handler.post(ticker)
     }
 
     // ---------------------------------------------------------------- home
@@ -497,7 +626,9 @@ class MainActivity : Activity() {
         // relleno de abajo: el boton fantasma tiene que quedar a 12 dp o mas de la lengueta.
         // En los estados sin fantasma se reserva su alto igual, para que el heroe mida lo mismo
         // en todos los estados.
-        val reservaFantasma = if (st.locked) 0 else dp(48 + Theme.Sp.s)
+        // Reserva del fantasma mas la linea de asomo, para que el heroe mida lo mismo en todos
+        // los estados y el contenido de abajo nunca quede tapado por la lengueta.
+        val reservaFantasma = (if (st.locked) 0 else dp(48 + Theme.Sp.s)) + dp(26)
         hero.post {
             if (col.height <= 0) return@post
             val otros = col.height - hero.height
@@ -571,6 +702,24 @@ class MainActivity : Activity() {
         col.addView(hero)
 
         col.addView(primaryAction(st))
+        // La linea de asomo: cuantos van hoy y como va la racha. En un dia sin nada agendado
+        // no se muestra, para no decir "0 de 0".
+        val cuotaHoy = cuotaDeHoy()
+        if (cuotaHoy > 0) {
+            val rachaHoy = state.streakDays()
+            col.addView(
+                label(
+                    "Hoy ${state.marksToday()} de $cuotaHoy · " +
+                        if (rachaHoy == 0) "sin racha" else "racha $rachaHoy",
+                    Theme.Type.caption, Theme.Color.textLo
+                ).apply {
+                    gravity = Gravity.CENTER
+                    layoutParams = LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
+                    ).apply { topMargin = dp(Theme.Sp.s) }
+                }
+            )
+        }
         if (st.locked) {
             col.addView(label("Terminar la sesión", Theme.Type.bodyStrong, Theme.Color.textHi, true).apply {
                 gravity = Gravity.CENTER
@@ -651,6 +800,29 @@ class MainActivity : Activity() {
 
     /** El boton grande del inicio: dice y hace lo que toca segun el estado. */
     private fun primaryAction(st: Status): View {
+        // Un dia sin nada agendado no lleva boton de acento: un boton que no hace nada es peor
+        // que no tener boton. Va un fantasma de 48 dp con la unica salida util.
+        if (!st.locked && sinNadaAgendado(st)) {
+            val examen = st.phase == Phase.EXAMEN
+            val fantasma = label(
+                if (examen) "Ver mi avance" else "Ver el plan de mañana",
+                Theme.Type.bodyStrong, Theme.Color.textHi, true
+            ).apply {
+                gravity = Gravity.CENTER
+                background = pressable(outlined(Theme.Color.white10, Theme.R.button, 1f, Theme.textDim))
+                isClickable = true
+                setOnClickListener {
+                    if (examen) selectTab(TAB_PROGRESS) else sheet?.open()
+                }
+                layoutParams = LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, dp(48)
+                ).apply { topMargin = dp(Theme.Sp.m) }
+            }
+            primaryBtn = fantasma
+            primaryText = if (examen) "Ver mi avance" else "Ver el plan de mañana"
+            primaryLocked = false
+            return fantasma
+        }
         val text: String
         val action: () -> Unit
         when {
@@ -662,7 +834,7 @@ class MainActivity : Activity() {
             else -> {
                 // El inicio no arranca bloqueos: se arman solos con el horario.
                 // La prueba vive en Ajustes, con confirmacion y salida de un toque.
-                text = "Ver el horario de hoy"
+                text = "Marcar lo de hoy"
                 action = {
                     val hoja = sheet
                     if (hoja != null) hoja.open() else selectTab(TAB_HOME)
@@ -707,6 +879,30 @@ class MainActivity : Activity() {
     private fun dayCard(): View {
         val card = card()
         card.addView(label("TU DÍA", Theme.Type.label, Theme.Color.textLo, true, 0.14f))
+        val estadoHoy = Schedule.status(state)
+        if (sinNadaAgendado(estadoHoy)) {
+            // Una sola fila: un domingo no tiene cinco tramos que mostrar.
+            val linea = row().apply {
+                gravity = Gravity.CENTER_VERTICAL
+                layoutParams = LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
+                ).apply { topMargin = dp(Theme.Sp.m) }
+            }
+            linea.addView(View(this).apply {
+                background = rounded(Theme.Color.textMid, 4)
+                layoutParams = LinearLayout.LayoutParams(dp(8), dp(8)).apply {
+                    marginEnd = dp(Theme.Sp.m)
+                }
+            })
+            val textos = col().apply {
+                layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+            }
+            textos.addView(label("Hoy no hay bloqueo", Theme.Type.bodyStrong, Theme.Color.textHi, true))
+            textos.addView(label(estadoHoy.subtitle, Theme.Type.body, Theme.Color.textMid))
+            linea.addView(textos)
+            card.addView(linea)
+            return card
+        }
         val ahora = Schedule.minuteOfDay()
         for (fila in Schedule.dayPlan()) {
             val actual = ahora >= fila.startMinute && ahora < fila.endMinute
@@ -770,7 +966,10 @@ class MainActivity : Activity() {
             gravity = Gravity.BOTTOM
             setPadding(0, dp(Theme.Sp.m), 0, 0)
         }
-        for ((key, valor) in dias) {
+        for ((idx, par) in dias.withIndex()) {
+            val key = par.first
+            val valor = par.second
+            val atras = 6 - idx
             val esHoy = key == hoyKey
             val columna = LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
@@ -781,31 +980,65 @@ class MainActivity : Activity() {
             if (valor == maximo && valor > 0) {
                 columna.addView(label("$valor", Theme.Type.caption, Theme.Color.textHi, true))
             }
-            // Las siete columnas se dibujan siempre, tambien con cero marcas. Un dia vacio va
-            // hueco, con contorno y nada adentro: nunca un tocon gris.
+            // Las siete columnas se dibujan siempre, tambien con cero marcas: las vacias en
+            // ink-3, y la de hoy con contorno de 1 px en text-lo.
             val alto = dp(6 + (valor * 46) / maximo)
             columna.addView(View(this).apply {
                 background = when {
-                    esHoy -> outlined(Theme.Color.accent13, 4, 1f, Theme.Color.accent)
+                    esHoy -> outlined(Theme.Color.transparent, 4, 1f, Theme.Color.textLo)
                     valor > 0 -> rounded(Theme.Color.ink4, 4)
-                    else -> outlined(Theme.Color.transparent, 4, 1f, Theme.Color.white13)
+                    else -> rounded(Theme.Color.ink3, 4)
                 }
                 layoutParams = LinearLayout.LayoutParams(dp(24), alto).apply { topMargin = dp(4) }
             })
+            // La inicial del dia, debajo de su columna.
+            val dia = Calendar.getInstance().apply {
+                timeInMillis = System.currentTimeMillis() - atras * 86_400_000L
+            }.get(Calendar.DAY_OF_WEEK)
+            val inicial = when (dia) {
+                Calendar.MONDAY -> "L"
+                Calendar.TUESDAY -> "M"
+                Calendar.WEDNESDAY -> "M"
+                Calendar.THURSDAY -> "J"
+                Calendar.FRIDAY -> "V"
+                Calendar.SATURDAY -> "S"
+                else -> "D"
+            }
+            columna.addView(
+                label(inicial, Theme.Type.label, Theme.Color.textLo, true).apply {
+                    gravity = Gravity.CENTER_HORIZONTAL
+                    setPadding(0, dp(Theme.Sp.xs), 0, 0)
+                }
+            )
             fila.addView(columna)
         }
         card.addView(fila)
         val racha = state.streakDays()
-        card.addView(
-            label(
-                when {
-                    racha == 0 -> "Todavía no hay días seguidos."
-                    racha == 1 -> "1 día seguido."
-                    else -> "$racha días seguidos."
-                },
-                Theme.Type.body, Theme.Color.textMid
-            ).apply { setPadding(0, dp(Theme.Sp.m), 0, 0) }
-        )
+        if (racha == 0) {
+            // Estado vacio: la cifra manda, y la linea dice como se empieza.
+            val cifra = row().apply {
+                gravity = Gravity.BOTTOM
+                setPadding(0, dp(Theme.Sp.s), 0, 0)
+            }
+            cifra.addView(number("0", Theme.Type.numeralL, Theme.text))
+            cifra.addView(
+                label("días", Theme.Type.body, Theme.Color.textMid).apply {
+                    setPadding(dp(Theme.Sp.s), 0, 0, dp(4))
+                }
+            )
+            card.addView(cifra)
+            card.addView(
+                label("El primer ítem de hoy la empieza.", Theme.Type.body, Theme.Color.textMid)
+                    .apply { setPadding(0, dp(Theme.Sp.xs), 0, 0) }
+            )
+        } else {
+            card.addView(
+                label(
+                    if (racha == 1) "1 día seguido." else "$racha días seguidos.",
+                    Theme.Type.body, Theme.Color.textMid
+                ).apply { setPadding(0, dp(Theme.Sp.m), 0, 0) }
+            )
+        }
         return card
     }
 
@@ -1097,9 +1330,15 @@ class MainActivity : Activity() {
             layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
         }
         info.addView(label(c.name, Theme.Type.headline, Theme.Color.textHi, true))
+        // Sin ayudantias, una sola cifra: la cadena "0 de 0" no aparece en ninguna pantalla.
         info.addView(
             label(
-                "${c.clasesHechas} de ${c.totalClases} clases · ${c.ayudantiasHechas} de ${c.totalAyudantias} ayudantías",
+                if (c.totalAyudantias > 0) {
+                    "${c.clasesHechas} de ${c.totalClases} clases · " +
+                        "${c.ayudantiasHechas} de ${c.totalAyudantias} ayudantías"
+                } else {
+                    "${c.clasesHechas} de ${c.totalClases} clases"
+                },
                 Theme.Type.caption, Theme.Color.textMid
             )
         )
