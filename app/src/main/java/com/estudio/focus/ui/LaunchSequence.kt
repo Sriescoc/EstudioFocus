@@ -12,6 +12,7 @@ import android.media.AudioAttributes
 import android.media.SoundPool
 import android.os.Bundle
 import android.os.SystemClock
+import android.util.Log
 import android.view.View
 import android.view.ViewGroup
 import android.widget.FrameLayout
@@ -97,6 +98,9 @@ object LaunchSequence {
      */
     var onEnd: (() -> Unit)? = null
 
+    /** Momento en que la portada se puso en pantalla: para medirla por dentro, no por el video. */
+    private var t0 = 0L
+    private var n = 0
     private var current: LaunchView? = null
     private var app: Application? = null
     private var lifecycle: Application.ActivityLifecycleCallbacks? = null
@@ -122,6 +126,9 @@ object LaunchSequence {
 
         ranInProcess = true
         markShown(activity)
+        t0 = System.currentTimeMillis()
+        n++
+        Log.d("EstudioFocus", "portada: inicio n=" + n + " t=" + t0)
 
         val view = LaunchView(activity, root, state)
         current = view
@@ -420,6 +427,7 @@ object LaunchSequence {
         private fun finishNow() {
             if (ended) return
             ended = true
+            Log.d("EstudioFocus", "portada: fin a los " + (System.currentTimeMillis() - t0) + " ms")
             restore()
             post { endCallback() }
         }

@@ -13,6 +13,7 @@ import android.os.Handler
 import android.os.Looper
 import android.provider.Settings
 import android.text.InputType
+import android.util.Log
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
@@ -166,6 +167,7 @@ class MainActivity : Activity() {
         }
         // Al final: la capa de la secuencia queda encima de todo lo que ya se armo.
         // Para la grabacion del movimiento se puede forzar con "launch".
+        Log.d("EstudioFocus", "actividad: onCreate " + Integer.toHexString(System.identityHashCode(this)))
         if (intent?.getBooleanExtra("launch", false) == true) {
             LaunchSequence.force(this, state)
         } else {
@@ -679,25 +681,41 @@ class MainActivity : Activity() {
         // El heroe absorbe lo que sobra. Sin lengueta no hay nada flotando: alto disponible
         // menos la barra de la app, el anillo visible, los aires, el boton y la fila Siguiente.
         val hero = FrameLayout(this).apply {
-            clipChildren = false
+            // El video vive adentro del heroe y no puede pintar fuera de su caja: por eso el
+            // recorte de hijos queda encendido y el borde redondeado se aplica al heroe entero.
+            clipChildren = true
+            outlineProvider = object : ViewOutlineProvider() {
+                override fun getOutline(v: View, o: Outline) {
+                    o.setRoundRect(0, 0, v.width, v.height, fpx(24))
+                }
+            }
+            clipToOutline = true
             layoutParams = LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, dp(480)
             ).apply { topMargin = dp(Theme.Sp.xs) }
         }
-        hero.post {
-            // El heroe es lo que sobra de verdad: alto disponible menos lo que ya miden el resto
-            // de los elementos. Nada de constantes adivinadas, y nada flotando.
-            if (root.height > 0 && col.height > 0) {
-                val otros = col.height - hero.height
-                val alto = (root.height - otros).coerceIn(dp(260), dp(520))
-                if (hero.layoutParams.height != alto) {
-                    hero.layoutParams = LinearLayout.LayoutParams(
-                        ViewGroup.LayoutParams.MATCH_PARENT, alto
-                    ).apply { topMargin = dp(Theme.Sp.xs) }
-                    hero.requestLayout()
-                }
+        // El heroe es lo que sobra de verdad: alto disponible menos lo que ya miden el resto de
+        // los elementos, con el tope de la especificacion (260 a 520). Se recalcula cada vez que
+        // cambia un tamano, porque la pantalla se arma antes de estar pegada a la ventana y ahi
+        // las alturas todavia valen cero.
+        fun ajustarHeroe() {
+            if (root.height <= 0 || col.height <= 0 || hero.height <= 0) return
+            val otros = col.height - hero.height
+            val alto = (root.height - otros).coerceIn(dp(260), dp(520))
+            if (hero.layoutParams.height != alto) {
+                hero.layoutParams = LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, alto
+                ).apply { topMargin = dp(Theme.Sp.xs) }
+                hero.requestLayout()
             }
         }
+        root.addOnLayoutChangeListener { _, l, t, r, b, ol, ot, or0, ob0 ->
+            if (r - l != or0 - ol || b - t != ob0 - ot) ajustarHeroe()
+        }
+        col.addOnLayoutChangeListener { _, l, t, r, b, ol, ot, or0, ob0 ->
+            if (b - t != ob0 - ot) ajustarHeroe()
+        }
+        hero.post { ajustarHeroe() }
         val mascotBox = MascotView(this).apply {
             layoutParams = FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT
@@ -717,7 +735,8 @@ class MainActivity : Activity() {
         })
 
         // La pildora del dia, arriba del anillo: el anillo se solapa 40 dp sobre el heroe.
-        val chip = label(phaseLabel(st), Theme.T.caption, if (st.locked) Theme.accent else Theme.text, true, 0.12f)
+        // En Hoy el acento son dos: el anillo y el boton primario. La etiqueta va en text-mid.
+        val chip = label(phaseLabel(st), Theme.T.caption, Theme.textDim, true, 0.12f)
         chip.background = outlined(Theme.Color.black78, Theme.R.chip, 1, Theme.Color.white20)
         chip.setPadding(dp(10), dp(5), dp(10), dp(5))
         chip.visibility = if (phaseLabel(st).isEmpty()) View.GONE else View.VISIBLE
@@ -767,7 +786,9 @@ class MainActivity : Activity() {
         ringRow.addView(ring)
         val textos = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(Theme.Sp.l), 0, 0, 0)
+            // Superficie solida: el titular se tiene que leer sobre cualquier cuadro del video.
+            setPadding(dp(12), dp(8), dp(12), dp(8))
+            background = rounded(Theme.Color.black78, 14)
         }
         tvTitle = label(st.title, Theme.Type.headline, Theme.text, true).apply { maxLines = 2 }
         tvSub = label(st.subtitle, Theme.T.label, Theme.textDim).apply {

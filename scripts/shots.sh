@@ -739,6 +739,9 @@ sleep 1
 startapp -n $PKG/.ui.MainActivity --ez launch true --es seed hoy
 wait $REC2 || true
 adb pull /sdcard/arranque.mp4 shots/arranque.mp4 || true
+# La portada se mide por dentro: el video del emulador graba a menos de 6 cuadros por segundo.
+echo "PRUEBA portada:"
+adb logcat -d -s EstudioFocus:D | grep -E "portada:|actividad: onCreate" | tail -20 || true
 
 if command -v ffmpeg >/dev/null 2>&1; then
   # Sin forzar 30 cuadros por segundo: forzarlos duplicaba cuadros iguales y hacia parecer
