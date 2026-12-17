@@ -175,7 +175,7 @@ fun staggerIn(views: List<View>) {
         v.translationY = v.context.dp(18).toFloat()
         v.animate().alpha(1f).translationY(0f)
             .setStartDelay((Theme.Motion.staggerBase + i * Theme.Motion.staggerStep).toLong())
-            .setDuration(Theme.Motion.dur(context, Theme.Motion.slow))
+            .setDuration(Theme.Motion.dur(v.context, Theme.Motion.slow))
             .setInterpolator(Theme.Motion.standard())
             .start()
     }
