@@ -49,6 +49,8 @@ class MainActivity : Activity() {
     private lateinit var state: AppState
     private lateinit var content: FrameLayout
     private lateinit var navItems: MutableList<LinearLayout>
+    /** La vista de arriba de todo: la usan los avisos de sonido y vibracion. */
+    private var raiz: View? = null
     private var tab = TAB_HOME
 
     private var ring: RingView? = null
@@ -145,10 +147,10 @@ class MainActivity : Activity() {
         }
         // Para las capturas: abrir la ficha del item o la hoja de Ajustes sin tocar la pantalla.
         if (intent?.getBooleanExtra("ficha", false) == true) {
-            root.postDelayed({ abrirFicha() }, 700)
+            raiz?.postDelayed({ abrirFicha() }, 700)
         }
         if (intent?.getBooleanExtra("ajustes", false) == true) {
-            root.postDelayed({ showSettings() }, 700)
+            raiz?.postDelayed({ showSettings() }, 700)
         }
         // Al final: la capa de la secuencia queda encima de todo lo que ya se armo.
         LaunchSequence.showIfDue(this, state)
@@ -183,7 +185,7 @@ class MainActivity : Activity() {
         ) {
             // El servicio trajo la app adelante: el bloqueo se activo.
             Sound.play(R.raw.sf_lock_on)
-            Haptics.lockOn(root)
+            Haptics.lockOn(raiz)
         }
     }
 
@@ -234,7 +236,7 @@ class MainActivity : Activity() {
         // La sesion empieza: suena y vibra una vez, solo en el paso de apagado a encendido.
         if (st.locked && !estabaBloqueado && sessionVisible) {
             Sound.play(R.raw.sf_session_start)
-            Haptics.sessionStart(root)
+            Haptics.sessionStart(raiz)
         }
         estabaBloqueado = st.locked
         // Con sesión en curso, cada segundo sale una bolita del anillo.
@@ -384,6 +386,7 @@ class MainActivity : Activity() {
         root.addView(content)
         root.addView(buildNav())
         setContentView(root)
+        raiz = root
         // Arranque: la app entra con un fundido y un desplazamiento corto, no de golpe.
         root.alpha = 0f
         root.translationY = dp(12).toFloat()
@@ -569,7 +572,7 @@ class MainActivity : Activity() {
                 setOnClickListener {
                     // Un toque, sin escribir nada: nadie queda encerrado.
                     Sound.play(R.raw.sf_session_end)
-                    Haptics.sessionEnd(root)
+                    Haptics.sessionEnd(raiz)
                     DemoLock.end()
                     state.sessionSkippedUntil = Schedule.endOfCurrentWindow(state)
                     Store.save(this@MainActivity, state)
