@@ -22,7 +22,7 @@ ANCHO_POSE = 32
 ALTO_POSE = 32
 PALETA = set("0123456789abcdefghijklmn")   # Sprite.PALETA, indices en base 36
 
-ARRAYS_POR_POSE = ["POSE_NOMBRES", "POSES", "MANOS", "ANCLAS", "SITIO_ANCLA", "CADERA", "PIERNA", "PROP_DE_POSE_IDX", "PROP_DE_POSE"]
+ARRAYS_POR_POSE = ["POSE_NOMBRES", "POSES", "MANOS", "ANCLAS", "ANCLAS_POR_PROP", "SITIO_ANCLA", "CADERA", "PIERNA", "PROP_DE_POSE_IDX", "PROP_DE_POSE"]
 
 
 class Error(Exception):
@@ -65,7 +65,7 @@ def arrays_del_sprite(texto):
     """nombre -> (inicio_del_cuerpo, fin_del_cuerpo, texto_del_cuerpo) de cada val = arrayOf(...)."""
     limpio = sin_comentarios(texto)
     salida = {}
-    for m in re.finditer(r"\bval\s+([A-Z][A-Z0-9_]*)\s*=\s*(?:intArrayOf|arrayOf)\s*\(", limpio):
+    for m in re.finditer(r"\bval\s+([A-Z][A-Z0-9_]*)\s*(?::[^=\n]+)?=\s*(?:intArrayOf|arrayOf)\s*\(", limpio):
         nombre = m.group(1)
         abre = limpio.index("(", m.end() - 1)
         cierra = cerrar(limpio, abre)
@@ -281,6 +281,8 @@ def contar(nombre, cuerpo):
     """Entradas de un array por pose, contadas por su forma y no por comas."""
     if nombre in ("MANOS", "ANCLAS"):
         return len(re.findall(r"intArrayOf\s*\(", cuerpo))
+    if nombre == "ANCLAS_POR_PROP":
+        return len(re.findall(r"mapOf\s*\(", cuerpo))
     if nombre in ("POSE_NOMBRES", "SITIO_ANCLA", "PROP_DE_POSE"):
         return len(re.findall(r'"', cuerpo)) // 2
     if nombre == "POSES":
@@ -316,7 +318,7 @@ def main(argv):
     sprite = open(ruta_sprite).read()
     indice = arrays_del_sprite(sprite)
     for nombre in ARRAYS_POR_POSE + ["PROP_NOMBRES", "VARIANTES_BITMAPS"]:
-        if nombre not in indice:
+        if nombre not in indice and nombre != "ANCLAS_POR_PROP":
             raise Error("Sprite.kt no tiene el array %s" % nombre)
 
     ya = set(re.findall(r'"([^"]+)"', indice["POSE_NOMBRES"][2]))
@@ -371,6 +373,7 @@ def main(argv):
     anclas = "".join("        intArrayOf(%d, %d),  // %s\n" % (x["anclas"][0], x["anclas"][1], x["nombre"]) for x in poses)
     sitio = "".join(', "%s"' % x["sitio"] for x in poses)
     cadera = "".join(", %d" % 21 for x in poses)
+    anclas_por_prop = "".join("        mapOf(),  // %s\n" % x["nombre"] for x in poses)
     pierna = "".join(", %d" % 11 for x in poses)
 
     variantes = re.findall(r"[A-Z][A-Z0-9_]*", indice["VARIANTES_BITMAPS"][2])
@@ -402,13 +405,15 @@ def main(argv):
     nombres_props = "".join(', "%s"' % n for n in catalogo_nuevo)
 
     # --- insertar al final de cada array, sin tocar lo que ya esta ---
-    def insertar(texto, nombre, agregado, es_linea_propia=False):
+    def insertar(texto, nombre, agregado):
+        """Agrega al final del array, con o sin comentario en la ultima entrada."""
         ini, fin, _ = arrays_del_sprite(texto)[nombre]
         cuerpo = texto[ini:fin]
-        if not cuerpo.rstrip().endswith(","):
-            # arrays de una sola linea: se agrega con coma
-            return texto[:fin].rstrip() + agregado + "\n    " + texto[fin:]
-        return texto[:fin] + agregado + texto[fin:]
+        if re.search(r",\s*(//[^\n]*)?\s*$", cuerpo):
+            # ya termina en coma: la entrada nueva va en su propia linea, con la sangria de 8
+            return texto[:fin].rstrip() + "\n" + agregado + "    " + texto[fin:]
+        # array de una sola linea sin coma final
+        return texto[:fin].rstrip() + agregado + "\n    " + texto[fin:]
 
     nuevo = sprite
     if poses:
@@ -416,6 +421,8 @@ def main(argv):
         nuevo = insertar(nuevo, "POSES", "".join(bloques))
         nuevo = insertar(nuevo, "MANOS", manos)
         nuevo = insertar(nuevo, "ANCLAS", anclas)
+        if "ANCLAS_POR_PROP" in arrays_del_sprite(nuevo):
+            nuevo = insertar(nuevo, "ANCLAS_POR_PROP", anclas_por_prop)
         nuevo = insertar(nuevo, "SITIO_ANCLA", sitio)
         nuevo = insertar(nuevo, "CADERA", cadera)
         nuevo = insertar(nuevo, "PIERNA", pierna)
