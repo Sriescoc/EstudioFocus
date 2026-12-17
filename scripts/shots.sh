@@ -531,6 +531,7 @@ startapp -n $PKG/.ui.MainActivity --ez testlock true --ez sheet true
 wait_for "MainActivity" || true
 sleep 6
 shot 20-lengueta-abierta-sesion
+adb shell logcat -d -s EFHOJA:I | tail -4 || true
 
 # El final del scroll de la hoja: la tarjeta Siguiente tiene que verse entera y con aire
 # sobre el dock.

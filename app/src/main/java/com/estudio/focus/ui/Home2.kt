@@ -93,17 +93,22 @@ class DragSheet(context: Context) : FrameLayout(context) {
         // El borde superior de la hoja nunca sube del 20% de la PANTALLA (no del alto de la
         // hoja, que termina arriba del dock y dejaba el borde en el 19%). El contenido se
         // desplaza adentro.
-        // El 20% se mide sobre la pantalla entera, pero la hoja vive dentro de un contenedor que
-        // empieza abajo de la barra de estado, y heightPixels no cuenta la barra de navegacion.
-        // La pantalla real es donde termina ese contenedor: su borde de arriba en pantalla mas su
-        // alto. Con heightPixels el 20% caia en 441 de 2400 y la hoja quedaba 1,6 puntos alta.
+        // El 20% se mide sobre la pantalla completa, la de las capturas: 2400 px. Ni heightPixels
+        // ni el alto del contenedor sirven, porque los dos dejan afuera una barra del sistema.
+        // getRealMetrics es la unica que da la pantalla entera.
+        val dm = android.util.DisplayMetrics()
+        val wm = context.getSystemService(Context.WINDOW_SERVICE) as android.view.WindowManager
+        @Suppress("DEPRECATION")
+        wm.defaultDisplay.getRealMetrics(dm)
+        val pantalla = dm.heightPixels
+        val topeArriba = (pantalla * 0.20f).toInt()
+        // Donde arranca la hoja dentro de la pantalla: su borde sin trasladar.
         val enPantalla = IntArray(2)
         getLocationOnScreen(enPantalla)
         val base = if (enPantalla[1] > 0) enPantalla[1] - translationY.toInt() else 0
-        val pantalla = if (base > 0) base + height else resources.displayMetrics.heightPixels
-        val topeArriba = (pantalla * 0.20f).toInt()
         val hastaTope = (topeArriba - base).coerceAtLeast(0)
         expandedY = Math.min(hastaTope.toFloat(), collapsedY)
+        android.util.Log.i("EFHOJA", "base=$base height=$height pantalla=$pantalla tope=$topeArriba expanded=${expandedY.toInt()}")
         val visible = (height - expandedY.toInt()).coerceAtLeast(context.dp(36))
         // El ScrollView mide lo que se ve, no la pantalla entera: sin esto no desplazaria nada.
         val altoScroll = (visible - context.dp(36)).coerceAtLeast(context.dp(36))
