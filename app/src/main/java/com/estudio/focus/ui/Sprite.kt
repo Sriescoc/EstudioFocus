@@ -1260,7 +1260,7 @@ object Sprite {
 
     // sarten: 13 x 3, ancla (9, 0)
     val SARTEN_FRENTE = arrayOf(
-        "lllllllggmmmm",
+        "gggggggggmmmm",
         "0lgggggg00000",
         "00llggg000000",
     )
@@ -1302,7 +1302,7 @@ object Sprite {
 
     // sarten: 13 x 3, ancla (9, 0)
     val SARTEN_PERFIL = arrayOf(
-        "lllllllggmmmm",
+        "gggggggggmmmm",
         "0lgggggg00000",
         "00lgggg000000",
     )
