@@ -42,7 +42,6 @@ import com.estudio.focus.model.AppState
 import com.estudio.focus.model.Availability
 import com.estudio.focus.model.Catalog
 import com.estudio.focus.model.Course
-import com.estudio.focus.model.Course
 import com.estudio.focus.model.Levels
 import com.estudio.focus.service.BlockerService
 import java.text.SimpleDateFormat

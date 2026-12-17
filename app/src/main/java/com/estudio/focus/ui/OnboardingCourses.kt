@@ -43,7 +43,15 @@ object OnboardingCourses {
         val vista = Vista(ctx, draft) { paso?.onChange?.invoke() }
         paso = OnboardingStep(vista) { draft.hayRamos() }
         // Si el host reenvia el resultado del permiso, la lista se abre sola al aceptar.
-        paso.onPermissionResult = { codigo, resultados -> vista.alVolverDelPermiso(codigo, resultados) }
+        // El host espera Boolean: true solo si este paso se hizo cargo del resultado.
+        paso.onPermissionResult = { codigo, resultados ->
+            if (codigo == CalendarImport.REQ) {
+                vista.alVolverDelPermiso(codigo, resultados)
+                true
+            } else {
+                false
+            }
+        }
         return paso
     }
 
