@@ -84,7 +84,9 @@ class AppState(
     var quotaWeekday: Int = 0,
     var quotaSaturday: Int = 0,
     /** Ya se congelo la cuota: no se vuelve a calcular nunca. */
-    var quotaFrozen: Boolean = false
+    var quotaFrozen: Boolean = false,
+    /** Sonido y vibracion de los avisos de la app. Apagado por defecto. */
+    var soundOn: Boolean = false
 ) {
     val totalHechos: Int get() = courses.fold(0) { acc, c -> acc + c.hechos }
     val totalItems: Int get() = courses.fold(0) { acc, c -> acc + c.totalItems }

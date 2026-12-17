@@ -3,7 +3,7 @@
         <item name="android:windowBackground">#08080F</item>
         <item name="android:statusBarColor">#08080F</item>
         <item name="android:navigationBarColor">#08080F</item>
-        <item name="android:colorAccent">#8B7BFF</item>
+        <item name="android:colorAccent">#43E0C8</item>
         <item name="android:windowLightStatusBar">false</item>
         <item name="android:windowActionModeOverlay">true</item>
         <item name="android:windowActivityTransitions">true</item>

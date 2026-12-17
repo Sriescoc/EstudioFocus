@@ -105,6 +105,8 @@ class MainActivity : Activity() {
         window.statusBarColor = Theme.Color.ink0
         window.navigationBarColor = Theme.Color.ink0
         state = Store.load(this)
+        Reminders.sync(this)
+        Sound.setEnabled(state.soundOn)
         // Versiones anteriores guardaban la prueba de bloqueo: si quedo algo, se suelta ahora.
         if (state.testLockUntil != 0L) {
             state.testLockUntil = 0L
@@ -1124,12 +1126,6 @@ class MainActivity : Activity() {
             rowItem.addView(label(a, Theme.Type.body, Theme.Color.textHi))
             allow.addView(rowItem)
         }
-        allow.addView(divider(this))
-        allow.addView(
-            label(
-                "Todo lo demás se bloquea: Instagram, WhatsApp, YouTube, el navegador, la pantalla de inicio y también Ajustes (para que no puedas apagar el bloqueo en caliente). Abrir una app bloqueada desde el cajón, desde la barra de abajo o volviendo de recientes no sirve: vuelve la pantalla de estudio.", Theme.Type.caption, Theme.Color.textMid
-            )
-        )
         col.addView(allow)
 
         val hard = card()
@@ -1162,19 +1158,9 @@ class MainActivity : Activity() {
         hard.addView(toggleBtn)
         col.addView(hard)
 
-        val limits = card()
-        limits.addView(label("Lo que Android no deja sin permisos especiales", Theme.Type.headline, Theme.Color.textHi, true))
-        limits.addView(
-            label(
-                "Sin ser \"administrador del dispositivo\" (device owner) la app no puede:\n" +
-                    "· impedir que te desinstalen la app o la fuercen a cerrarse;\n" +
-                    "· volver a encender el servicio de accesibilidad sola si lo apagas desde Ajustes (por eso Ajustes queda bloqueado durante la sesión);\n" +
-                    "· sobrevivir al modo seguro ni a un reinicio con el servicio apagado;\n" +
-                    "· impedir que bajes la persiana de notificaciones.\n" +
-                    "Con device owner sí se puede todo eso, pero hay que configurarlo con el teléfono recién formateado y un cable.", Theme.Type.body, Theme.Color.textMid
-            ).apply { setPadding(0, dp(8), 0, 0) }
-        )
-        col.addView(limits)
+        val how = card()
+        how.addView(HowItWorksSheet.row(this))
+        col.addView(how)
 
         return scroll
     }
@@ -1239,54 +1225,7 @@ class MainActivity : Activity() {
     }
 
     private fun showSettings() {
-        val col = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            background = outlined(Theme.surface, Theme.R.card, 1f, Theme.stroke)
-            setPadding(dp(Theme.Sp.xl), dp(Theme.Sp.xl), dp(Theme.Sp.xl), dp(Theme.Sp.l))
-        }
-        col.addView(title("Ajustes", Theme.T.h2, Theme.text))
-        col.addView(
-            body(
-                "El examen está fijado el 15 de enero. Todo el avance se mide contra esa fecha.",
-                Theme.textDim, Theme.T.bodyS
-            ).apply { setPadding(0, dp(6), 0, dp(Theme.Sp.xl)) }
-        )
-        col.addView(section("Días para el examen"))
-        val ed = EditText(this).apply {
-            inputType = InputType.TYPE_CLASS_NUMBER
-            setText(state.daysToExam().toString())
-            hint = "Días que faltan"
-            setTextColor(Theme.text)
-            setHintTextColor(Theme.textFaint)
-            backgroundTintList = android.content.res.ColorStateList.valueOf(Theme.accent)
-            setPadding(0, dp(Theme.Sp.s), 0, dp(Theme.Sp.s))
-        }
-        col.addView(ed)
-        val actions = row().apply { setPadding(0, dp(Theme.Sp.xl), 0, 0) }
-        val dlg = Dialog(this).apply { setContentView(col) }
-        val close = buttonGhost("Cerrar") { dlg.dismiss() }.apply {
-            layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
-        }
-        val save = buttonPrimary("Guardar") {
-            val d = ed.text.toString().toIntOrNull()
-            if (d != null && d >= 0) {
-                state.examMillis = System.currentTimeMillis() + d * 86_400_000L
-                Store.save(this, state)
-                selectTab(tab)
-            }
-            dlg.dismiss()
-        }.apply {
-            layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
-                .apply { marginStart = dp(Theme.Sp.s) }
-        }
-        actions.addView(close)
-        actions.addView(save)
-        col.addView(actions)
-        dlg.window?.apply {
-            setBackgroundDrawable(android.graphics.drawable.ColorDrawable(android.graphics.Color.TRANSPARENT))
-            setLayout((resources.displayMetrics.widthPixels * 0.88f).toInt(), ViewGroup.LayoutParams.WRAP_CONTENT)
-        }
-        dlg.show()
+        SettingsSheet.show(this, state) { selectTab(tab) }
     }
 }
 

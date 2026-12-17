@@ -60,6 +60,7 @@ object Store {
         root.put("quotaWeekday", state.quotaWeekday)
         root.put("quotaSaturday", state.quotaSaturday)
         root.put("quotaFrozen", state.quotaFrozen)
+        root.put("soundOn", state.soundOn)
         val arr = JSONArray()
         for (c in state.courses) {
             val o = JSONObject()
@@ -105,7 +106,8 @@ object Store {
                 planStartMillis = root.optLong("planStart", 0L),
                 quotaWeekday = root.optInt("quotaWeekday", 0),
                 quotaSaturday = root.optInt("quotaSaturday", 0),
-                quotaFrozen = root.optBoolean("quotaFrozen", false)
+                quotaFrozen = root.optBoolean("quotaFrozen", false),
+                soundOn = root.optBoolean("soundOn", false)
             )
             val marks = root.optJSONObject("marksByDay")
             if (marks != null) {

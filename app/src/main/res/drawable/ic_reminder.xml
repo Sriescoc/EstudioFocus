@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Icono de los recordatorios: campana en blanco, para la barra de avisos del sistema. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M12,2C9.24,2 7,4.24 7,7v4.6L5.3,15.4C5.1,15.8 5.4,16.3 5.8,16.3h12.4c0.4,0 0.7,-0.5 0.5,-0.9L17,11.6V7C17,4.24 14.76,2 12,2z" />
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M9.8,18h4.4c0,1.2 -1,2.2 -2.2,2.2s-2.2,-1 -2.2,-2.2z" />
+</vector>
