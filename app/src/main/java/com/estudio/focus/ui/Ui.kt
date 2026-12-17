@@ -533,7 +533,18 @@ class NavIcon(context: Context, private val kind: Int) : View(context) {
         when (kind) {
             0 -> { // hoy: anillo con punto
                 val r = w * 0.34f
-                canvas.drawCircle(w / 2f, h / 2f, r, paint)
+                if (filled) {
+                    // Variante rellena: el mismo anillo, ahora macizo y con el hueco del centro.
+                    val anillo = android.graphics.Path().apply {
+                        fillType = android.graphics.Path.FillType.EVEN_ODD
+                        addCircle(w / 2f, h / 2f, r, android.graphics.Path.Direction.CW)
+                        addCircle(w / 2f, h / 2f, r * 0.52f, android.graphics.Path.Direction.CW)
+                    }
+                    paint.style = Paint.Style.FILL
+                    canvas.drawPath(anillo, paint)
+                } else {
+                    canvas.drawCircle(w / 2f, h / 2f, r, paint)
+                }
                 paint.style = Paint.Style.FILL
                 canvas.drawCircle(w / 2f, h / 2f, w * 0.11f, paint)
             }
