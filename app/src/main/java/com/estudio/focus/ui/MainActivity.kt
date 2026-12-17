@@ -318,15 +318,21 @@ class MainActivity : Activity() {
 
     /**
      * La linea bajo el titulo en Hoy: cuantos lleva hoy, cuantos le tocan hoy y la racha, con la
-     * formula que tenia la app en la v54 ("Hoy 3 de 7 · racha 4"). El examen y los ramos se ven
-     * en Ajustes. En un dia sin cuota se muestra solo la racha, para no decir "0 de 0".
+     * formula que tenia la app en la v54 ("Hoy 3 de 7 · racha 4"), y al final la fecha del
+     * examen, que es el ancla de la app. Los "8 ramos" se fueron a Ajustes. En un dia sin cuota
+     * queda solo la racha, para no decir "0 de 0".
      */
     private fun lineaDelDia(): String {
         val racha = state.streakDays()
         val rachaTexto = if (racha == 0) "sin racha" else "racha $racha"
         val cuota = cuotaDeHoy()
-        return if (cuota > 0) "Hoy ${state.marksToday()} de $cuota · $rachaTexto" else rachaTexto
+        val dia = if (cuota > 0) "Hoy ${state.marksToday()} de $cuota · $rachaTexto" else rachaTexto
+        return "$dia · Examen ${fechaExamen()}"
     }
+
+    /** "15 de enero", la fecha del examen como se escribe en castellano. */
+    private fun fechaExamen(): String =
+        SimpleDateFormat("d 'de' MMMM", Locale("es", "CL")).format(Date(state.examMillis))
 
     /** La cuota congelada de hoy, o cero si hoy no es dia de estudio. */
     private fun cuotaDeHoy(): Int {
@@ -1547,7 +1553,12 @@ class MainActivity : Activity() {
         t.addView(title("EstudioFocus", Theme.T.h1, Theme.text))
         val sub = body(
             linea ?: "Examen 15 de enero · 8 ramos", Theme.textDim, Theme.T.label
-        ).apply { setPadding(0, dp(2), 0, 0) }
+        ).apply {
+            setPadding(0, dp(2), 0, 0)
+            // En un telefono angosto la linea del dia se parte en dos renglones antes que
+            // recortar la fecha del examen.
+            if (linea != null) maxLines = 2
+        }
         // Solo la linea de Hoy se refresca sola: en Avance y Ajustes el texto es fijo.
         if (linea != null) tvDia = sub
         t.addView(sub)
