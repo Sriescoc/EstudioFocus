@@ -648,6 +648,34 @@ wait_for "MainActivity" || true
 sleep 3
 shot 34-dia-examen
 
+# 35) Grabacion del movimiento: el arranque desde cero con su sonido, y una marca de item
+# con el retorno de 180 ms del deshacer. Sin recortar ni acelerar.
+adb shell settings put global window_animation_scale 1 || true
+adb shell settings put global transition_animation_scale 1 || true
+adb shell settings put global animator_duration_scale 1 || true
+adb shell date 121515002026.00 || adb shell "su 0 date 121515002026.00" || true
+adb shell am force-stop $PKG >/dev/null 2>&1 || true
+sleep 2
+adb shell screenrecord --time-limit 30 --bit-rate 12000000 --size 720x1600 /sdcard/movimiento.mp4 &
+REC=$!
+sleep 2
+startapp -n $PKG/.ui.MainActivity --ez launch true --es seed dia1
+wait_for "MainActivity" || true
+sleep 8
+# La marca: en Curso se toca un cuadro marcado y sale la franja de deshacer.
+adb shell am start -n $PKG/.ui.CourseActivity --es courseId corp_fin >/dev/null 2>&1 || true
+sleep 4
+adb shell input tap 179 996 >/dev/null 2>&1 || true
+sleep 5
+wait $REC || true
+adb pull /sdcard/movimiento.mp4 shots/movimiento.mp4 || true
+if command -v ffmpeg >/dev/null 2>&1; then
+  ffmpeg -y -v error -i shots/movimiento.mp4 -r 30 -c:v libx264 -pix_fmt yuv420p -crf 20 shots/mov30.mp4 \
+    && mv shots/mov30.mp4 shots/movimiento.mp4 || true
+fi
+ffprobe -v error -show_entries stream=width,height,avg_frame_rate -show_entries format=duration \
+  -of default=nw=1 shots/movimiento.mp4 || true
+
 # Capturas en blanco o incompletas: mejor saberlo antes de mandarlas.
 MIN=20000
 FALLAS=0

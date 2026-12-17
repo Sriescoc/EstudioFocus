@@ -162,7 +162,12 @@ class MainActivity : Activity() {
             raiz?.postDelayed({ showSettings() }, 700)
         }
         // Al final: la capa de la secuencia queda encima de todo lo que ya se armo.
-        LaunchSequence.showIfDue(this, state)
+        // Para la grabacion del movimiento se puede forzar con "launch".
+        if (intent?.getBooleanExtra("launch", false) == true) {
+            LaunchSequence.force(this, state)
+        } else {
+            LaunchSequence.showIfDue(this, state)
+        }
     }
 
     override fun onNewIntent(intent: Intent?) {

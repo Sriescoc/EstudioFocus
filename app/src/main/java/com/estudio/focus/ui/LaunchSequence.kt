@@ -104,6 +104,14 @@ object LaunchSequence {
      */
     fun showIfDue(activity: Activity, state: AppState): Boolean {
         if (!isDue(activity)) return false
+        return force(activity, state)
+    }
+
+    /**
+     * Arranca la secuencia sin mirar si toca. Solo la usa la grabacion del movimiento, que
+     * necesita ver el arranque completo aunque se haya mostrado hace un minuto.
+     */
+    fun force(activity: Activity, state: AppState): Boolean {
         val root = activity.findViewById<ViewGroup>(android.R.id.content) ?: return false
         if (root.childCount == 0) return false
 
