@@ -273,6 +273,7 @@ class MainActivity : Activity() {
         // dice.
         val reloj = anilloGrande(st)
         if (tvReloj?.text?.toString() != reloj) tvReloj?.text = reloj
+        tvTitle?.let { it.text = titularCorto(st.title) }
         // El anillo es el tiempo transcurrido del tramo: al empezar la sesion esta vacio y se va
         // llenando. Antes se llenaba al reves y a los diez segundos se veia como terminado.
         r.fraction = if (st.phase == Phase.LIBRE || st.phase == Phase.DOMINGO || st.phase == Phase.FERIADO || st.phase == Phase.EXAMEN) 0f else st.fraction
@@ -339,6 +340,16 @@ class MainActivity : Activity() {
     /** Domingo, feriado o dia del examen: no hay un solo bloque en todo el dia. */
     private fun sinNadaAgendado(st: Status): Boolean =
         st.phase == Phase.DOMINGO || st.phase == Phase.FERIADO || st.phase == Phase.EXAMEN
+
+    /**
+     * EL TITULAR CORTO DE LA FRANJA. "Termina a las 18:30." no entra en la franja a densidad 3 y
+     * se cortaba en "Termina a...". La hora sola tampoco sirve: a la izquierda esta el tiempo que
+     * queda, y dos horas juntas sin decir que es cada una se leen mal. "hasta 18:30" dice lo mismo
+     * con la mitad de las letras.
+     */
+    private fun titularCorto(titulo: String): String =
+        if (titulo.startsWith("Termina a las ")) "hasta " + titulo.removePrefix("Termina a las ").trimEnd('.')
+        else titulo.trimEnd('.')
 
     /**
      * La linea bajo el titulo en Hoy: cuantos lleva hoy, cuantos le tocan hoy y la racha, con la
@@ -795,6 +806,7 @@ class MainActivity : Activity() {
                 when {
                     esDormir -> "recostado_perfil_dormir"
                     pedida == "escribir" || esLaboratorio -> "sentado_activo_escribir"
+                    pedida == "de_pie" -> "de_pie_frente_pizarra"
                     else -> "sentado_activo_computador"
                 }
             )
@@ -826,6 +838,7 @@ class MainActivity : Activity() {
                         esAndamio -> Lienzo.ANCLA_CENTRO
                         esLaboratorio -> 40
                         esDormir -> 24
+                        pedida == "de_pie" -> 24
                         else -> 48
                     },
                     poses = 1,
@@ -869,7 +882,7 @@ class MainActivity : Activity() {
         tvReloj = label(anilloGrande(st), Theme.T.label, Theme.text, true)
             .apply { setPadding(dp(8), 0, dp(8), 0) }
         franja.addView(tvReloj)
-        tvTitle = label(st.title, Theme.T.label, Theme.textDim, true).apply {
+        tvTitle = label(titularCorto(st.title), Theme.T.label, Theme.textDim, true).apply {
             maxLines = 1
             ellipsize = android.text.TextUtils.TruncateAt.END
             layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)

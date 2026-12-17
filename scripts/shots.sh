@@ -682,6 +682,14 @@ startapp -n $PKG/.ui.MainActivity --es seed dia1 --es escena pieza
 wait_for "MainActivity" || true
 sleep 4
 shot 30h-escena-hoy-densidad-3
+# La misma densidad 3 pero con el personaje DE PIE: es donde se ve el tamano de verdad, porque
+# el acostado ocupa 29 celdas a lo ancho y no dice nada del alto.
+adb shell am force-stop $PKG >/dev/null 2>&1 || true
+sleep 1
+startapp -n $PKG/.ui.MainActivity --es seed dia1 --es escena pieza --es pose de_pie
+wait_for "MainActivity" || true
+sleep 4
+shot 30l-escena-densidad-3-de-pie
 adb shell wm density reset || true
 sleep 2
 # La misma escena con la otra familia de pose: sentado en el ancla 48, con la silla y el
