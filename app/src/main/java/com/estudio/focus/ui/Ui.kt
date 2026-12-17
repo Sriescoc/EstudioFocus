@@ -216,14 +216,16 @@ class RingView(context: Context) : View(context) {
         arcPaint.style = Paint.Style.STROKE
         arcPaint.strokeWidth = stroke
         arcPaint.strokeCap = Paint.Cap.ROUND
-        // Un solo color de acento: el anillo no se degrada.
+        // Un solo color de acento: el anillo no se degrada. Se abre un hueco arriba para que el
+        // arco se lea como progreso y no como un circulo cerrado.
         arcPaint.shader = null
         arcPaint.color = accentStart
-        canvas.drawArc(rect, -90f, 360f * fraction, false, arcPaint)
+        val hueco = 2.5f
+        canvas.drawArc(rect, -90f + hueco, (360f - hueco * 2f) * fraction, false, arcPaint)
 
         // Bolita que sale del anillo y se apaga: el tiempo que corre se ve, no solo se lee.
         if (ballT > 0f && ballT < 1f) {
-            val angulo = Math.toRadians(-90.0 + 360.0 * fraction.toDouble())
+            val angulo = Math.toRadians(-90.0 + hueco + (360.0 - hueco * 2.0) * fraction.toDouble())
             val salida = radius + (radius * 0.45f) * ballT
             val bx = cx + (Math.cos(angulo) * salida).toFloat()
             val by = cy + (Math.sin(angulo) * salida).toFloat()
@@ -761,13 +763,12 @@ class MascotView(context: Context) : FrameLayout(context) {
         val b = posterBmp
         if (b != null && width > 0 && height > 0) {
             val m = lastMatrix
-            if (m != null && videoW > 0 && videoH > 0) {
-                // La foto se dibuja con la misma matriz que el video (estirado a la vista mas el
-                // encuadre), asi la foto y el primer cuadro coinciden pixel a pixel.
+            if (m != null) {
+                // La foto se dibuja estirada al rect de la vista y se le concatena la misma matriz
+                // del video: asi la foto y el primer cuadro coinciden por construccion.
                 canvas.save()
-                canvas.scale(width.toFloat() / videoW, height.toFloat() / videoH)
                 canvas.concat(m)
-                canvas.drawBitmap(b, null, RectF(0f, 0f, videoW.toFloat(), videoH.toFloat()), null)
+                canvas.drawBitmap(b, null, RectF(0f, 0f, width.toFloat(), height.toFloat()), null)
                 canvas.restore()
             } else {
                 canvas.drawBitmap(b, null, RectF(0f, 0f, width.toFloat(), height.toFloat()), null)
@@ -804,8 +805,12 @@ class MascotView(context: Context) : FrameLayout(context) {
         } else {
             val ky = 1f / k
             m.setScale(1f, ky, width / 2f, height / 2f)
-            // El video sobra arriba y abajo: se corre para que la cara quede al 32% del alto.
-            m.postTranslate(0f, (0.5f - focusY) * (height * (ky - 1f)))
+            // El foco es una traslacion en esta misma matriz. focusY es el centro de la banda
+            // visible dentro del clip; positivo baja el contenido. Se acota a lo que sobra para
+            // que nunca quede un borde vacio.
+            val sobra = height * (ky - 1f)
+            val t = ((0.5f - focusY) * (height * ky)).coerceIn(-sobra / 2f, sobra / 2f)
+            m.postTranslate(0f, t)
         }
         lastMatrix = m
         texture.setTransform(m)

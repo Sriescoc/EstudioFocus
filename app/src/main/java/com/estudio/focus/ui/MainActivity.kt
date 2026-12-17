@@ -506,8 +506,8 @@ class MainActivity : Activity() {
         ringRow.addView(textos)
         overlay.addView(ringRow)
         hero.addView(overlay)
-        // El arco se llena solo: no aparece de golpe con el tramo ya avanzado.
-        ring?.animateTo(1f - st.fraction, 620)
+        // El arco es el tiempo transcurrido del tramo, no el que falta.
+        ring?.animateTo(st.fraction)
         col.addView(hero)
 
         col.addView(primaryAction(st))
@@ -760,7 +760,8 @@ class MainActivity : Activity() {
             PaceState.ATRASADO -> Theme.Color.warn
             PaceState.AL_DIA -> Theme.Color.accent
             PaceState.ADELANTADO -> Theme.Color.accent
-            PaceState.MUY_ADELANTADO -> 0xFF4FA8FF.toInt()
+            // Ir adelantado tambien es el acento: el ambar queda solo para ir atrasado.
+            PaceState.MUY_ADELANTADO -> Theme.Color.accent
         }
 
         val head = row()
@@ -785,7 +786,7 @@ class MainActivity : Activity() {
             startColor = color
             endColor = Theme.Color.accent
         }
-        bar.post { bar.animateTo(hoyFraction, 700) }
+        bar.post { bar.animateTo(hoyFraction) }
         card.addView(
             bar,
             LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(8)).apply { topMargin = dp(10) }
@@ -968,7 +969,7 @@ class MainActivity : Activity() {
             startColor = Theme.Color.accent
             endColor = Theme.Color.accent
         }
-        bar.post { bar.animateTo(avance, 900) }
+        bar.post { bar.animateTo(avance) }
         hero.addView(bar, LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, dp(8)
         ).apply { topMargin = dp(10) })
