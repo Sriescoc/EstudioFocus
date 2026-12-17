@@ -511,6 +511,15 @@ echo "PRUEBA telefono: arriba=$(arriba_es dialer) app=$(arriba_es estudio.focus)
 adb shell am force-stop $PKG >/dev/null 2>&1 || true
   activar_accesibilidad
 
+# 19b) Un ramo sin ayudantias: la seccion no tiene que aparecer.
+adb shell am force-stop $PKG >/dev/null 2>&1 || true
+  activar_accesibilidad
+sleep 2
+startapp -n $PKG/.ui.CourseActivity --es courseId intl_fin
+wait_for "CourseActivity" || true
+sleep 2
+shot 19b-ramo-sin-ayudantias
+
 # 20) Tanda que pidio el disenador para cerrar P2. Todas con el estado exacto, sin tocar
 # la pantalla salvo donde el gesto es justamente lo que se quiere ver.
 
