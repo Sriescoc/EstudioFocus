@@ -64,6 +64,8 @@ class MainActivity : Activity() {
     private var tvSub: TextView? = null
     private var tvDia: TextView? = null
     private var mascot: MascotView? = null
+    /** La escena dibujada por codigo, cuando la captura la pide. Null en uso normal. */
+    private var escena: HeroScene? = null
     private var dock: SegmentedDock? = null
     private var ficha: ItemSheet? = null
     /** Si el bloqueo estaba activo en el tick anterior: la sesion se avisa cuando pasa a true. */
@@ -106,6 +108,19 @@ class MainActivity : Activity() {
         override fun run() {
             tick()
             handler.postDelayed(this, 1000L)
+        }
+    }
+
+    /**
+     * El reloj de la escena, aparte del de 1 s. Solo llama a la escena y se reprograma a 100 ms
+     * mientras tenga algo que animar; si no, vuelve a 1 s. El estado, los textos y el anillo se
+     * siguen calculando una vez por segundo en [ticker].
+     */
+    private val escenaTicker = object : Runnable {
+        override fun run() {
+            val e = escena ?: return
+            e.tick(android.os.SystemClock.elapsedRealtime())
+            handler.postDelayed(this, if (e.wantsFrames) 100L else 1000L)
         }
     }
 
@@ -215,6 +230,8 @@ class MainActivity : Activity() {
 
     override fun onResume() {
         super.onResume()
+        escena?.setResumed(true)
+        if (escena != null) handler.post(escenaTicker)
         sessionVisible = true
         state = Store.load(this)
         selectTab(tab)
@@ -237,6 +254,9 @@ class MainActivity : Activity() {
         super.onPause()
         sessionVisible = false
         handler.removeCallbacks(ticker)
+        handler.removeCallbacks(escenaTicker)
+        // Freno 2 de los cinco: la app pasa atras y la escena deja de pedir cuadros.
+        escena?.setResumed(false)
         mascot?.pause()
         try {
             unregisterReceiver(pantalla)
@@ -750,6 +770,30 @@ class MainActivity : Activity() {
         hero.addView(mascotBox)
         mascot = mascotBox
         mascotClip = 0
+        // Para la captura del encuadre: la escena dibujada por codigo en vez del video.
+        if (intent?.getBooleanExtra("escena", false) == true) {
+            mascotBox.visibility = View.GONE
+            val nueva = HeroScene(this).apply {
+                layoutParams = FrameLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT
+                )
+                clipToOutline = true
+                setEscena(
+                    fondo = EscenaPrueba.fondo,
+                    props = EscenaPrueba.props,
+                    frente = EscenaPrueba.frente,
+                    personaje = EscenaPrueba.personaje,
+                    clima = null,
+                    ancla = Lienzo.ANCLA_CENTRO,
+                    poses = 1,
+                    cicloMs = 4000,
+                    luz = Luz.DIA
+                )
+            }
+            hero.addView(nueva)
+            escena = nueva
+            handler.post(escenaTicker)
+        }
 
         // Velo corto abajo: el reloj tiene que leerse sobre el video.
         hero.addView(View(this).apply {

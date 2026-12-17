@@ -664,6 +664,15 @@ adb shell input tap 190 2228 || true
 sleep 2
 shot 30f-catalogo-hoy
 
+# La escena dibujada por codigo, para medir el encuadre: lienzo de 61 x 72 celdas a 16 px por
+# celda, 47,3 filas visibles y el personaje de relleno entero con los pies en el piso.
+adb shell am force-stop $PKG >/dev/null 2>&1 || true
+sleep 1
+startapp -n $PKG/.ui.MainActivity --es seed dia1 --ez escena true
+wait_for "MainActivity" || true
+sleep 4
+shot 30g-escena-hoy
+
 # Con el plan configurado y sin una sola marca: todo en cero. A las 09:00, para que se vea
 # el estado sin sesion con el boton "Marcar lo de hoy".
 adb shell date 121609002026.00 || adb shell "su 0 date 121609002026.00" || true
