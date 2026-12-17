@@ -3,6 +3,8 @@ package com.estudio.focus.ui
 import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Paint
+import android.graphics.Path
+import android.graphics.RectF
 import android.view.MotionEvent
 import android.view.VelocityTracker
 import android.view.View
@@ -157,8 +159,25 @@ class DragSheet(context: Context) : FrameLayout(context) {
         color = Theme.Color.white31
     }
 
+    private val fondoPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = Theme.Color.ink1
+    }
+
     override fun onDraw(canvas: Canvas) {
         super.onDraw(canvas)
+        // La hoja tapa lo de atras por completo: el fondo se dibuja aca, antes que las tarjetas.
+        // Arriba redondeado y abajo recto, porque la hoja toca el borde de la pantalla.
+        if (width > 0 && height > 0) {
+            val r = context.dp(Theme.R.sheet).toFloat()
+            val forma = Path().apply {
+                addRoundRect(
+                    RectF(0f, 0f, width.toFloat(), height.toFloat()),
+                    floatArrayOf(r, r, r, r, 0f, 0f, 0f, 0f),
+                    Path.Direction.CW
+                )
+            }
+            canvas.drawPath(forma, fondoPaint)
+        }
         // La manija: una pildora corta y centrada.
         val w = context.dp(44).toFloat()
         val h = context.dp(5).toFloat()

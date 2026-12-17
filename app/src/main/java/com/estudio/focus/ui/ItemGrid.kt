@@ -38,15 +38,22 @@ class ItemGrid(
         while (i <= total) {
             val fila = LinearLayout(context).apply {
                 orientation = LinearLayout.HORIZONTAL
-                // Alineada a la izquierda: la ultima fila, con menos cuadros, arranca donde las otras.
-                gravity = Gravity.START or Gravity.CENTER_VERTICAL
+                // Centrada: el bloque de 5 columnas queda con 41,5 dp a cada lado, y la fila
+                // incompleta se rellena con huecos invisibles para arrancar en la misma columna.
+                gravity = Gravity.CENTER
                 layoutParams = LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.MATCH_PARENT, context.dp(ROW_DP)
                 )
             }
             for (k in 0 until COLUMNS) {
                 val n = i + k
-                if (n > total) break
+                if (n > total) {
+                    // Hueco invisible del mismo ancho: la fila incompleta no se corre.
+                    val lp = LinearLayout.LayoutParams(context.dp(CELL_DP), context.dp(CELL_DP))
+                    if (k > 0) lp.marginStart = context.dp(GAP_DP)
+                    fila.addView(View(context), lp)
+                    continue
+                }
                 val celda = ItemCell(context, n)
                 celda.setMarked(done.contains(n))
                 celda.onTap(onTap)
