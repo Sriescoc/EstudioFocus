@@ -14,12 +14,35 @@ import android.view.View
  * y uniones redondos, y un solo color: el que traiga el Paint. Nunca acento.
  *
  * Cada marca usa un esqueleto distinto (caja, diagonal, dos circulos, angulo recto, rombo, onda,
- * cuatro puntos, mastil), que es lo que las hace distinguibles a 28 dp. Ninguna lleva iniciales.
+ * cuatro puntos, mastil), que es lo que las hace distinguibles a 28 dp. Las del catalogo no llevan
+ * iniciales.
+ *
+ * Un ramo que no esta en el catalogo no tiene marca: para ese caso se dibujan las iniciales del
+ * nombre sobre el relleno que sale de su semilla de color. La regla es marca si la hay, iniciales
+ * si no, y nunca un cuadro vacio.
  */
 object Marks {
 
+    /** Los ocho ramos del catalogo, que son los unicos que tienen marca dibujada. */
+    fun hasMark(id: String): Boolean = id in marcas
+
+    private val marcas = setOf(
+        "corp_fin", "fin_analysis", "intl_fin", "supply_chain",
+        "intl_trade", "dyn_global", "global_bus_env", "marketing_1"
+    )
+
+    /**
+     * El relleno de la ficha de un ramo sin marca, derivado de su semilla de color: un tono
+     * oscuro y distinto por ramo. El tono sale de la semilla, el valor y la saturacion son fijos
+     * para que las iniciales claras siempre pasen el 4,5:1.
+     */
+    fun seededFill(seed: Int): Int {
+        val tono = ((seed.toLong() * 137L) % 360L).toFloat()
+        return android.graphics.Color.HSVToColor(floatArrayOf(tono, 0.45f, 0.30f))
+    }
+
     /** Dibuja la marca del ramo centrada en (cx, cy), con la caja de 24 escalada a [sizePx]. */
-    fun draw(c: Canvas, id: String, cx: Float, cy: Float, sizePx: Float, paint: Paint) {
+    fun draw(c: Canvas, id: String, name: String, cx: Float, cy: Float, sizePx: Float, paint: Paint) {
         val k = sizePx / 24f
         val left = cx - sizePx / 2f
         val top = cy - sizePx / 2f
@@ -124,7 +147,18 @@ object Marks {
                 c.drawPath(p, paint)
             }
             // Mejor una ficha vacia que una marca equivocada.
-            else -> Unit
+            // Sin marca: las iniciales del nombre, centradas y sin recorte.
+            else -> {
+                val texto = Monograms.initialsFor(id, name)
+                val letras = Paint(paint).apply {
+                    style = Paint.Style.FILL
+                    textAlign = Paint.Align.CENTER
+                    typeface = android.graphics.Typeface.DEFAULT_BOLD
+                    textSize = sizePx * 0.5f
+                }
+                val medio = (letras.descent() + letras.ascent()) / 2f
+                c.drawText(texto, cx, cy - medio, letras)
+            }
         }
     }
 }
@@ -133,7 +167,7 @@ object Marks {
  * La marca del ramo como vista: la ficha de 40 dp de la tarjeta Siguiente, y lo que venga.
  * El color lo pone quien la usa con [tint].
  */
-class MarkView(context: Context, private val ramo: String) : View(context) {
+class MarkView(context: Context, private val ramo: String, private val nombre: String = "") : View(context) {
 
     var tint: Int = Theme.Color.textHi
         set(value) {
@@ -149,6 +183,6 @@ class MarkView(context: Context, private val ramo: String) : View(context) {
         if (lado <= 0f) return
         paint.color = tint
         // La caja de la marca ocupa el 70% del lado, que es el aire que pide la ficha.
-        Marks.draw(canvas, ramo, width / 2f, height / 2f, lado * 0.7f, paint)
+        Marks.draw(canvas, ramo, nombre, width / 2f, height / 2f, lado * 0.7f, paint)
     }
 }

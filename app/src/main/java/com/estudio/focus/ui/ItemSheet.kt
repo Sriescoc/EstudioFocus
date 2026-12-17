@@ -252,11 +252,17 @@ class ItemSheet(
             val lp = LinearLayout.LayoutParams(activity.dp(40), activity.dp(40))
             if (i > 0) lp.marginStart = activity.dp(6)
             row.addView(ficha, lp)
-            // La marca del ramo, 24 dp dentro de la ficha de 40. Sin iniciales.
-            ficha.addView(MarkView(activity, c.id).apply {
+            // La marca del ramo, 24 dp dentro de la ficha de 40. Si el ramo no esta en el
+            // catalogo no hay marca: las iniciales ocupan la ficha entera para poder leerse.
+            val conMarca = Marks.hasMark(c.id)
+            if (!conMarca) {
+                ficha.background = rounded(Marks.seededFill(c.colorSeed), 12)
+            }
+            val lado = if (conMarca) 24 else 40
+            ficha.addView(MarkView(activity, c.id, c.name).apply {
                 tint = Theme.Color.textHi
                 layoutParams = FrameLayout.LayoutParams(
-                    activity.dp(24), activity.dp(24), Gravity.CENTER
+                    activity.dp(lado), activity.dp(lado), Gravity.CENTER
                 )
             })
         }

@@ -39,16 +39,26 @@ object Monograms {
 
     private val cache = HashMap<String, Bitmap?>()
 
-    /** Iniciales del ramo. Si el id no esta en la tabla, se sacan del nombre. */
+    /**
+     * Iniciales del ramo. Si el id no esta en la tabla, se sacan del nombre.
+     *
+     * Salta los conectores y las palabras cortas en minuscula ("Electivo de Mate" da EM, no ED),
+     * pero conserva las cortas en mayuscula, que son numeros romanos ("Calculo I" da CI). Con una
+     * sola palabra usa sus dos primeras letras ("Calculo" da CA). Nunca devuelve un guion.
+     */
     fun initialsFor(id: String, name: String = ""): String {
         initials[id]?.let { return it }
-        val letras = StringBuilder()
-        for (palabra in name.split(" ")) {
-            if (letras.length >= 2) break
-            if (palabra.isNotBlank()) letras.append(palabra.substring(0, 1).uppercase())
+        val conectores = setOf("de", "del", "la", "el", "los", "las", "un", "una", "y", "e")
+        val crudas = name.trim().split(Regex("\\s+")).filter { it.isNotBlank() }
+        val utiles = crudas.filter { w ->
+            w.lowercase() !in conectores && (w.length >= 3 || w == w.uppercase())
         }
-        while (letras.length < 2) letras.append("-")
-        return letras.toString()
+        val base = if (utiles.isNotEmpty()) utiles else crudas.ifEmpty { listOf(id) }
+        if (base.size >= 2) {
+            return base[0].substring(0, 1).uppercase() + base[1].substring(0, 1).uppercase()
+        }
+        val sola = base[0]
+        return sola.substring(0, minOf(2, sola.length)).uppercase()
     }
 
     private fun bitmap(ctx: Context, file: String): Bitmap? {

@@ -72,23 +72,29 @@ object Seed {
             // Un ramo que no esta en el catalogo, como los que arma el onboarding: el id sale
             // del nombre y no hay marca dibujada para el. Sirve para ver que muestra la ficha.
             state.courses.clear()
-            val id = Course.idFor("Calculo I", emptySet())
-            state.courses.add(
-                Course.custom(
-                    id = id,
-                    name = "Calculo I",
-                    clases = 16,
-                    ayudantias = 4,
-                    minutesPerItem = 30,
-                    colorSeed = 1
+            val tomados = HashSet<String>()
+            var semilla = 0
+            for (nombre in listOf("Calculo I", "Electivo de Mate")) {
+                val id = Course.idFor(nombre, tomados)
+                tomados.add(id)
+                semilla++
+                state.courses.add(
+                    Course.custom(
+                        id = id,
+                        name = nombre,
+                        clases = 16,
+                        ayudantias = 4,
+                        minutesPerItem = 30,
+                        colorSeed = semilla
+                    )
                 )
-            )
+            }
             state.coursesFromCatalog = false
             state.availability = Migration.defaultAvailability()
             state.planConfigured = true
             state.onboardingDone = true
             state.planStartMillis = AppState.startOfDay(now)
-            state.activeCourseId = id
+            state.activeCourseId = state.courses.firstOrNull()?.id
             state.freezeQuota(now)
             return
         }

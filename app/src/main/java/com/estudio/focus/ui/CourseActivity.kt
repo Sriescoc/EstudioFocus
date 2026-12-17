@@ -77,12 +77,17 @@ class CourseActivity : Activity() {
 
         // C1: portada de 160 dp, ancho completo, monograma. Sin foto.
         val cover = FrameLayout(this)
+        val conMarca = Marks.hasMark(course.id)
         val arte = FrameLayout(this).apply {
-            background = rounded(Theme.Color.ink3, Theme.R.card)
+            background = rounded(
+                if (conMarca) Theme.Color.ink3 else Marks.seededFill(course.colorSeed),
+                Theme.R.card
+            )
             transitionName = "ramo-${course.id}"
-            // La marca a 72 dp al 20%: textura, no informacion. El nombre va debajo.
-            addView(MarkView(this@CourseActivity, course.id).apply {
-                tint = Theme.Color.white20
+            // La marca a 72 dp al 20%: textura, no informacion. El nombre va debajo. Un ramo sin
+            // marca lleva sus iniciales con el mismo criterio: marca si la hay, iniciales si no.
+            addView(MarkView(this@CourseActivity, course.id, course.name).apply {
+                tint = if (conMarca) Theme.Color.white20 else Theme.Color.textHi
                 layoutParams = FrameLayout.LayoutParams(dp(72), dp(72), Gravity.CENTER)
             })
         }

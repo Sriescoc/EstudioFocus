@@ -820,6 +820,13 @@ class MainActivity : Activity() {
         return root
     }
 
+    /**
+     * El relleno de la ficha de un ramo: ink-3 si tiene marca del catalogo, y el tono que sale de
+     * su semilla si no, para que dos ramos nuevos se distingan.
+     */
+    private fun fondoDeRamo(c: Course): Int =
+        if (Marks.hasMark(c.id)) Theme.Color.ink3 else Marks.seededFill(c.colorSeed)
+
     /** La fila Siguiente de Hoy: monograma, ramo, lo que falta y chevron. Sin boton de acento. */
     private fun siguienteFila(): View {
         val c = state.activeCourse() ?: state.courses.firstOrNull()
@@ -837,10 +844,10 @@ class MainActivity : Activity() {
         }
         if (c != null) {
             val ficha = FrameLayout(this).apply {
-                background = rounded(Theme.Color.ink3, Theme.R.inner)
+                background = rounded(fondoDeRamo(c), Theme.R.inner)
                 layoutParams = LinearLayout.LayoutParams(dp(40), dp(40))
             }
-            ficha.addView(MarkView(this@MainActivity, c.id).apply {
+            ficha.addView(MarkView(this@MainActivity, c.id, c.name).apply {
                 tint = Theme.Color.textHi
                 layoutParams = FrameLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT
@@ -1347,11 +1354,11 @@ class MainActivity : Activity() {
             }
         }
         val marca = FrameLayout(this).apply {
-            background = rounded(Theme.Color.ink3, Theme.R.inner)
+            background = rounded(fondoDeRamo(c), Theme.R.inner)
             layoutParams = LinearLayout.LayoutParams(dp(44), dp(44))
             transitionName = "ramo-${c.id}"
         }
-        marca.addView(MarkView(this@MainActivity, c.id).apply {
+        marca.addView(MarkView(this@MainActivity, c.id, c.name).apply {
             tint = Theme.Color.textHi
             layoutParams = FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT
