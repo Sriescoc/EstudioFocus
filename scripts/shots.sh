@@ -664,34 +664,53 @@ adb shell am force-stop $PKG >/dev/null 2>&1 || true
 sleep 2
 adb shell input keyevent KEYCODE_HOME || true
 sleep 1
-# A 540x1200 y 4 Mbps el emulador alcanza a dibujar la animacion mientras graba: a 720x1600 y
-# 12 Mbps el codificador se comia los cuadros y la secuencia quedaba congelada en el archivo.
-adb shell screenrecord --time-limit 55 --bit-rate 4000000 --size 540x1200 /sdcard/movimiento.mp4 &
+# Dos grabaciones cortas en vez de una larga: el emulador tira cuadros cuando la pantalla queda
+# quieta, y una toma de cuarenta segundos se queda con huecos de diez. Cortas y chicas, el
+# codificador alcanza.
+adb shell screenrecord --time-limit 40 --bit-rate 2500000 --size 360x800 /sdcard/movimiento.mp4 &
 REC=$!
-sleep 3
+sleep 2
 startapp -n $PKG/.ui.MainActivity --ez launch true --es seed hoy
 wait_for "MainActivity" || true
-sleep 12
+sleep 10
 # La marca: en Curso se toca un cuadro marcado y sale la franja de deshacer.
 adb shell am start -n $PKG/.ui.CourseActivity --es courseId corp_fin >/dev/null 2>&1 || true
-sleep 8
+sleep 5
 adb shell input tap 179 996 >/dev/null 2>&1 || true
 sleep 1
 shot 35-deshacer-en-video
 # Y se toca Deshacer antes de que la franja se venza a los cuatro segundos: es el retorno de
 # 180 ms de la ficha, lo unico que el disenador no puede ver en una captura quieta.
 adb shell input tap 880 2090 >/dev/null 2>&1 || true
-sleep 5
+sleep 4
 wait $REC || true
 adb pull /sdcard/movimiento.mp4 shots/movimiento.mp4 || true
+
+# El arranque solo, en una toma aparte y mas chica todavia: es el unico tramo donde hacen falta
+# cuadros seguidos, porque la secuencia dura 1180 ms.
+adb shell am force-stop $PKG >/dev/null 2>&1 || true
+sleep 1
+adb shell screenrecord --time-limit 8 --bit-rate 1500000 --size 270x600 /sdcard/arranque.mp4 &
+REC2=$!
+sleep 1
+startapp -n $PKG/.ui.MainActivity --ez launch true --es seed hoy
+wait $REC2 || true
+adb pull /sdcard/arranque.mp4 shots/arranque.mp4 || true
+
 if command -v ffmpeg >/dev/null 2>&1; then
   # Sin forzar 30 cuadros por segundo: forzarlos duplicaba cuadros iguales y hacia parecer
   # congelada una animacion que si corrio. Se respeta el tiempo real de cada cuadro.
-  ffmpeg -y -v error -i shots/movimiento.mp4 -c:v libx264 -pix_fmt yuv420p -crf 20 shots/mov30.mp4 \
-    && mv shots/mov30.mp4 shots/movimiento.mp4 || true
+  for v in movimiento arranque; do
+    if [ -f "shots/$v.mp4" ]; then
+      ffmpeg -y -v error -i "shots/$v.mp4" -c:v libx264 -pix_fmt yuv420p -crf 20 "shots/${v}30.mp4" \
+        && mv "shots/${v}30.mp4" "shots/$v.mp4" || true
+    fi
+  done
 fi
-ffprobe -v error -show_entries stream=width,height,avg_frame_rate -show_entries format=duration \
-  -of default=nw=1 shots/movimiento.mp4 || true
+for v in movimiento arranque; do
+  ffprobe -v error -show_entries stream=width,height,avg_frame_rate,nb_frames -show_entries format=duration \
+    -of default=nw=1 "shots/$v.mp4" || true
+done
 
 # Capturas en blanco o incompletas: mejor saberlo antes de mandarlas.
 MIN=20000
