@@ -5,6 +5,35 @@ Materias, clases y ayudantias marcadas a mano, avance medido contra el examen de
 de estudio de verdad (sin domingos ni feriados), y una pantalla de bloqueo con cuenta regresiva, musica
 y Gemini.
 
+## La escena se dibuja por codigo, no en video (17 dic 2026)
+
+El camino de los clips esta **descartado**. Los veinte videos fotograficos salen de la app y el
+personaje se dibuja con Canvas en una escena de 61 x 72 celdas.
+
+Por que, en dos razones que se pueden verificar:
+
+1. **No existe un par entero de escalas.** Una fila del lienzo son 6 dp, y a densidad 2,625 eso son
+   15,75 px de pantalla. Para que el clip se dibujara sin escalas fraccionarias haria falta
+   f x k = 15,75 con k y f enteros, y 15,75 es 63/4, asi que ningun k entero lo cumple (k=5 da 3,15;
+   k=4 da 3,9375; k=3 da 5,25). Ademas k no puede pasar de 5, porque el lienzo de 61 celdas a 6 px
+   son 366 y el clip mide 360 de ancho.
+2. **El codec destruye el borde del pixel art.** Con yuv420p el color va a media resolucion y a
+   crf 27 el H.264 deja anillos en cada borde duro. Lo que hace legible un dibujo de pixeles es el
+   borde limpio, y el video lo borronea.
+
+Se va con esto: los veinte `.mp4`, los veinte `poster_*`, `MascotClips.kt` entero, el `build_new.py`
+y las listas de pingpong y de costuras, y las especificaciones de 360x640, 24 fps, 72 cuadros,
+Constrained Baseline y bucle sin costura. Nada de eso significa nada cuando no hay archivo de video.
+
+Lo que queda en su lugar, medido en el emulador de 1080 x 2400 px (densidad 2,625):
+
+- paso de **16 px por celda** (6,095 dp), redondeado a pixel entero para que las verticales no tiemblen.
+- lienzo de **976 x 1152 px** = 371,8 x 438,9 dp, dibujado **1:1** en las dos pantallas, sin escalar.
+- personaje de **512 px = 195 dp**, el mismo tamano en Hoy y en el Bloqueo.
+- en Hoy, con el heroe de 288,4 dp (757 px), se ven **47 filas** del lienzo (12,4 a 59,6), con la
+  linea de piso a 278,3 dp del borde superior y 10,1 dp de piso a la vista.
+- en Bloqueo, el lienzo entra completo: 52 px de margen a los lados y 624 px de franja arriba y abajo.
+
 ## Que cambio en la v4
 
 - **Ritmo dinamico.** La tarjeta de HOY compara lo marcado contra lo que deberia llevar a esta
