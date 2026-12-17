@@ -704,7 +704,7 @@ class MainActivity : Activity() {
 
     /** Las tres cifras que importan, arriba de la hoja y sin tener que deducirlas. */
     private fun dayCard(): View {
-        val card = card()
+        val card = sheetCard()
         card.addView(label("TU DÍA", Theme.Type.label, Theme.Color.textLo, true, 0.14f))
         val ahora = Schedule.minuteOfDay()
         for (fila in Schedule.dayPlan()) {
@@ -757,7 +757,7 @@ class MainActivity : Activity() {
 
     /** Racha: siete barras, la de hoy con contorno, y el valor solo sobre la mas alta. */
     private fun rachaCard(): View {
-        val card = card()
+        val card = sheetCard()
         card.addView(label("RACHA", Theme.Type.label, Theme.Color.textLo, true, 0.14f))
         val dias = (6 downTo 0).map { atras ->
             val key = state.dayKey(System.currentTimeMillis() - atras * 86_400_000L)
@@ -810,7 +810,7 @@ class MainActivity : Activity() {
 
     /** Nivel: seis segmentos y dos lineas de texto. Sin formula y con XP dos veces como maximo. */
     private fun nivelCard(): View {
-        val card = card()
+        val card = sheetCard()
         card.addView(label("NIVEL", Theme.Type.label, Theme.Color.textLo, true, 0.14f))
         val nivel = state.level
         val top = row().apply {
@@ -879,7 +879,7 @@ class MainActivity : Activity() {
 
     /** Siguiente: la marca del ramo, lo que falta y el boton que abre la ficha. */
     private fun siguienteCard(): View {
-        val card = card()
+        val card = sheetCard()
         card.addView(label("SIGUIENTE", Theme.Type.label, Theme.Color.textLo, true, 0.14f))
         val c = state.activeCourse() ?: state.courses.firstOrNull()
         if (c != null) {
@@ -1271,6 +1271,13 @@ class MainActivity : Activity() {
     }
 
     private fun card(): LinearLayout = cardBox(Theme.Sp.xl, Theme.Sp.xl, bottom = Theme.Sp.m)
+
+    /**
+     * Tarjeta de la hoja de abajo: relleno vertical de 12 dp en vez de 20. Las cuatro tarjetas
+     * tienen que entrar en el 80% de la pantalla para que la hoja termine donde termina el
+     * contenido y su borde superior no suba del 20%.
+     */
+    private fun sheetCard(): LinearLayout = cardBox(Theme.Sp.xl, Theme.Sp.m, bottom = Theme.Sp.m)
 
     private fun pill(text: String, c1: Int, c2: Int, onClick: () -> Unit): TextView =
         buttonPrimary(text, onClick)
