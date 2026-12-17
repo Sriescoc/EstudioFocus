@@ -24,6 +24,19 @@
 //   zocalo           filas 56 y 57, en sombra
 // Todo eso cae entre las filas 4 y 71, y en el recorte de Hoy se ve de la 12 para abajo.
 //
+// LA ESCALERA Y LA POSE DE SUBIR, EN EL ANCLA 16. de_pie_perfil_escalera mide 9 de ancho
+// (columnas 12 a 20 del sprite) y en el ancla 16 cae en las 12 a la 20 del lienzo. Apoya en la
+// fila 31 del sprite, que es la 57 del lienzo, y su pie de adelante va dos filas arriba, en la
+// 54: justo el primer peldaño. Sus dos manos, MANOS (18,16) del sprite, caen en la columna 18,
+// filas 41 y 42 del lienzo.
+//
+// POR ESO EL PELDAÑO DE LA 54 LLEGA A LA 18 y lleva la linea en pared-som debajo, en la 55, de
+// la 10 a la 18: sin el ensanche el pie quedaba en el aire, y el escalon y el riel son los dos
+// metal, asi que la sombra es lo que lo hace leer como escalon y no como parte del riel.
+//
+// EL RIEL BAJA HASTA LA 18 en las filas 41 y 42, que es la altura de las dos manos: la tabla de
+// metal que viene de la estanteria se corre de la 10 a la 18 y ahi agarran las dos manos.
+//
 // LAS ANCLAS. Las poses de este lugar son las cuatro sentadas de leer, escribir, computador y
 // mirar el celular, y miden las 16 columnas del sprite de la 8 a la 23: en el ancla 24 caen en
 // 16 a 31, en la 32 en 24 a 39 y en la 40 en 32 a 47. El banco va de la 14 a la 50, dos columnas
@@ -98,8 +111,8 @@ object LugarBiblioteca {
         "1144553335533333333344333333333333333344333333333333333344111",  // fila 38
         "1144555555533333333344333333333333333344333333333333333344111",  // fila 39
         "1144553335533333333344333333333333333344333333333333333344111",  // fila 40
-        "1144553335533333333344333333333333333344333333333333333344111",  // fila 41
-        "1144555555533333333344333333333333333344333333333333333344111",  // fila 42
+        "1144553335555555555344333333333333333344333333333333333344111",  // fila 41
+        "1144555555555555555344333333333333333344333333333333333344111",  // fila 42
         "1144553335533333333344333333333333333344333333333333333344111",  // fila 43
         "1144553335533333333344333333333333333344333333333333333344111",  // fila 44
         "1133555555533333333333333333333333333333333333333333333333311",  // fila 45
@@ -111,8 +124,8 @@ object LugarBiblioteca {
         "1115555555111111444444444444444444444444444444444111111111111",  // fila 51
         "1115511155111111444444444444444444444444444444444111111111111",  // fila 52
         "1115511155111111444444444444444444444444444444444111111111111",  // fila 53
-        "1115555555111111444444444444444444444444444444444111111111111",  // fila 54
-        "1115511155111111444444444444444444444444444444444111111111111",  // fila 55
+        "1115555555555555555444444444444444444444444444444111111111111",  // fila 54
+        "1115511155222222222444444444444444444444444444444111111111111",  // fila 55
         "2225522255222222222222222222222222222222222222222222222222222",  // fila 56
         "2225555555222222222222222222222222222222222222222222222222222",  // fila 57
         "3333333333333333333333333333333333333333333333333333333333333",  // fila 58
