@@ -537,6 +537,10 @@ shot 20-lengueta-abierta-sesion
 adb shell input swipe 540 2000 540 900 400 || true
 sleep 1
 adb shell input swipe 540 2000 540 900 400 || true
+sleep 1
+adb shell input swipe 540 2000 540 900 400 || true
+sleep 1
+adb shell input swipe 540 2000 540 900 400 || true
 sleep 2
 shot 20b-lengueta-al-final
 
