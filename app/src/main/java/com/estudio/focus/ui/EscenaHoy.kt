@@ -2,6 +2,7 @@ package com.estudio.focus.ui
 
 import com.estudio.focus.logic.Phase
 import com.estudio.focus.logic.Status
+import java.util.Calendar
 
 /**
  * LA ESCENA DE HOY, EN UN SOLO LUGAR.
@@ -11,39 +12,26 @@ import com.estudio.focus.logic.Status
  * por eso la altura del personaje no se podia comparar entre las dos. Santiago pidio sacar los
  * videos de todos lados: ahora las dos dibujan con [HeroScene] y esta funcion decide que se ve.
  *
- * El lugar y la pose salen de la fase del horario. Los dos parametros opcionales existen solo
- * para las capturas: [lugar] elige el lugar y [forzada] la pose. Ninguno cambia el dibujo, solo
- * cual de las escenas se pinta.
+ * DE DONDE SALE EL LUGAR. De la tabla de tramo a lugar ([Itinerario]): la forma del dia y el
+ * minuto dan el lugar, la columna y la pose. Antes la escena dibujaba siempre Su pieza y sacaba la
+ * pose de la fase; el lugar no salia de ningun lado. Las columnas posibles de cada lugar estan en
+ * [AnclasLugar], y los ajustes de fila tambien.
  *
- * EN USO NORMAL EL LUGAR ES SIEMPRE SU PIEZA: la app no cambia de lugar, la escena es una sola y
- * el personaje esta en su pieza. Los otros lugares entran solo cuando una captura los pide por
- * nombre, que es como se revisa cada lugar sin esperar a que la fase lo elija.
+ * EL CORTE. Si la sesion se termino antes de tiempo ([Status.skipped]) y el tramo es un transito,
+ * el personaje vuelve a Su pieza: uno ya no esta viajando. Las paradas se quedan donde estan.
+ *
+ * EL CAMINO DE CAPTURA no cambia: pasando [lugar] y [forzada] se dibuja cualquier lugar del
+ * catalogo con cualquier pose del sprite por su nombre, y [minuto], [anclaPedida] y [formaPedida]
+ * permiten fijar la hora, la columna y la forma del dia sin tocar el reloj del telefono.
  */
 object EscenaHoy {
-
-    /**
-     * El lugar que se pinta: su fondo, su frente y el ancla que le toca a esa actividad.
-     *
-     * El ancla de la azotea es la 40, y no la 16: la pose de regar lleva la regadera a la derecha
-     * del cuerpo, asi que desde la 40 el agua cae sobre el borde de la maceta de la derecha (53 a
-     * 60) y desde la 16 caeria en la baldosa, dieciseis columnas a la derecha de la maceta de la
-     * izquierda. La maceta de la izquierda no se puede regar sin una pose espejada.
-     */
-    private class Lugar(val fondo: Capa, val frente: Capa, val ancla: Int)
-
-    private fun lugarDe(nombre: String?, actividad: String): Lugar = when (nombre) {
-        "laboratorio" -> Lugar(LugarLaboratorio.fondo, LugarLaboratorio.frente, 40)
-        "azotea" -> Lugar(LugarAzotea.fondo, LugarAzotea.frente, 40)
-        else -> Lugar(LugarPieza.fondo, LugarPieza.frente, ancla(actividad, null))
-    }
 
     /**
      * La actividad que le toca a esa fase, o la que pida la captura.
      *
      * La captura puede pedir una de las tres de siempre por su nombre corto, o una pose del
      * sprite por su nombre completo. Lo segundo hace falta para capturar acciones que no son
-     * ninguna de las tres, como regar las macetas, y sin esto la captura de la azotea dibujaba
-     * al que duerme.
+     * ninguna de las tres, como regar las macetas.
      */
     fun actividad(st: Status, forzada: String?): String = when {
         forzada == "dormir" -> "recostado_perfil_dormir"
@@ -56,35 +44,88 @@ object EscenaHoy {
     }
 
     /**
-     * El ancla de esa actividad en Su pieza: la cama y las de pie en la 24, la silla y el
-     * escritorio en la 48. El laboratorio tiene el frente en la 24 y el meson en la fila 39, asi
-     * que ahi el que escribe va en la 40. La azotea tiene sus dos anclas, 24 y 40, y la de regar
-     * es la 40, la unica desde donde la regadera llega a la maceta.
+     * La columna que la tabla le da a esa pose en ese lugar, o null si la tabla no tiene esa
+     * combinacion. Sirve para que una captura caiga en la misma columna que el uso normal.
      */
-    fun ancla(actividad: String, lugar: String?): Int = when {
-        lugar == "laboratorio" -> 40
-        lugar == "azotea" -> 40
-        actividad == "sentado_activo_computador" || actividad == "sentado_activo_escribir" -> 48
-        else -> 24
+    fun anclaDeTabla(lugar: String, pose: String): Int? {
+        for (forma in listOf("A", "B", "C", "D", "E", "F")) {
+            for (uno in Itinerario.tramos(forma)) {
+                if (uno.lugar == lugar && uno.pose == pose) return uno.ancla
+            }
+        }
+        return null
     }
 
-    /** Pinta la escena en la vista que le pasen. La misma para Hoy y para Bloqueo. */
-    fun poner(e: HeroScene, st: Status, lugar: String?, forzada: String?) {
-        val actividad = actividad(st, forzada)
-        val una = listOf(actividad)
-        val donde = lugarDe(lugar, actividad)
+    /**
+     * La firma de lo que se ve: lugar, columna y pose. Cambia cuando cambia el tramo, aunque la
+     * fase del horario sea la misma, y por eso la pantalla puede volver a pintar solo cuando hace
+     * falta: sin esto el personaje se quedaba en el lugar del tramo anterior hasta el proximo
+     * cambio de fase.
+     */
+    fun clave(st: Status, minuto: Int? = null, formaPedida: String? = null): String {
+        val ahora = Calendar.getInstance()
+        val elMinuto = minuto ?: (ahora.get(Calendar.HOUR_OF_DAY) * 60 + ahora.get(Calendar.MINUTE))
+        val forma = formaPedida ?: Itinerario.forma(ahora.get(Calendar.DAY_OF_YEAR), st.phase)
+        val tramo = Itinerario.tramo(forma, elMinuto)
+        return if (st.skipped && tramo.vuelve) "Su pieza|24|" + tramo.pose
+        else tramo.lugar + "|" + tramo.ancla + "|" + tramo.pose
+    }
+
+    /**
+     * Pinta la escena en la vista que le pasen. La misma para Hoy y para Bloqueo.
+     *
+     * [minuto] es el minuto del dia y solo lo usa la captura; en uso normal sale del reloj.
+     */
+    fun poner(
+        e: HeroScene,
+        st: Status,
+        lugar: String?,
+        forzada: String?,
+        minuto: Int? = null,
+        anclaPedida: Int? = null,
+        formaPedida: String? = null
+    ) {
+        val ahora = Calendar.getInstance()
+        val ahoraMin = ahora.get(Calendar.HOUR_OF_DAY) * 60 + ahora.get(Calendar.MINUTE)
+        val elMinuto = minuto ?: ahoraMin
+        val forma = formaPedida ?: Itinerario.forma(ahora.get(Calendar.DAY_OF_YEAR), st.phase)
+
+        val donde: AnclasLugar.Lugar
+        val pose: String
+        val ancla: Int
+
+        if (lugar != null) {
+            // CAMINO DE CAPTURA: el lugar y la pose que pida el guion, por nombre.
+            donde = AnclasLugar.deOSuPieza(lugar)
+            pose = actividad(st, forzada)
+            ancla = anclaPedida ?: anclaDeTabla(donde.nombre, pose) ?: donde.anclas[0]
+        } else {
+            val tramo = Itinerario.tramo(forma, elMinuto)
+            if (st.skipped && tramo.vuelve) {
+                donde = AnclasLugar.deOSuPieza("Su pieza")
+                pose = tramo.pose
+                ancla = 24
+            } else {
+                donde = AnclasLugar.deOSuPieza(tramo.lugar)
+                pose = tramo.pose
+                ancla = tramo.ancla
+            }
+        }
+
+        val una = listOf(pose)
         e.setEscena(
             fondo = donde.fondo,
             props = null,
             frente = donde.frente,
             personaje = ActividadEscena.personaje(una),
             clima = null,
-            ancla = donde.ancla,
+            ancla = ancla,
             poses = 1,
             cicloMs = 4000,
             luz = Luz.DIA
         )
-        if (actividad == "recostado_perfil_dormir") e.ajustarPose(0, LugarPieza.AJUSTE_DORMIR)
+        // Siempre se escribe el ajuste, tambien el cero: si no, el de la escena anterior se queda.
+        e.ajustarPose(0, donde.ajuste(pose))
         ActividadEscena.prop(una)?.let { e.prop = it }
     }
 }

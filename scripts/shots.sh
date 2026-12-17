@@ -711,7 +711,7 @@ shot 30j-escena-hoy-escribir
 # El laboratorio: el unico lugar cuyo frente arranca en la columna 24 y sube a la fila 39.
 adb shell am force-stop $PKG >/dev/null 2>&1 || true
 sleep 1
-startapp -n $PKG/.ui.MainActivity --es seed dia1 --es escena laboratorio --es pose escribir
+startapp -n $PKG/.ui.MainActivity --es seed dia1 --es escena laboratorio --es pose escribir --es ancla 40
 wait_for "MainActivity" || true
 sleep 4
 shot 30k-escena-laboratorio
@@ -742,10 +742,24 @@ shot 30n-bloqueo-escena
 # y la captura sirve para ver si la regadera cae sobre la tierra o al piso.
 adb shell am force-stop $PKG >/dev/null 2>&1 || true
 sleep 1
-startapp -n $PKG/.ui.MainActivity --es seed dia1 --es escena azotea --es pose de_pie_frente_regar
+startapp -n $PKG/.ui.MainActivity --es seed dia1 --es hora 10:40 --es forma D
 wait_for "MainActivity" || true
 sleep 4
 shot 30o-azotea-regando
+# CUATRO LUGARES A CUATRO HORAS, SIN PEDIR EL LUGAR: la hora y la forma del dia bastan, porque el
+# lugar, la columna y la pose salen de la tabla de tramo a lugar. Si el personaje no cambia de
+# lugar entre estas cuatro capturas, la tabla no esta conectada.
+for caso in "30p1-cocina-1015|10:15|A" "30p2-terraza-1330|13:30|A" "30p3-laboratorio-1520|15:20|C" "30p4-biblioteca-1630|16:30|B"; do
+  nombre=$(echo $caso | cut -d'|' -f1)
+  hora=$(echo $caso | cut -d'|' -f2)
+  forma=$(echo $caso | cut -d'|' -f3)
+  adb shell am force-stop $PKG >/dev/null 2>&1 || true
+  sleep 1
+  startapp -n $PKG/.ui.MainActivity --es seed dia1 --es hora "$hora" --es forma "$forma"
+  wait_for "MainActivity" || true
+  sleep 4
+  shot "$nombre"
+done
 
 # Con el plan configurado y sin una sola marca: todo en cero. A las 09:00, para que se vea
 # el estado sin sesion con el boton "Marcar lo de hoy".

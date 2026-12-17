@@ -66,6 +66,13 @@ class MainActivity : Activity() {
     private var tvDia: TextView? = null
     /** La escena dibujada por codigo, cuando la captura la pide. Null en uso normal. */
     private var escena: HeroScene? = null
+
+    /** El lugar que pidio la captura, o null en uso normal. Con esto puesto la escena no sigue al
+     *  itinerario: dibuja lo que pidio el guion. */
+    private var escenaPedida: String? = null
+
+    /** La ultima firma de tramo pintada, para volver a pintar cuando el personaje cambia de lugar. */
+    private var tramoPintado = ""
     private var dock: SegmentedDock? = null
     private var ficha: ItemSheet? = null
     /** Si el bloqueo estaba activo en el tick anterior: la sesion se avisa cuando pasa a true. */
@@ -321,10 +328,35 @@ class MainActivity : Activity() {
         tvDia?.text = lineaDelDia()
         // LA ESCENA SIGUE A LA FASE. Se vuelve a pedir solo cuando la fase cambia: en sesion se
         // estudia sentado, en pausa se descansa de pie y de noche se duerme en la cama.
-        if (fasePintada != st.phase) {
+        val clave = if (escenaPedida != null) ""
+        else EscenaHoy.clave(st, minutoPedido(), intent?.getStringExtra("forma"))
+        if (fasePintada != st.phase || tramoPintado != clave) {
             fasePintada = st.phase
-            escena?.let { EscenaHoy.poner(it, st, intent?.getStringExtra("escena"), intent?.getStringExtra("pose")) }
+            tramoPintado = clave
+            escena?.let { pintarEscena(it, st) }
         }
+    }
+
+    /**
+     * Pinta la escena con lo que pida la captura o con el tramo que toque.
+     *
+     * Los extras los usa solo el guion de capturas: "escena" el lugar, "pose" la pose, "hora" el
+     * minuto del dia, "ancla" la columna y "forma" la forma del dia. En uso normal no viene
+     * ninguno y todo sale del itinerario y del reloj.
+     */
+    private fun minutoPedido(): Int? =
+        intent?.getStringExtra("hora")?.let { Itinerario.minutos(it) }
+
+    private fun pintarEscena(e: HeroScene, st: Status) {
+        EscenaHoy.poner(
+            e = e,
+            st = st,
+            lugar = escenaPedida,
+            forzada = intent?.getStringExtra("pose"),
+            minuto = minutoPedido(),
+            anclaPedida = intent?.getStringExtra("ancla")?.toIntOrNull(),
+            formaPedida = intent?.getStringExtra("forma")
+        )
     }
 
     /** Domingo, feriado o dia del examen: no hay un solo bloque en todo el dia. */
@@ -765,6 +797,7 @@ class MainActivity : Activity() {
         // asi que ahora el heroe se dibuja siempre con HeroScene y el extra solo elige el lugar
         // y la pose para las capturas, no el dibujo.
         val cualEscena = intent?.getStringExtra("escena")
+        escenaPedida = cualEscena
         val nueva = HeroScene(this).apply {
             layoutParams = FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT
@@ -786,9 +819,11 @@ class MainActivity : Activity() {
                 luz = Luz.DIA
             )
         } else {
-            EscenaHoy.poner(nueva, st, cualEscena, intent?.getStringExtra("pose"))
+            pintarEscena(nueva, st)
         }
         fasePintada = st.phase
+        tramoPintado = if (cualEscena != null) "" else
+            EscenaHoy.clave(st, minutoPedido(), intent?.getStringExtra("forma"))
         hero.addView(nueva)
         escena = nueva
         handler.post(escenaTicker)
