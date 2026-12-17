@@ -1,3 +1,5 @@
+package com.estudio.focus.ui
+
 // LugarBano.kt - datos puros del BANO: espejo con marco, luz sobre el lavamanos, azulejo de
 // pared y de piso, lavamanos de pedestal y toalla. Sin dibujo, sin Canvas: dos Capa de 61 x 72
 // celdas y cada celda es una RANURA de PaletaEscena.
@@ -17,12 +19,6 @@
 // EL ANCLA ES UNA, la 32, y es de pie: arreglarse. No hay mueble delante, asi que la capa de
 // adelante va vacia a proposito.
 //
-// CONSTANTES
-object LugarBano {
-    const val ESPEJO_FILA = 15
-    const val BACIA_FILA = 40
-}
-package com.estudio.focus.ui
 
 object LugarBano {
     const val ANCHO = 61
