@@ -66,6 +66,8 @@ class MainActivity : Activity() {
     private var mascot: MascotView? = null
     /** La escena dibujada por codigo, cuando la captura la pide. Null en uso normal. */
     private var escena: HeroScene? = null
+    /** La pose que dibuja la escena de prueba, por indice del sprite. */
+    private var escenaPose = 0
     private var dock: SegmentedDock? = null
     private var ficha: ItemSheet? = null
     /** Si el bloqueo estaba activo en el tick anterior: la sesion se avisa cuando pasa a true. */
@@ -770,21 +772,26 @@ class MainActivity : Activity() {
         hero.addView(mascotBox)
         mascot = mascotBox
         mascotClip = 0
-        // Para la captura del encuadre: la escena dibujada por codigo en vez del video.
-        if (intent?.getBooleanExtra("escena", false) == true) {
+        // Para las capturas del encuadre: la escena dibujada por codigo en vez del video.
+        // "pieza" es el lugar del dibujante con el sprite final; "andamio" es el relleno de
+        // EscenaPrueba, que sirve para medir el lienzo sin depender del dibujo.
+        val cualEscena = intent?.getStringExtra("escena")
+        if (cualEscena != null) {
             mascotBox.visibility = View.GONE
+            val esAndamio = cualEscena == "andamio"
+            val pose = PersonajeSprite.pose("sentado_activo_computador")
             val nueva = HeroScene(this).apply {
                 layoutParams = FrameLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT
                 )
                 clipToOutline = true
                 setEscena(
-                    fondo = EscenaPrueba.fondo,
-                    props = EscenaPrueba.props,
-                    frente = EscenaPrueba.frente,
-                    personaje = EscenaPrueba.personaje,
+                    fondo = if (esAndamio) EscenaPrueba.fondo else LugarPieza.fondo,
+                    props = if (esAndamio) EscenaPrueba.props else null,
+                    frente = if (esAndamio) EscenaPrueba.frente else LugarPieza.frente,
+                    personaje = if (esAndamio) EscenaPrueba.personaje else PersonajeSprite,
                     clima = null,
-                    ancla = Lienzo.ANCLA_CENTRO,
+                    ancla = if (esAndamio) Lienzo.ANCLA_CENTRO else 48,
                     poses = 1,
                     cicloMs = 4000,
                     luz = Luz.DIA
@@ -792,6 +799,7 @@ class MainActivity : Activity() {
             }
             hero.addView(nueva)
             escena = nueva
+            escenaPose = pose
             handler.post(escenaTicker)
         }
 

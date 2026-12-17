@@ -668,10 +668,22 @@ shot 30f-catalogo-hoy
 # celda, 47,3 filas visibles y el personaje de relleno entero con los pies en el piso.
 adb shell am force-stop $PKG >/dev/null 2>&1 || true
 sleep 1
-startapp -n $PKG/.ui.MainActivity --es seed dia1 --ez escena true
+startapp -n $PKG/.ui.MainActivity --es seed dia1 --es escena pieza
 wait_for "MainActivity" || true
 sleep 4
 shot 30g-escena-hoy
+# El mismo cuadro en densidad 3 (360 dp de ancho): el lienzo de 1098 px no entra en 1080 y la
+# vista lo recorta media celda por lado. Sirve para ver que el recorte se lee como margen.
+adb shell wm density 480 || true
+sleep 2
+adb shell am force-stop $PKG >/dev/null 2>&1 || true
+sleep 1
+startapp -n $PKG/.ui.MainActivity --es seed dia1 --es escena pieza
+wait_for "MainActivity" || true
+sleep 4
+shot 30h-escena-hoy-densidad-3
+adb shell wm density reset || true
+sleep 2
 
 # Con el plan configurado y sin una sola marca: todo en cero. A las 09:00, para que se vea
 # el estado sin sesion con el boton "Marcar lo de hoy".
