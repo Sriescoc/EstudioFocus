@@ -1,0 +1,125 @@
+package com.estudio.focus.ui
+
+import android.graphics.Canvas
+import android.graphics.Paint
+import android.graphics.Path
+
+/**
+ * Las ocho marcas de ramo, dibujadas con Canvas.
+ *
+ * Caja de 24 x 24 con el contenido entre 4,5 y 19,5, centrado en 12. Solo trazo, salvo los
+ * puntos, que van rellenos. Grosor 1,75 en la caja de 24, escalado con el tamano pedido, remates
+ * y uniones redondos, y un solo color: el que traiga el Paint. Nunca acento.
+ *
+ * Cada marca usa un esqueleto distinto (caja, diagonal, dos circulos, angulo recto, rombo, onda,
+ * cuatro puntos, mastil), que es lo que las hace distinguibles a 28 dp. Ninguna lleva iniciales.
+ */
+object Marks {
+
+    /** Dibuja la marca del ramo centrada en (cx, cy), con la caja de 24 escalada a [sizePx]. */
+    fun draw(c: Canvas, id: String, cx: Float, cy: Float, sizePx: Float, paint: Paint) {
+        val k = sizePx / 24f
+        val left = cx - sizePx / 2f
+        val top = cy - sizePx / 2f
+        fun x(v: Float): Float = left + v * k
+        fun y(v: Float): Float = top + v * k
+
+        paint.isAntiAlias = true
+        paint.style = Paint.Style.STROKE
+        paint.strokeCap = Paint.Cap.ROUND
+        paint.strokeJoin = Paint.Join.ROUND
+        paint.strokeWidth = 1.75f * k
+
+        // Los puntos van rellenos y con el mismo color.
+        val relleno = Paint(paint).apply {
+            style = Paint.Style.FILL
+            strokeWidth = 0f
+        }
+
+        when (id) {
+            // Una caja con la boca abierta: el contenedor, la estructura.
+            "corp_fin" -> {
+                val p = Path().apply {
+                    moveTo(x(18f), y(8f))
+                    lineTo(x(18f), y(5.5f))
+                    lineTo(x(6f), y(5.5f))
+                    lineTo(x(6f), y(18.5f))
+                    lineTo(x(18f), y(18.5f))
+                    lineTo(x(18f), y(16f))
+                }
+                c.drawPath(p, paint)
+            }
+            // Un segmento medido: la pendiente leida entre dos puntos.
+            "fin_analysis" -> {
+                val p = Path().apply {
+                    moveTo(x(6.5f), y(17.5f))
+                    lineTo(x(17.5f), y(6.5f))
+                    moveTo(x(5.2f), y(16.2f))
+                    lineTo(x(7.8f), y(18.8f))
+                    moveTo(x(16.2f), y(5.2f))
+                    lineTo(x(18.8f), y(7.8f))
+                }
+                c.drawPath(p, paint)
+            }
+            // Dos circulos que se cruzan: dos economias que se solapan.
+            "intl_fin" -> {
+                c.drawCircle(x(9.5f), y(12f), 5.5f * k, paint)
+                c.drawCircle(x(14.5f), y(12f), 5.5f * k, paint)
+            }
+            // Un recorrido con su destino: el origen, la ruta, el punto de llegada.
+            "supply_chain" -> {
+                val p = Path().apply {
+                    moveTo(x(6f), y(6.5f))
+                    lineTo(x(6f), y(15f))
+                    lineTo(x(16.5f), y(15f))
+                }
+                c.drawPath(p, paint)
+                c.drawCircle(x(16.5f), y(15f), 1.5f * k, relleno)
+            }
+            // Un rombo partido por la mitad: el intercambio, las dos mitades.
+            "intl_trade" -> {
+                val p = Path().apply {
+                    moveTo(x(12f), y(4.5f))
+                    lineTo(x(19.5f), y(12f))
+                    lineTo(x(12f), y(19.5f))
+                    lineTo(x(4.5f), y(12f))
+                    close()
+                    moveTo(x(4.5f), y(12f))
+                    lineTo(x(19.5f), y(12f))
+                }
+                c.drawPath(p, paint)
+            }
+            // Una onda: lo que se mueve y no se detiene.
+            "dyn_global" -> {
+                val p = Path().apply {
+                    moveTo(x(4.5f), y(13f))
+                    cubicTo(x(6.4f), y(6.6f), x(9.6f), y(6.6f), x(11.5f), y(13f))
+                    cubicTo(x(13.4f), y(19.4f), x(16.6f), y(19.4f), x(18.5f), y(13f))
+                }
+                c.drawPath(p, paint)
+            }
+            // Cuatro puntos: muchas partes, un sistema.
+            "global_bus_env" -> {
+                val r = 1.25f * k
+                c.drawCircle(x(7.6f), y(7.6f), r, relleno)
+                c.drawCircle(x(16.4f), y(7.6f), r, relleno)
+                c.drawCircle(x(7.6f), y(16.4f), r, relleno)
+                c.drawCircle(x(16.4f), y(16.4f), r, relleno)
+            }
+            // Un gallardete: la senal levantada.
+            "marketing_1" -> {
+                val p = Path().apply {
+                    moveTo(x(7f), y(19.5f))
+                    lineTo(x(7f), y(5f))
+                    moveTo(x(7f), y(5f))
+                    lineTo(x(17f), y(8f))
+                    lineTo(x(7f), y(11f))
+                    close()
+                }
+                c.drawPath(p, paint)
+            }
+            // Mejor una ficha vacia que una marca equivocada.
+            else -> Unit
+        }
+    }
+}
