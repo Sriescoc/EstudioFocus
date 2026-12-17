@@ -692,6 +692,14 @@ startapp -n $PKG/.ui.MainActivity --es seed dia1 --es escena pieza --es pose com
 wait_for "MainActivity" || true
 sleep 4
 shot 30i-escena-hoy-sentado
+# La misma escena con la pose de escribir: es la que lleva el cuaderno en la mano, y sirve para
+# ver el canto del cuaderno contra la pared y la mesa, que es lo que el revisor mide.
+adb shell am force-stop $PKG >/dev/null 2>&1 || true
+sleep 1
+startapp -n $PKG/.ui.MainActivity --es seed dia1 --es escena pieza --es pose escribir
+wait_for "MainActivity" || true
+sleep 4
+shot 30j-escena-hoy-escribir
 
 # Con el plan configurado y sin una sola marca: todo en cero. A las 09:00, para que se vea
 # el estado sin sesion con el boton "Marcar lo de hoy".

@@ -783,9 +783,16 @@ class MainActivity : Activity() {
             // Una actividad de una sola pose: el motor pide el cuadro 0 y el mapeo lo traduce.
             // "pose" elige cuál para las capturas: dormir, acostado en la cama en el ancla 24,
             // o computador, sentado en la silla en el ancla 48. Su pieza declara las dos.
-            val esDormir = (intent?.getStringExtra("pose") ?: "dormir") == "dormir"
+            // "pose" elige cual para las capturas: dormir, acostado en la cama en el ancla 24,
+            // computador o escribir, sentado en el ancla 48. Su pieza declara las dos anclas.
+            val pedida = intent?.getStringExtra("pose") ?: "dormir"
+            val esDormir = pedida == "dormir"
             val actividad = listOf(
-                if (esDormir) "recostado_perfil_dormir" else "sentado_activo_computador"
+                when {
+                    esDormir -> "recostado_perfil_dormir"
+                    pedida == "escribir" -> "sentado_activo_escribir"
+                    else -> "sentado_activo_computador"
+                }
             )
             val quien = ActividadEscena.personaje(actividad)
             val conProp = ActividadEscena.prop(actividad)
