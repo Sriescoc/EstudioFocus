@@ -24,15 +24,16 @@ object EscenaHoy {
     /**
      * El lugar que se pinta: su fondo, su frente y el ancla que le toca a esa actividad.
      *
-     * El ancla de la azotea es la 16 porque ahi estan las macetas: es el unico lugar donde la
-     * accion "Regar las macetas" tiene algo que regar, y la pose de regar va parada al lado de la
-     * maceta del borde, no en el medio de la losa.
+     * El ancla de la azotea es la 40, y no la 16: la pose de regar lleva la regadera a la derecha
+     * del cuerpo, asi que desde la 40 el agua cae sobre el borde de la maceta de la derecha (53 a
+     * 60) y desde la 16 caeria en la baldosa, dieciseis columnas a la derecha de la maceta de la
+     * izquierda. La maceta de la izquierda no se puede regar sin una pose espejada.
      */
     private class Lugar(val fondo: Capa, val frente: Capa, val ancla: Int)
 
     private fun lugarDe(nombre: String?, actividad: String): Lugar = when (nombre) {
         "laboratorio" -> Lugar(LugarLaboratorio.fondo, LugarLaboratorio.frente, 40)
-        "azotea" -> Lugar(LugarAzotea.fondo, LugarAzotea.frente, 16)
+        "azotea" -> Lugar(LugarAzotea.fondo, LugarAzotea.frente, 40)
         else -> Lugar(LugarPieza.fondo, LugarPieza.frente, ancla(actividad, null))
     }
 
@@ -57,11 +58,12 @@ object EscenaHoy {
     /**
      * El ancla de esa actividad en Su pieza: la cama y las de pie en la 24, la silla y el
      * escritorio en la 48. El laboratorio tiene el frente en la 24 y el meson en la fila 39, asi
-     * que ahi el que escribe va en la 40. La azotea tiene sus macetas en el borde, en la 16.
+     * que ahi el que escribe va en la 40. La azotea tiene sus dos anclas, 24 y 40, y la de regar
+     * es la 40, la unica desde donde la regadera llega a la maceta.
      */
     fun ancla(actividad: String, lugar: String?): Int = when {
         lugar == "laboratorio" -> 40
-        lugar == "azotea" -> 16
+        lugar == "azotea" -> 40
         actividad == "sentado_activo_computador" || actividad == "sentado_activo_escribir" -> 48
         else -> 24
     }
