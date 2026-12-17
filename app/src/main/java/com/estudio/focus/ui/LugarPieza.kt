@@ -8,10 +8,11 @@
 // LO QUE IDENTIFICA EL LUGAR, y donde esta:
 //   estante alto    columnas 47 a 58, filas 12 a 37, cuatro tablas con libros
 //   ventana lateral columnas 4 a 20, filas 12 a 31, con cortinas en 2-3 y 21-22
-//   cama            columnas 2 a 20, filas 35 a 57, de frente con dos almohadas;
-//                   la colcha, que es donde apoya la espalda al dormir, es la
-//                   fila 45 (ver COLCHA_FILA)
-//   escritorio      columnas 34 a 58, filas 41 a 57, con la lampara encima
+//   cama            columnas 2 a 12, filas 35 a 57, de frente con una almohada; la colcha,
+//                   que es donde apoya la espalda al dormir, es la fila 45 (COLCHA_FILA)
+//   escritorio      columnas 36 a 58, filas 40 a 57, con la lampara encima
+//   silla           columnas 14 a 33, con el asiento en la fila 47. Va debajo del personaje
+//                   en el ancla 24, que es donde se sienta
 //   cuadro          columnas 26 a 36, filas 14 a 23
 // Todo eso cae entre las filas 12 y 57, asi que se ve entero en el recorte de Hoy.
 // Las filas 0 a 11 son pared lisa y nada mas: en Hoy no se ven.
@@ -22,13 +23,28 @@
 //
 // MARGEN: nada importante en las columnas 0-1 ni 59-60, ni en las filas 0-1 ni 70-71.
 //
-// Capa de fondo: pasada 1 (pared, ventana, estante, escritorio, cama y el piso).
-// Capa de frente: pasada 5 (la planta en primer plano). Va DESPUES del personaje.
+// DONDE SE SIENTA EL PERSONAJE, y por que: en el ANCLA 24, sentado en la silla, con el
+// escritorio a su DERECHA. Su contenido dibujado en las poses sentadas ocupa las columnas 8
+// a 23 del sprite, o sea las columnas 16 a 31 del lienzo con el ancla 24, y el escritorio
+// arranca en la 36: el mueble no le cruza el cuerpo y el personaje se ve entero. Con el
+// ancla 40 (contenido en 32 a 47) el escritorio le pasaba por delante del pecho y habia que
+// taparlo con la tapa en el frente; eso se probo, se miro el render y se descarto: una tapa
+// que cruza el pecho se lee como una baranda, no como una mesa.
+//
+// Capa de fondo: pasada 1, TODO el lugar (pared, ventana, estante, escritorio, silla, cama
+// y piso). Capa de frente: pasada 5, SOLO la planta en primer plano, columnas 2 a 8.
+// Nada de la capa de frente le tapa el cuerpo al personaje en ninguna de las anclas.
+//
+// LA SILLA, en el fondo, columnas 14 a 33: la superficie del asiento es la FILA 47
+// (ASIENTO_FILA), que es justo donde apoya la cadera la pose sentada, con dos palos de
+// respaldo a los lados (filas 39 a 46), dos patas hasta el piso y un travesaño. El asiento
+// es mas ancho que el cuerpo a proposito: asi el respaldo y las patas se ven a los costados
+// y se lee silla. Sin ella el personaje se sienta en el aire.
 //
 // Ranuras usadas: 1 pared, 2 pared-som, 3 piso, 4 madera, 5 metal, 6 follaje, 7 cielo,
 // 8 luz y 9 tela.
 //
-// La ranura 8 (luz) aparece UNA vez, en las cuatro celdas del forro de la pantalla, fila 34,
+// La ranura 8 (luz) aparece UNA vez, en las cuatro celdas del forro de la pantalla, fila 33,
 // columnas 40-41 y 43-44. No es un adorno: de dia se lee como el forro claro de la pantalla
 // y de noche es lo unico que hace que la lampara se vea encendida, que es lo que pide la
 // regla de la noche. El charco de luz en el piso NO esta aca: es la pasada 3.
@@ -41,12 +57,12 @@ object LugarPieza {
     /** La fila de la colcha: donde apoya la espalda la pose recostada de dormir. */
     const val COLCHA_FILA = 45
 
-    /** La fila del asiento del escritorio, para las poses sentadas del lado derecho. */
-    const val ASIENTO_FILA = 57
+    /** La fila del asiento de la silla: donde apoya la cadera la pose sentada. */
+    const val ASIENTO_FILA = 47
 
     /** Donde esta la lampara, para que la pasada de luz ponga el bulbo y el charco. */
     const val LAMPARA_X = 42
-    const val LAMPARA_FILA = 34
+    const val LAMPARA_FILA = 33
 
     private val FONDO = arrayOf(
         "1111111111111111111111111111111111111111111111111111111111111",  // fila 0
@@ -78,35 +94,35 @@ object LugarPieza {
         "1199477777774777777749911111111111111111111111144525455544411",  // fila 26
         "1199477666674777777749911111111111111111111111144525455544411",  // fila 27
         "1199476666664777777749911111111111111111111111144444444444411",  // fila 28
-        "1199466666666777777749911111111111111111111111144444444444411",  // fila 29
-        "1199476666664777777749911111111111111111199911144522222244411",  // fila 30
-        "1199444444444444444449911111111111111111999991144554222244411",  // fila 31
+        "1199466666666777777749911111111111111111199911144444444444411",  // fila 29
+        "1199476666664777777749911111111111111111999991144522222244411",  // fila 30
+        "1199444444444444444449911111111111111119999999144554222244411",  // fila 31
         "1199444444444444444449911111111111111119999999144554442244411",  // fila 32
-        "1199111111111111111119911111111111111119999999144554442244411",  // fila 33
-        "1111111111111111111111111111111111111111885881144554442244411",  // fila 34
-        "1144444444444444444441111111111111111111115111144554442244411",  // fila 35
-        "1144444444444444444441111111111111111111115111144444444444411",  // fila 36
-        "1144444444444444444441111111111111111111115111144444444444411",  // fila 37
-        "1144444444444444444441111111111111111111115111111111111111111",  // fila 38
-        "1144444444444444444441111111111111111111115111111111111111111",  // fila 39
-        "1144444444444444444441111111111111111111555551111111111111111",  // fila 40
-        "1144999999449999994441111111111111444444444444444444444444411",  // fila 41
-        "1144999999449999994441111111111111444444444444444444444444411",  // fila 42
-        "1144999999449999994441111111111111144222222222222222222224411",  // fila 43
-        "1144999999449999994441111111111111144222222222222222222224411",  // fila 44
-        "1199999999999999999991111111111111144111111111111111111114411",  // fila 45
-        "1199999999999999999991111111111111144111111111111111111114411",  // fila 46
-        "1199999999999999999991111111111111144111111111111111111114411",  // fila 47
-        "1199999999999999999991111111111111144111111111111111111114411",  // fila 48
-        "1122222222222222222221111111111111144111111111111111111114411",  // fila 49
-        "1199999999999999999991111111111111144111111111111111111114411",  // fila 50
-        "1199999999999999999991111111111111144111111111111111111114411",  // fila 51
-        "1122222222222222222221111111111111144111111111111111111114411",  // fila 52
-        "1144444444444444444441111111111111144111111111111111111114411",  // fila 53
-        "1114411111111111114411111111111111144111111111111111111114411",  // fila 54
-        "1114411111111111114411111111111111144111111111111111111114411",  // fila 55
-        "1114411111111111114411111111111111144111111111111111111114411",  // fila 56
-        "2224422222222222224422222222222222244222222222222222222224422",  // fila 57
+        "1199111111111111111119911111111111111111885881144554442244411",  // fila 33
+        "1111111111111111111111111111111111111111115111144554442244411",  // fila 34
+        "1144444444444111111111111111111111111111115111144554442244411",  // fila 35
+        "1144444444444111111111111111111111111111115111144444444444411",  // fila 36
+        "1144444444444111111111111111111111111111115111144444444444411",  // fila 37
+        "1144444444444111111111111111111111111111115111111111111111111",  // fila 38
+        "1144444444444144111111111111111144111111555551111111111111111",  // fila 39
+        "1144444444444144111111111111111144114444444444444444444444411",  // fila 40
+        "1149999999994144111111111111111144114444444444444444444444411",  // fila 41
+        "1149999999994144111111111111111144111332222222222222222223311",  // fila 42
+        "1149999999994144111111111111111144111332222222222222222223311",  // fila 43
+        "1149999999994144111111111111111144111331111111111111111113311",  // fila 44
+        "1199999999999144111111111111111144111331111111111111111113311",  // fila 45
+        "1199999999999144111111111111111144111331111111111111111113311",  // fila 46
+        "1199999999999144444444444444444444111331111111111111111113311",  // fila 47
+        "1199999999999122222222222222222222111331111111111111111113311",  // fila 48
+        "1122222222222113311111111111111331111331111111111111111113311",  // fila 49
+        "1199999999999113311111111111111331111331111111111111111113311",  // fila 50
+        "1199999999999113311111111111111331111331111111111111111113311",  // fila 51
+        "1122222222222113311111111111111331111331111111111111111113311",  // fila 52
+        "1144444444444113311111111111111331111331111111111111111113311",  // fila 53
+        "1114411111441113311111111111111331111331111111111111111113311",  // fila 54
+        "1114411111441113344444444444444331111331111111111111111113311",  // fila 55
+        "1114411111441113311111111111111331111331111111111111111113311",  // fila 56
+        "2224422222442223322222222222222332222332222222222222222223322",  // fila 57
         "3333333333333333333333333333333333333333333333333333333333333",  // fila 58
         "4444444444444444444444444444444444444444444444444444444444444",  // fila 59
         "4444444444444444444444444444444444444444444444444444444444444",  // fila 60
@@ -201,7 +217,7 @@ object LugarPieza {
     /** Pasada 1. Trae la pared, los muebles y el piso con su linea. */
     val fondo: Capa = Capa { x, y -> ranura(FONDO, x, y) }
 
-    /** Pasada 5. Lo que tapa al personaje: la planta en primer plano. */
+    /** Pasada 5. La planta en primer plano. No le tapa el cuerpo al personaje en ninguna ancla. */
     val frente: Capa = Capa { x, y -> ranura(FRENTE, x, y) }
 
     private fun ranura(capa: Array<String>, x: Int, y: Int): Int {

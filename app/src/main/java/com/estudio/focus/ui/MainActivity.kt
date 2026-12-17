@@ -790,7 +790,10 @@ class MainActivity : Activity() {
                     frente = if (esAndamio) EscenaPrueba.frente else LugarPieza.frente,
                     personaje = if (esAndamio) EscenaPrueba.personaje else quien,
                     clima = null,
-                    ancla = if (esAndamio) Lienzo.ANCLA_CENTRO else 48,
+                    // Su pieza pone la silla en las columnas 14 a 33 y el asiento en la fila 47:
+                    // con el ancla 24 el contenido del personaje cae en 16 a 31 y la cadera justo
+                    // sobre el asiento.
+                    ancla = if (esAndamio) Lienzo.ANCLA_CENTRO else 24,
                     poses = 1,
                     cicloMs = 4000,
                     luz = Luz.DIA
