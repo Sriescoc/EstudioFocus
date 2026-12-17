@@ -64,14 +64,13 @@ class MainActivity : Activity() {
     private var tvTitle: TextView? = null
     private var tvSub: TextView? = null
     private var tvDia: TextView? = null
-    private var mascot: MascotView? = null
     /** La escena dibujada por codigo, cuando la captura la pide. Null en uso normal. */
     private var escena: HeroScene? = null
     private var dock: SegmentedDock? = null
     private var ficha: ItemSheet? = null
     /** Si el bloqueo estaba activo en el tick anterior: la sesion se avisa cuando pasa a true. */
     private var estabaBloqueado = false
-    private var mascotClip = 0
+    private var fasePintada: Phase? = null
     /** El escalonado de las tarjetas de la hoja se hace una sola vez, no en cada apertura. */
     /** Boton grande del inicio: se reescribe desde tick() cuando cambia el estado. */
     private var primaryBtn: TextView? = null
@@ -95,11 +94,9 @@ class MainActivity : Activity() {
             when (i?.action) {
                 Intent.ACTION_SCREEN_OFF -> {
                     handler.removeCallbacks(ticker)
-                    mascot?.pause()
                 }
                 Intent.ACTION_SCREEN_ON -> {
                     handler.post(ticker)
-                    mascot?.play()
                 }
             }
         }
@@ -237,11 +234,6 @@ class MainActivity : Activity() {
         state = Store.load(this)
         selectTab(tab)
         handler.post(ticker)
-        mascot?.play()
-        if (LaunchSequence.running) {
-            mascot?.pause()
-            LaunchSequence.onEnd = { mascot?.play() }
-        }
         try {
             registerReceiver(pantalla, IntentFilter().apply {
                 addAction(Intent.ACTION_SCREEN_OFF)
@@ -258,7 +250,6 @@ class MainActivity : Activity() {
         handler.removeCallbacks(escenaTicker)
         // Freno 2 de los cinco: la app pasa atras y la escena deja de pedir cuadros.
         escena?.setResumed(false)
-        mascot?.pause()
         try {
             unregisterReceiver(pantalla)
         } catch (e: Exception) {
@@ -328,12 +319,11 @@ class MainActivity : Activity() {
         tvTitle?.text = st.title
         tvSub?.text = st.subtitle
         tvDia?.text = lineaDelDia()
-        mascot?.let { m ->
-            val want = clipFor(st)
-            if (want != mascotClip) {
-                mascotClip = want
-                m.show(want, posterFor(want))
-            }
+        // LA ESCENA SIGUE A LA FASE. Se vuelve a pedir solo cuando la fase cambia: en sesion se
+        // estudia sentado, en pausa se descansa de pie y de noche se duerme en la cama.
+        if (fasePintada != st.phase) {
+            fasePintada = st.phase
+            escena?.let { EscenaHoy.poner(it, st, intent?.getStringExtra("escena"), intent?.getStringExtra("pose")) }
         }
     }
 
@@ -378,12 +368,6 @@ class MainActivity : Activity() {
         return if (c.get(Calendar.DAY_OF_WEEK) == Calendar.SATURDAY) state.quotaSaturday
         else state.quotaWeekday
     }
-
-    /** Clip del personaje segun el tramo: lo elige MascotClips, igual que en la pantalla de bloqueo. */
-    private fun clipFor(st: Status): Int = MascotClips.forStatus(state, st)
-
-    /** Foto de respaldo de cada clip: la tarjeta nunca queda vacia. */
-    private fun posterFor(clip: Int): Int = MascotClips.poster(clip)
 
     /** La mascota de cada nivel: 1 huevo, 2 eclosion, 3 cria, 4 joven, 5 adulto, 6 heroe. */
     private fun mascotaFor(nivel: Int): Int = when (nivel) {
@@ -775,85 +759,39 @@ class MainActivity : Activity() {
             if (b - t != ob0 - ot) ajustarHeroe()
         }
         hero.post { ajustarHeroe() }
-        val mascotBox = MascotView(this).apply {
+        // EL DIBUJO ES EL UNICO CAMINO. Hasta hoy el heroe era un MascotView con los videos
+        // fotograficos y la escena de pixeles solo aparecia cuando la captura pasaba el extra
+        // "escena": la app de verdad mostraba el video. Santiago pidio sacarlos de todos lados,
+        // asi que ahora el heroe se dibuja siempre con HeroScene y el extra solo elige el lugar
+        // y la pose para las capturas, no el dibujo.
+        val cualEscena = intent?.getStringExtra("escena")
+        val nueva = HeroScene(this).apply {
             layoutParams = FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT
             )
-            background = rounded(Theme.Color.ink3, 24)
+            clipToOutline = true
         }
-        hero.addView(mascotBox)
-        mascot = mascotBox
-        mascotClip = 0
-        // Para las capturas del encuadre: la escena dibujada por codigo en vez del video.
-        // "pieza" es el lugar del dibujante con el sprite final; "andamio" es el relleno de
-        // EscenaPrueba, que sirve para medir el lienzo sin depender del dibujo.
-        val cualEscena = intent?.getStringExtra("escena")
-        if (cualEscena != null) {
-            mascotBox.visibility = View.GONE
-            val esAndamio = cualEscena == "andamio"
-            // "laboratorio" es la captura del laboratorio: su frente arranca en la columna 24 y
-            // sube hasta la fila 39, asi que el que escribe en el ancla 40 queda con el meson
-            // delante y las piernas tapadas, que es como lo lee el lugar.
-            val esLaboratorio = cualEscena == "laboratorio"
-            // Una actividad de una sola pose: el motor pide el cuadro 0 y el mapeo lo traduce.
-            // "pose" elige cuál para las capturas: dormir, acostado en la cama en el ancla 24,
-            // o computador, sentado en la silla en el ancla 48. Su pieza declara las dos.
-            // "pose" elige cual para las capturas: dormir, acostado en la cama en el ancla 24,
-            // computador o escribir, sentado en el ancla 48. Su pieza declara las dos anclas.
-            val pedida = intent?.getStringExtra("pose") ?: "dormir"
-            val esDormir = pedida == "dormir"
-            val actividad = listOf(
-                when {
-                    esDormir -> "recostado_perfil_dormir"
-                    pedida == "escribir" || esLaboratorio -> "sentado_activo_escribir"
-                    pedida == "de_pie" -> "de_pie_frente_pizarra"
-                    else -> "sentado_activo_computador"
-                }
+        if (cualEscena == "andamio") {
+            // EL ANDAMIO. Relleno de EscenaPrueba para medir el lienzo sin depender del dibujo.
+            // Se borra cuando el encuadre quede firmado; hasta entonces se queda, con este nombre.
+            nueva.setEscena(
+                fondo = EscenaPrueba.fondo,
+                props = EscenaPrueba.props,
+                frente = EscenaPrueba.frente,
+                personaje = EscenaPrueba.personaje,
+                clima = null,
+                ancla = Lienzo.ANCLA_CENTRO,
+                poses = 1,
+                cicloMs = 4000,
+                luz = Luz.DIA
             )
-            val quien = ActividadEscena.personaje(actividad)
-            val conProp = ActividadEscena.prop(actividad)
-            val nueva = HeroScene(this).apply {
-                layoutParams = FrameLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT
-                )
-                clipToOutline = true
-                setEscena(
-                    fondo = when {
-                        esAndamio -> EscenaPrueba.fondo
-                        esLaboratorio -> LugarLaboratorio.fondo
-                        else -> LugarPieza.fondo
-                    },
-                    props = if (esAndamio) EscenaPrueba.props else null,
-                    frente = when {
-                        esAndamio -> EscenaPrueba.frente
-                        esLaboratorio -> LugarLaboratorio.frente
-                        else -> LugarPieza.frente
-                    },
-                    personaje = if (esAndamio) EscenaPrueba.personaje else quien,
-                    clima = null,
-                    // Su pieza declara qué pose va en qué ancla: dormir en la 24, con la colcha
-                    // en la fila 45 y el cuerpo entero sobre la cama, y las seis sentadas en la
-                    // 48, con el asiento de la silla en la fila 47.
-                    ancla = when {
-                        esAndamio -> Lienzo.ANCLA_CENTRO
-                        esLaboratorio -> 40
-                        esDormir -> 24
-                        pedida == "de_pie" -> 24
-                        else -> 48
-                    },
-                    poses = 1,
-                    cicloMs = 4000,
-                    luz = Luz.DIA
-                )
-            }
-            // Las filas que el lugar declara entre la regla general y la colcha. El índice es el
-            // del cuadro de la escena, no el de la pose del sprite.
-            if (!esAndamio && esDormir) nueva.ajustarPose(0, LugarPieza.AJUSTE_DORMIR)
-            if (!esAndamio && conProp != null) nueva.prop = conProp
-            hero.addView(nueva)
-            escena = nueva
-            handler.post(escenaTicker)
+        } else {
+            EscenaHoy.poner(nueva, st, cualEscena, intent?.getStringExtra("pose"))
         }
+        fasePintada = st.phase
+        hero.addView(nueva)
+        escena = nueva
+        handler.post(escenaTicker)
 
         // La escena toma todo el alto que queda: no hay encabezado arriba ni nada encima del
         // dibujo. Santiago: "quita todo lo de arriba que dice EstudioFocus etc y esa info

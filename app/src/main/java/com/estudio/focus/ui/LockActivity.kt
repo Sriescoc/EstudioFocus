@@ -38,8 +38,8 @@ class LockActivity : Activity() {
     private var btnPlay: FrameLayout? = null
     private var tvBlocked: TextView? = null
     private var blockedPkg: String? = null
-    private var clip: MascotView? = null
-    private var clipId = 0
+    private var escena: HeroScene? = null
+    private var fasePintada: com.estudio.focus.logic.Phase? = null
     private var fallbackEnd = 0L
 
     private val handler = Handler(Looper.getMainLooper())
@@ -66,15 +66,15 @@ class LockActivity : Activity() {
         super.onResume()
         isShowing = true
         state = Store.load(this)
-        clip?.play()
+        escena?.setResumed(true)
         handler.post(ticker)
     }
 
     override fun onPause() {
         super.onPause()
         isShowing = false
-        // El video no corre con la pantalla apagada ni en segundo plano.
-        clip?.pause()
+        // La escena deja de pedir cuadros con la pantalla apagada o en segundo plano.
+        escena?.setResumed(false)
         handler.removeCallbacks(ticker)
     }
 
@@ -117,12 +117,10 @@ class LockActivity : Activity() {
 
     private fun refresh() {
         val st = Schedule.status(state)
-        clip?.let { m ->
-            val want = MascotClips.forStatus(state, st)
-            if (want != clipId) {
-                clipId = want
-                m.show(want, MascotClips.poster(want))
-            }
+        // La misma escena que Hoy, sin videos: se vuelve a pintar solo cuando cambia la fase.
+        if (fasePintada != st.phase) {
+            fasePintada = st.phase
+            escena?.let { EscenaHoy.poner(it, st, null, null) }
         }
         val r = ring ?: return
 
@@ -165,15 +163,17 @@ class LockActivity : Activity() {
         val root = FrameLayout(this)
         root.setBackgroundColor(Theme.bg)
 
-        // El personaje va de fondo, con el cuadro completo: la franja que sobra es del color de la app.
-        val personaje = MascotView(this).apply {
-            fit = true
-            background = null
+        // El personaje va de fondo, dibujado por codigo y no con los videos: es la misma escena y
+        // el mismo paso que Hoy, para que la altura se pueda comparar entre las dos pantallas.
+        val personaje = HeroScene(this).apply {
             layoutParams = FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT
             )
+            clipToOutline = true
         }
-        clip = personaje
+        EscenaHoy.poner(personaje, com.estudio.focus.logic.Schedule.status(com.estudio.focus.data.Store.load(this)), null, null)
+        personaje.setResumed(true)
+        escena = personaje
         root.addView(personaje)
         // Velo parejo y otro que cierra abajo: el anillo y el reloj se leen sobre cualquier cuadro.
         root.addView(View(this).apply {
