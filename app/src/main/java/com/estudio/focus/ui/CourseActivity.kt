@@ -1,13 +1,11 @@
 package com.estudio.focus.ui
 
 import android.app.Activity
-import android.content.Intent
 import android.os.Bundle
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
 import android.widget.FrameLayout
-import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
@@ -15,13 +13,33 @@ import com.estudio.focus.data.Store
 import com.estudio.focus.model.AppState
 import com.estudio.focus.model.Course
 
+/**
+ * Pantalla del ramo (Curso): portada monograma de 160 dp, encabezado con el avance y la grilla
+ * de items. La grilla es el mismo componente que usa la ficha del item (ItemGrid).
+ *
+ * Reemplaza al CourseActivity anterior: la portada deja de ser la foto de neon, los cuadros
+ * pasan de 44x46 a 56x56 con 12 dp de separacion y 5 columnas centradas, y hay una barra fija
+ * abajo con "Marcar la siguiente".
+ */
 class CourseActivity : Activity() {
 
     private lateinit var state: AppState
     private lateinit var course: Course
-    private lateinit var chipsHost: LinearLayout
-    private lateinit var tvCounts: TextView
+    private lateinit var root: FrameLayout
+    private lateinit var scroll: ScrollView
+    private lateinit var tvHeadCount: TextView
+    private lateinit var tvFootCount: TextView
     private lateinit var bar: BarView
+
+    private var gridClases: ItemGrid? = null
+    private var gridAyud: ItemGrid? = null
+    private var tvClasesCount: TextView? = null
+    private var tvAyudCount: TextView? = null
+
+    companion object {
+        /** Alto de la barra de abajo, sin el hairline de 1 px. */
+        const val BAR_DP = 64
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -29,209 +47,235 @@ class CourseActivity : Activity() {
         window.navigationBarColor = Theme.Color.ink0
         window.sharedElementsUseOverlay = true
         state = Store.load(this)
-        val id = intent.getStringExtra("courseId")
-        val found = state.course(id)
+        val found = state.course(intent.getStringExtra("courseId"))
         if (found == null) {
             finish()
             return
         }
         course = found
         setContentView(build())
+        render()
     }
+
+    // ------------------------------------------------------------------ armado
 
     private fun build(): View {
-        val scroll = ScrollView(this)
+        root = FrameLayout(this).apply { setBackgroundColor(Theme.Color.ink0) }
+
+        scroll = ScrollView(this).apply { isVerticalScrollBarEnabled = false }
+        root.addView(scroll, FrameLayout.LayoutParams(
+            FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT
+        ))
+
         val col = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(0, 0, 0, dp(28))
+            // Aire abajo para que la barra fija no tape el ultimo item de la grilla.
+            setPadding(0, 0, 0, dp(BAR_DP + 16))
         }
-        scroll.addView(col)
+        scroll.addView(col, FrameLayout.LayoutParams(
+            FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.WRAP_CONTENT
+        ))
 
-        // Portada con la imagen del ramo
-        val cover = android.widget.FrameLayout(this).apply {
-            layoutParams = LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, dp(190)
-            )
-        }
-        val img = Images.cover(this, course.id, 190).apply {
-            layoutParams = android.widget.FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT
-            )
+        // C1: portada de 160 dp, ancho completo, monograma. Sin foto.
+        val cover = FrameLayout(this)
+        val arte = Monograms.cover(this, course.id, course.name, 160, Theme.R.card).apply {
             transitionName = "ramo-${course.id}"
         }
-        cover.addView(img)
-        val scrim = View(this).apply {
-            // Velo solido solo abajo: sin degradados, el texto se sigue leyendo sobre la foto.
-            background = rounded(0xB308080F.toInt(), 0)
-            layoutParams = android.widget.FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT
-            ).apply { gravity = android.view.Gravity.BOTTOM; height = dp(140) }
-        }
-        cover.addView(scrim)
+        cover.addView(arte, FrameLayout.LayoutParams(
+            FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT
+        ))
 
+        // C2: chevron del juego de iconos, zona de toque de 44 dp, 16 dp del borde superior.
         val back = FrameLayout(this).apply {
-            background = pressable(outlined(0x66000000, 40, 1f, 0x33FFFFFF))
-            setPadding(dp(8), dp(8), dp(8), dp(8))
+            background = pressable(
+                outlined(Theme.Color.ink0, Theme.R.chip, 1f, Theme.Color.hairline)
+            )
             isClickable = true
             setOnClickListener { finish() }
-            addView(AppIcon(this@CourseActivity, AppIcon.BACK).apply {
-                tint = Theme.Color.textHi
-            })
         }
-        val backLp = android.widget.FrameLayout.LayoutParams(
-            ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT
-        ).apply {
-            setMargins(dp(16), dp(42), 0, 0)
-        }
-        cover.addView(back, backLp)
-
-        val titles = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-        }
-        titles.addView(label(course.shortName.uppercase(), Theme.Type.label, course.accent, true, 0.14f))
-        titles.addView(label(course.name, Theme.Type.title, Theme.Color.textHi, true).apply { setPadding(0, dp(4), 0, 0) })
-        val titlesLp = android.widget.FrameLayout.LayoutParams(
-            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
-        ).apply {
-            setMargins(dp(18), 0, dp(18), dp(16))
-            gravity = Gravity.BOTTOM
-        }
-        cover.addView(titles, titlesLp)
-        col.addView(cover)
-
-        val body = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(dp(16), dp(16), dp(16), 0)
-        }
-        col.addView(body)
-
-        val stats = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            background = outlined(Theme.surface, Theme.R.card, 1f, Theme.stroke)
-            setPadding(dp(Theme.Sp.l), dp(Theme.Sp.l), dp(Theme.Sp.l), dp(Theme.Sp.l))
-            layoutParams = LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
-            ).apply { bottomMargin = dp(Theme.Sp.m) }
-        }
-        val head = row()
-        head.addView(label("Avance del ramo", Theme.T.body, Theme.text, true).apply {
-            layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+        back.addView(AppIcon(this@CourseActivity, AppIcon.BACK).apply {
+            sizeDp = 24
+            tint = Theme.Color.textHi
+        }, FrameLayout.LayoutParams(dp(24), dp(24), Gravity.CENTER))
+        cover.addView(back, FrameLayout.LayoutParams(dp(44), dp(44)).apply {
+            setMargins(dp(Theme.Sp.l), dp(Theme.Sp.l), 0, 0)
         })
-        tvCounts = label("", Theme.T.h2, Theme.accent, true)
-        head.addView(tvCounts)
-        stats.addView(head)
+        col.addView(cover, LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT, dp(160)
+        ))
+
+        // C3: nombre en title 20/700, "12 de 27 items" en 14/400 text-mid, barra de 8 dp.
+        val head = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(Theme.Sp.xl), dp(18), dp(Theme.Sp.xl), 0)
+        }
+        head.addView(label(course.name, Theme.Type.title, Theme.Color.textHi, true))
+        tvHeadCount = label("", Theme.Type.body, Theme.Color.textMid).apply {
+            setPadding(0, dp(Theme.Sp.xs), 0, 0)
+        }
+        head.addView(tvHeadCount)
+        // La barra va en text-mid, no en el acento: el acento ya lo usan los items marcados y
+        // "Marcar la siguiente", y el criterio permite dos usos por pantalla. El gris deja la
+        // barra como medida y no como un tercer foco.
         bar = BarView(this).apply {
-            startColor = Theme.accent
-            endColor = Theme.accent
+            startColor = Theme.Color.textMid
+            endColor = Theme.Color.textMid
         }
-        stats.addView(bar, LinearLayout.LayoutParams(
-            ViewGroup.LayoutParams.MATCH_PARENT, dp(8)
-        ).apply { topMargin = dp(10) })
-        val detail = label("", Theme.Type.caption, Theme.Color.textMid).apply { setPadding(0, dp(8), 0, 0) }
-        detail.tag = "detail"
-        stats.addView(detail)
-        body.addView(stats)
+        head.addView(bar, LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT, dp(8)
+        ).apply { topMargin = dp(Theme.Sp.m) })
+        col.addView(head)
 
-        chipsHost = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        body.addView(chipsHost)
+        // C8: "Clases 12 de 17" y "Ayudantias 6 de 10" en headline, sin mayusculas.
+        col.addView(sectionHead("Clases", course.clasesHechas, course.totalClases) { tvClasesCount = it })
+        val clases = ItemGrid(this, course.totalClases, course.doneClases) { n -> toggle(false, n) }
+        gridClases = clases
+        col.addView(clases, LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
+        ))
 
-        refresh()
-        return scroll
-    }
-
-    private fun refresh() {
-        chipsHost.removeAllViews()
-        val faltan = course.faltan
-        tvCounts.text = "${course.pct}%"
-        bar.progress = course.pct / 100f
-        val statsCard = chipsHost.parent as? LinearLayout
-        statsCard?.findViewWithTag<TextView>("detail")?.text =
-            "${course.clasesHechas}/${course.totalClases} clases · ${course.ayudantiasHechas}/${course.totalAyudantias} ayudantías · faltan $faltan"
-
-        chipsHost.addView(sectionTitle("Clases", course.clasesHechas, course.totalClases))
-        chipsHost.addView(chipGrid(course.totalClases, course.doneClases) { n ->
-            state.addMark(if (course.toggleClase(n)) 1 else -1)
-        })
         if (course.totalAyudantias > 0) {
-            chipsHost.addView(sectionTitle("Ayudantías", course.ayudantiasHechas, course.totalAyudantias))
-            chipsHost.addView(
-                chipGrid(course.totalAyudantias, course.doneAyudantias) { n ->
-                    state.addMark(if (course.toggleAyudantia(n)) 1 else -1)
-                }
-            )
+            col.addView(sectionHead("Ayudantías", course.ayudantiasHechas, course.totalAyudantias) { tvAyudCount = it })
+            val ayud = ItemGrid(this, course.totalAyudantias, course.doneAyudantias) { n -> toggle(true, n) }
+            gridAyud = ayud
+            col.addView(ayud, LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
+            ))
         }
-        chipsHost.addView(
-            label(
-                "Marca lo que ya viste. El porcentaje es simple: ítems marcados sobre el total del ramo.",
-                Theme.T.label, Theme.textDim
-            ).apply { setPadding(0, dp(14), 0, dp(4)) }
-        )
+
+        root.addView(bottomBar(), FrameLayout.LayoutParams(
+            FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.WRAP_CONTENT
+        ).apply { gravity = Gravity.BOTTOM })
+        return root
     }
 
-    private fun sectionTitle(title: String, done: Int, total: Int): View {
-        val row = row().apply { setPadding(0, dp(10), 0, dp(10)) }
-        row.addView(label(title, Theme.T.h2, Theme.text, true).apply {
+    private fun sectionHead(title: String, done: Int, total: Int, keep: (TextView) -> Unit): View {
+        val r = row().apply {
+            setPadding(dp(Theme.Sp.xl), dp(22), dp(Theme.Sp.xl), dp(Theme.Sp.xs))
+        }
+        r.addView(label(title, Theme.Type.headline, Theme.Color.textHi, true).apply {
             layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
         })
-        row.addView(label("$done de $total", Theme.T.label, Theme.textDim, true))
-        return row
+        val cuenta = label("$done de $total", Theme.Type.headline, Theme.Color.textMid, true)
+        keep(cuenta)
+        r.addView(cuenta)
+        return r
     }
 
-    private fun chipGrid(total: Int, done: Set<Int>, toggle: (Int) -> Unit): View {
-        val host = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        val perRow = 5
-        var i = 1
-        while (i <= total) {
-            val row = row()
-            for (k in 0 until perRow) {
-                val n = i + k
-                if (n > total) break
-                row.addView(chip(n, done.contains(n)) {
-                    toggle(n)
-                    Store.save(this, state)
-                    refresh()
-                })
-            }
-            host.addView(row)
-            i += perRow
+    /** C9: 64 dp, ink-1 con hairline arriba, la accion en acento y el conteo a la derecha. */
+    private fun bottomBar(): View {
+        val host = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setBackgroundColor(Theme.Color.ink1)
         }
-        return host
-    }
-
-    private fun chip(n: Int, isDone: Boolean, onClick: () -> Unit): View {
-        val host = FrameLayout(this).apply {
-            background = pressable(
-                if (isDone) rounded(Theme.accent, Theme.R.inner)
-                else outlined(Theme.surfaceHi, Theme.R.inner, 1f, Theme.stroke)
+        host.addView(View(this).apply {
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, 1
             )
+            setBackgroundColor(Theme.Color.hairline)
+        })
+        val fila = row().apply {
+            setPadding(dp(Theme.Sp.xl), 0, dp(Theme.Sp.xl), 0)
+        }
+        val accion = label("Marcar la siguiente", Theme.Type.bodyStrong, Theme.Color.accent, true).apply {
+            gravity = Gravity.CENTER_VERTICAL
             isClickable = true
-            setOnClickListener {
-                it.animate().scaleX(0.88f).scaleY(0.88f)
-                    .setDuration(Theme.Motion.dur(this@CourseActivity, Theme.Motion.press)).withEndAction {
-                        it.animate().scaleX(1f).scaleY(1f)
-                            .setDuration(Theme.Motion.dur(this@CourseActivity, Theme.Motion.fast)).start()
-                    }.start()
-                onClick()
-            }
-            layoutParams = LinearLayout.LayoutParams(dp(56), dp(46)).apply {
-                marginEnd = dp(8)
-                bottomMargin = dp(8)
-            }
+            setOnClickListener { markNext() }
+            pressFeedback(0.97f)
         }
-        if (isDone) {
-            host.addView(AppIcon(this, AppIcon.CHECK).apply {
-                tint = 0xFF08080F.toInt()
-                sizeDp = 18
-                layoutParams = FrameLayout.LayoutParams(dp(18), dp(18), Gravity.CENTER)
-            })
-        } else {
-            host.addView(label(n.toString(), Theme.Type.bodyStrong, Theme.Color.textMid, true).apply {
-                gravity = Gravity.CENTER
-                layoutParams = FrameLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT
-                )
-            })
+        fila.addView(accion, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f))
+        tvFootCount = label("", Theme.Type.label, Theme.Color.textMid, true).apply {
+            gravity = Gravity.CENTER_VERTICAL
         }
+        fila.addView(tvFootCount, LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.MATCH_PARENT
+        ))
+        host.addView(fila, LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT, dp(BAR_DP)
+        ))
         return host
+    }
+
+    // ------------------------------------------------------------------ estado
+
+    private fun render() {
+        tvHeadCount.text = "${course.hechos} de ${course.totalItems} ítems"
+        bar.progress = if (course.totalItems == 0) 0f else course.hechos.toFloat() / course.totalItems
+        tvClasesCount?.text = "${course.clasesHechas} de ${course.totalClases}"
+        if (course.totalAyudantias > 0) {
+            tvAyudCount?.text = "${course.ayudantiasHechas} de ${course.totalAyudantias}"
+        }
+        tvFootCount.text = "${course.hechos} de ${course.totalItems}"
+        gridClases?.render(course.doneClases)
+        gridAyud?.render(course.doneAyudantias)
+    }
+
+    private fun updateCounts(animate: Boolean) {
+        tvHeadCount.text = "${course.hechos} de ${course.totalItems} ítems"
+        val pct = if (course.totalItems == 0) 0f else course.hechos.toFloat() / course.totalItems
+        if (animate) bar.animateTo(pct) else bar.progress = pct
+        tvClasesCount?.text = "${course.clasesHechas} de ${course.totalClases}"
+        if (course.totalAyudantias > 0) {
+            tvAyudCount?.text = "${course.ayudantiasHechas} de ${course.totalAyudantias}"
+        }
+        tvFootCount.text = "${course.hechos} de ${course.totalItems}"
+    }
+
+    private fun toggle(ayudantia: Boolean, n: Int) {
+        val marcado = if (ayudantia) course.toggleAyudantia(n) else course.toggleClase(n)
+        state.addMark(if (marcado) 1 else -1)
+        // Un solo guardado por toque.
+        Store.save(this, state)
+        // El cuadro cambia en el lugar: la grilla no se reconstruye.
+        if (ayudantia) gridAyud?.cell(n)?.setMarked(marcado)
+        else gridClases?.cell(n)?.setMarked(marcado)
+        updateCounts(true)
+        if (!marcado) {
+            // Deshacer: solo al desmarcar, 8 dp sobre la barra de abajo.
+            Undo.unmarked(root, dp(BAR_DP + Theme.Sp.s), course.id, ayudantia, n) { recargar() }
+        }
+    }
+
+    /** Despues de deshacer: el estado se recarga y la pantalla se vuelve a pintar. */
+    private fun recargar() {
+        val id = course.id
+        state = Store.load(this)
+        state.course(id)?.let { course = it }
+        render()
+    }
+
+    // ------------------------------------------------------------------ marcar la siguiente
+
+    private fun markNext() {
+        var n = 0
+        var ayudantia = false
+        for (i in 1..course.totalClases) {
+            if (!course.doneClases.contains(i)) {
+                n = i
+                break
+            }
+        }
+        if (n == 0) {
+            for (i in 1..course.totalAyudantias) {
+                if (!course.doneAyudantias.contains(i)) {
+                    n = i
+                    ayudantia = true
+                    break
+                }
+            }
+        }
+        if (n == 0) return
+        toggle(ayudantia, n)
+        val celda = (if (ayudantia) gridAyud else gridClases)?.cell(n) ?: return
+        celda.post { centrar(celda) }
+    }
+
+    /** Lleva la celda a la vista, un poco mas abajo del borde superior. */
+    private fun centrar(celda: View) {
+        val a = IntArray(2)
+        val b = IntArray(2)
+        celda.getLocationInWindow(a)
+        scroll.getLocationInWindow(b)
+        scroll.smoothScrollBy(0, a[1] - b[1] - dp(120))
     }
 }

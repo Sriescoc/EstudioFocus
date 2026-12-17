@@ -58,6 +58,7 @@ class MainActivity : Activity() {
     private var mascot: MascotView? = null
     private var dock: SegmentedDock? = null
     private var sheet: DragSheet? = null
+    private var ficha: ItemSheet? = null
     private var mascotClip = 0
     /** El escalonado de las tarjetas de la hoja se hace una sola vez, no en cada apertura. */
     private var staggered = false
@@ -552,6 +553,12 @@ class MainActivity : Activity() {
         val today = todayCard()
         cards.add(today)
         sheetCol.addView(today)
+        // Marcar lo de hoy: la ficha del item, la misma que se abre desde el ramo.
+        val marcar = pillOutline("Marcar lo de hoy") { abrirFicha() }
+        marcar.layoutParams = LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
+        ).apply { topMargin = dp(Theme.Sp.s) }
+        sheetCol.addView(marcar)
         // Ramo del bloque
         val courseCard = card()
         courseCard.addView(label("Ramo de este bloque", Theme.Type.headline, Theme.Color.textHi, true))
@@ -1222,6 +1229,27 @@ class MainActivity : Activity() {
     /** Ya no hay pantalla de bloqueo: la app se trae adelante en su estado de sesion. */
     private fun openLockScreen() {
         selectTab(TAB_HOME)
+    }
+
+    private fun abrirFicha() {
+        val f = ItemSheet(this)
+        ficha = f
+        f.show(
+            onChanged = { nuevo ->
+                state = nuevo
+                selectTab(TAB_HOME)
+            },
+            onClosed = { selectTab(TAB_HOME) }
+        )
+    }
+
+    override fun onBackPressed() {
+        val f = ficha
+        if (f != null && f.isOpen) {
+            f.dismiss()
+            return
+        }
+        super.onBackPressed()
     }
 
     private fun showSettings() {
