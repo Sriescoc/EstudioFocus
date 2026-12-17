@@ -316,7 +316,7 @@ class MainActivity : Activity() {
         }
         // En Hoy el acento son dos: el anillo y el boton primario. La etiqueta va en text-mid.
         tvPhase?.setTextColor(Theme.Color.textMid)
-        tvTitle?.text = st.title
+        tvTitle?.let { it.text = titularCorto(st.title) }
         tvSub?.text = st.subtitle
         tvDia?.text = lineaDelDia()
         // LA ESCENA SIGUE A LA FASE. Se vuelve a pedir solo cuando la fase cambia: en sesion se
