@@ -1306,9 +1306,14 @@ class MainActivity : Activity() {
         hero.addView(bar, LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, dp(8)
         ).apply { topMargin = dp(10) })
+        // El total va con su porcentaje, igual que cada ramo: "0 de 172 marcados · 0%".
+        val pctTotal = if (state.totalItems == 0) 0
+            else Math.round(state.totalHechos * 100f / state.totalItems)
         hero.addView(
-            label("${state.totalHechos} de ${state.totalItems} marcados", Theme.Type.caption, Theme.Color.textMid)
-                .apply { setPadding(0, dp(6), 0, 0) }
+            label(
+                "${state.totalHechos} de ${state.totalItems} marcados · $pctTotal%",
+                Theme.Type.caption, Theme.Color.textMid
+            ).apply { setPadding(0, dp(6), 0, 0) }
         )
         col.addView(hero)
 
