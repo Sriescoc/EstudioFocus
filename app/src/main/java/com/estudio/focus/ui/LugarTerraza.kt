@@ -23,7 +23,7 @@
 //   nubes           tres, de nueve columnas: en 2-10 (filas 17 a 19), 6-14 (filas 24 a 26) y
 //                   48-56 (filas 20 a 22). Cuerpo en metal y borde de abajo en sombra
 //
-// LAS DOS ANCLAS, Y QUE POSE VA EN CADA UNA:
+// LAS TRES ANCLAS, Y QUE POSE VA EN CADA UNA:
 //   ancla 24   leer, escribir, computador y mirar el celular. El cuerpo sentado ocupa las
 //              columnas 16 a 31 y la mesa va de la 24 a la 40. El libro cuelga en las columnas
 //              26 a 34, filas 41 a 46; el cuaderno en las mismas columnas, filas 41 a 45; la
@@ -31,6 +31,12 @@
 //              la mano, columnas 27 a 30, filas 37 a 42: no toca la mesa y no necesita apoyo.
 //   ancla 40   comer. El cuerpo ocupa las columnas 32 a 47 y el plato cuelga en las 44 a 51,
 //              filas 37 a 39, justo arriba del pasamano de la baranda, que esta en la 40.
+//   ancla 48   de pie: caminar y mirar el celular. La mesa llega hasta la columna 40, asi que en
+//              las dos anclas anteriores la pose de pie queda cortada a la altura del muslo por el
+//              canto de la tapa, que va en la capa de adelante. La 48 es la primera columna libre
+//              de la mesa. El cuerpo de pie ocupa las columnas 40 a 55: pasa por delante del
+//              respaldo de la silla, que esta en la 50 y la 51, y roza las dos primeras columnas
+//              de la maceta de la 54, que empieza en la 54 y termina en la 59.
 // Las otras poses no van en este lugar: la terraza no cocina, no ve tele, no riega, no duerme.
 //
 // POR QUE EL PLATO APOYA EN EL PASAMANO Y NO EN UNA MESA. La pose de comer sostiene el plato a
