@@ -596,8 +596,9 @@ class MainActivity : Activity() {
         // Las tarjetas ya no se apilan en la pantalla: viven en la hoja de abajo.
         val sheetCol = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            // 12 dp arriba y 40 abajo: la ultima tarjeta tiene que quedar libre del dock.
-            setPadding(dp(Theme.Sp.xl), dp(Theme.Sp.m), dp(Theme.Sp.xl), dp(40))
+            // 12 dp arriba y 124 abajo: el dock flota 109 dp sobre el borde inferior, asi que
+            // la ultima tarjeta necesita ese aire para no quedar debajo de el.
+            setPadding(dp(Theme.Sp.xl), dp(Theme.Sp.m), dp(Theme.Sp.xl), dp(124))
         }
         val cards = ArrayList<View>()
         // Cuatro tarjetas, en el orden del criterio: Tu dia, Racha, Nivel, Siguiente.
@@ -712,7 +713,7 @@ class MainActivity : Activity() {
             val linea = row().apply {
                 gravity = Gravity.CENTER_VERTICAL
                 layoutParams = LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, dp(44)
+                    ViewGroup.LayoutParams.MATCH_PARENT, dp(40)
                 )
             }
             // El punto del riel: 8 dp, y 10 dp en acento en el tramo que corre ahora.
@@ -836,7 +837,7 @@ class MainActivity : Activity() {
         )
         card.addView(top)
         // Seis segmentos de 4 dp con 4 de separacion, llenos hasta el nivel actual.
-        val segmentos = row().apply { setPadding(0, dp(Theme.Sp.m), 0, 0) }
+        val segmentos = row().apply { setPadding(0, dp(Theme.Sp.s), 0, 0) }
         for (i in 1..Levels.COUNT) {
             val lleno = i < nivel
             val actual = i == nivel
@@ -912,7 +913,7 @@ class MainActivity : Activity() {
                 gravity = Gravity.CENTER
                 layoutParams = LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, dp(40)
-                ).apply { topMargin = dp(Theme.Sp.m) }
+                ).apply { topMargin = dp(Theme.Sp.s) }
             }
         )
         return card
