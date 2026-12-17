@@ -646,6 +646,18 @@ adb shell input tap 530 2228 || true
 sleep 2
 shot 30d-ramo-nuevo-avance
 
+# Los ocho ramos del catalogo con sus marcas dibujadas y un ramo armado a mano con iniciales,
+# en la misma lista: la marca se queda donde hay marca y el cuadro vacio no vuelve.
+adb shell am force-stop $PKG >/dev/null 2>&1 || true
+sleep 1
+startapp -n $PKG/.ui.MainActivity --es seed catalogo --es tab avance
+wait_for "MainActivity" || true
+sleep 3
+shot 30e-catalogo-avance
+adb shell input tap 190 2228 || true
+sleep 2
+shot 30f-catalogo-hoy
+
 # Con el plan configurado y sin una sola marca: todo en cero. A las 09:00, para que se vea
 # el estado sin sesion con el boton "Marcar lo de hoy".
 adb shell date 121609002026.00 || adb shell "su 0 date 121609002026.00" || true

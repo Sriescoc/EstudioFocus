@@ -98,6 +98,42 @@ object Seed {
             state.freezeQuota(now)
             return
         }
+        if (kind == "catalogo") {
+            // Los ocho ramos con su id del catalogo, como los deja la migracion de un telefono que
+            // ya tenia plan, mas un ramo armado a mano. Sirve para ver en la misma lista las ocho
+            // marcas dibujadas y las iniciales de un ramo que no esta en el catalogo.
+            state.courses.clear()
+            for (c in Catalog.courses()) {
+                state.courses.add(
+                    Course.custom(
+                        id = c.id,
+                        name = c.name,
+                        clases = c.totalClases,
+                        ayudantias = c.totalAyudantias,
+                        minutesPerItem = 30,
+                        colorSeed = 1
+                    )
+                )
+            }
+            state.courses.add(
+                Course.custom(
+                    id = Course.idFor("Electivo de Mate", state.courses.map { it.id }.toSet()),
+                    name = "Electivo de Mate",
+                    clases = 12,
+                    ayudantias = 2,
+                    minutesPerItem = 30,
+                    colorSeed = 2
+                )
+            )
+            state.coursesFromCatalog = true
+            state.availability = Migration.defaultAvailability()
+            state.planConfigured = true
+            state.onboardingDone = true
+            state.planStartMillis = AppState.startOfDay(now)
+            state.activeCourseId = state.courses.firstOrNull()?.id
+            state.freezeQuota(now)
+            return
+        }
         if (kind == "sinplan") {
             // Ya paso el onboarding y despues se quedo sin ramos: tiene que ver la hoja de
             // configurar plan, no el onboarding otra vez.
