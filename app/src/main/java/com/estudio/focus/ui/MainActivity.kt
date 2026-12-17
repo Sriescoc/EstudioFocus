@@ -778,7 +778,12 @@ class MainActivity : Activity() {
             mascotBox.visibility = View.GONE
             val esAndamio = cualEscena == "andamio"
             // Una actividad de una sola pose: el motor pide el cuadro 0 y el mapeo lo traduce.
-            val actividad = listOf("sentado_activo_computador")
+            // "pose" elige cuál para las capturas: dormir, acostado en la cama en el ancla 24,
+            // o computador, sentado en la silla en el ancla 48. Su pieza declara las dos.
+            val esDormir = (intent?.getStringExtra("pose") ?: "dormir") == "dormir"
+            val actividad = listOf(
+                if (esDormir) "recostado_perfil_dormir" else "sentado_activo_computador"
+            )
             val quien = ActividadEscena.personaje(actividad)
             val conProp = ActividadEscena.prop(actividad)
             val nueva = HeroScene(this).apply {
@@ -792,15 +797,18 @@ class MainActivity : Activity() {
                     frente = if (esAndamio) EscenaPrueba.frente else LugarPieza.frente,
                     personaje = if (esAndamio) EscenaPrueba.personaje else quien,
                     clima = null,
-                    // Su pieza pone la silla en las columnas 14 a 33 y el asiento en la fila 47:
-                    // con el ancla 24 el contenido del personaje cae en 16 a 31 y la cadera justo
-                    // sobre el asiento.
-                    ancla = if (esAndamio) Lienzo.ANCLA_CENTRO else 24,
+                    // Su pieza declara qué pose va en qué ancla: dormir en la 24, con la colcha
+                    // en la fila 45 y el cuerpo entero sobre la cama, y las seis sentadas en la
+                    // 48, con el asiento de la silla en la fila 47.
+                    ancla = if (esAndamio) Lienzo.ANCLA_CENTRO else if (esDormir) 24 else 48,
                     poses = 1,
                     cicloMs = 4000,
                     luz = Luz.DIA
                 )
             }
+            // Las filas que el lugar declara entre la regla general y la colcha. El índice es el
+            // del cuadro de la escena, no el de la pose del sprite.
+            if (!esAndamio && esDormir) nueva.ajustarPose(0, LugarPieza.AJUSTE_DORMIR)
             if (!esAndamio && conProp != null) nueva.prop = conProp
             hero.addView(nueva)
             escena = nueva

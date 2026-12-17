@@ -684,6 +684,14 @@ sleep 4
 shot 30h-escena-hoy-densidad-3
 adb shell wm density reset || true
 sleep 2
+# La misma escena con la otra familia de pose: sentado en el ancla 48, con la silla y el
+# escritorio de Su pieza. Aca se mide si la cadera apoya en el asiento de la fila 47.
+adb shell am force-stop $PKG >/dev/null 2>&1 || true
+sleep 1
+startapp -n $PKG/.ui.MainActivity --es seed dia1 --es escena pieza --es pose computador
+wait_for "MainActivity" || true
+sleep 4
+shot 30i-escena-hoy-sentado
 
 # Con el plan configurado y sin una sola marca: todo en cero. A las 09:00, para que se vea
 # el estado sin sesion con el boton "Marcar lo de hoy".
