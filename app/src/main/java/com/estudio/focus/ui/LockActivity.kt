@@ -14,7 +14,6 @@ import android.view.ViewGroup
 import android.view.WindowManager
 import android.widget.FrameLayout
 import android.widget.LinearLayout
-import android.widget.ScrollView
 import android.widget.TextView
 import com.estudio.focus.data.Store
 import com.estudio.focus.logic.BlockRules
@@ -160,11 +159,18 @@ class LockActivity : Activity() {
     }
 
     private fun build(): View {
-        val root = FrameLayout(this)
-        root.setBackgroundColor(Theme.bg)
+        // DOS PARTES, UNA ARRIBA DE LA OTRA Y NINGUNA ENCIMA DE LA ESCENA. Santiago: la escena
+        // entera y nada tapandola. Antes la escena iba a pantalla completa y el anillo, el
+        // reproductor y Gemini flotaban sobre ella, asi que el panel de musica le tapaba las
+        // piernas al personaje. Ahora la escena tiene su recuadro, lo mas grande que entra, y los
+        // controles van abajo en su propio espacio.
+        val root = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setBackgroundColor(Theme.bg)
+        }
 
-        // El personaje va de fondo, dibujado por codigo y no con los videos: es la misma escena y
-        // el mismo paso que Hoy, para que la altura se pueda comparar entre las dos pantallas.
+        // El personaje, dibujado por codigo y no con los videos: es la misma escena y el mismo
+        // paso que Hoy, para que la altura se pueda comparar entre las dos pantallas.
         val personaje = HeroScene(this).apply {
             layoutParams = FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT
@@ -174,33 +180,26 @@ class LockActivity : Activity() {
         EscenaHoy.poner(personaje, com.estudio.focus.logic.Schedule.status(com.estudio.focus.data.Store.load(this)), null, null)
         personaje.setResumed(true)
         escena = personaje
-        root.addView(personaje)
-        // Velo parejo y otro que cierra abajo: el anillo y el reloj se leen sobre cualquier cuadro.
-        root.addView(View(this).apply {
-            setBackgroundColor(Theme.Color.black14)
-            layoutParams = FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT
+        // El recuadro se queda con todo el alto que sobra: peso 1 y alto 0, que es como se le pide
+        // a un LinearLayout que le de lo que quede despues de los controles.
+        val caja = FrameLayout(this).apply {
+            layoutParams = LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f
             )
-        })
-        root.addView(View(this).apply {
-            // Velo suave: el personaje se tiene que ver, no solo intuirse.
-            background = android.graphics.drawable.GradientDrawable(
-                android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
-                intArrayOf(Theme.Color.transparent, Theme.Color.black18, Theme.Color.black66)
-            )
-            layoutParams = FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT
-            )
-        })
+            clipToOutline = true
+        }
+        caja.addView(personaje)
+        root.addView(caja)
 
-        val scroll = ScrollView(this)
-        scroll.setBackgroundColor(Theme.Color.transparent)
         val col = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER_HORIZONTAL
-            setPadding(dp(22), if (preview || DemoLock.active()) dp(88) else dp(38), dp(22), dp(26))
+            setPadding(dp(22), dp(12), dp(22), dp(18))
+            layoutParams = LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
+            )
         }
-        scroll.addView(col)
+        root.addView(col)
 
         val head = row().apply {
             layoutParams = LinearLayout.LayoutParams(
@@ -344,13 +343,10 @@ class LockActivity : Activity() {
         }
         col.addView(exit)
 
-        root.addView(scroll, FrameLayout.LayoutParams(
-            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT
-        ))
 
         // Salida de la prueba: siempre a la vista, un solo toque, sin escribir nada.
         if (preview || DemoLock.active()) {
-            root.addView(label(
+            col.addView(label(
                 if (DemoLock.active()) "Salir de la prueba" else "Cerrar la vista previa", Theme.Type.headline, Theme.Color.accentInk, true
             ).apply {
                 gravity = Gravity.CENTER
@@ -361,13 +357,10 @@ class LockActivity : Activity() {
                     DemoLock.end()
                     finish()
                 }
-                layoutParams = FrameLayout.LayoutParams(
+                layoutParams = LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
-                ).apply {
-                    gravity = Gravity.TOP
-                    setMargins(dp(16), dp(14), dp(16), 0)
-                }
-            })
+                ).apply { bottomMargin = dp(10) }
+            }, 0)
         }
         return root
     }
