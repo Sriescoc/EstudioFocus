@@ -700,6 +700,13 @@ startapp -n $PKG/.ui.MainActivity --es seed dia1 --es escena pieza --es pose esc
 wait_for "MainActivity" || true
 sleep 4
 shot 30j-escena-hoy-escribir
+# El laboratorio: el unico lugar cuyo frente arranca en la columna 24 y sube a la fila 39.
+adb shell am force-stop $PKG >/dev/null 2>&1 || true
+sleep 1
+startapp -n $PKG/.ui.MainActivity --es seed dia1 --es escena laboratorio --es pose escribir
+wait_for "MainActivity" || true
+sleep 4
+shot 30k-escena-laboratorio
 
 # Con el plan configurado y sin una sola marca: todo en cero. A las 09:00, para que se vea
 # el estado sin sesion con el boton "Marcar lo de hoy".

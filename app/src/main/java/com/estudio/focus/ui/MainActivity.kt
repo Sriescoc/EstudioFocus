@@ -780,6 +780,10 @@ class MainActivity : Activity() {
         if (cualEscena != null) {
             mascotBox.visibility = View.GONE
             val esAndamio = cualEscena == "andamio"
+            // "laboratorio" es la captura del laboratorio: su frente arranca en la columna 24 y
+            // sube hasta la fila 39, asi que el que escribe en el ancla 40 queda con el meson
+            // delante y las piernas tapadas, que es como lo lee el lugar.
+            val esLaboratorio = cualEscena == "laboratorio"
             // Una actividad de una sola pose: el motor pide el cuadro 0 y el mapeo lo traduce.
             // "pose" elige cuál para las capturas: dormir, acostado en la cama en el ancla 24,
             // o computador, sentado en la silla en el ancla 48. Su pieza declara las dos.
@@ -790,7 +794,7 @@ class MainActivity : Activity() {
             val actividad = listOf(
                 when {
                     esDormir -> "recostado_perfil_dormir"
-                    pedida == "escribir" -> "sentado_activo_escribir"
+                    pedida == "escribir" || esLaboratorio -> "sentado_activo_escribir"
                     else -> "sentado_activo_computador"
                 }
             )
@@ -802,15 +806,28 @@ class MainActivity : Activity() {
                 )
                 clipToOutline = true
                 setEscena(
-                    fondo = if (esAndamio) EscenaPrueba.fondo else LugarPieza.fondo,
+                    fondo = when {
+                        esAndamio -> EscenaPrueba.fondo
+                        esLaboratorio -> LugarLaboratorio.fondo
+                        else -> LugarPieza.fondo
+                    },
                     props = if (esAndamio) EscenaPrueba.props else null,
-                    frente = if (esAndamio) EscenaPrueba.frente else LugarPieza.frente,
+                    frente = when {
+                        esAndamio -> EscenaPrueba.frente
+                        esLaboratorio -> LugarLaboratorio.frente
+                        else -> LugarPieza.frente
+                    },
                     personaje = if (esAndamio) EscenaPrueba.personaje else quien,
                     clima = null,
                     // Su pieza declara qué pose va en qué ancla: dormir en la 24, con la colcha
                     // en la fila 45 y el cuerpo entero sobre la cama, y las seis sentadas en la
                     // 48, con el asiento de la silla en la fila 47.
-                    ancla = if (esAndamio) Lienzo.ANCLA_CENTRO else if (esDormir) 24 else 48,
+                    ancla = when {
+                        esAndamio -> Lienzo.ANCLA_CENTRO
+                        esLaboratorio -> 40
+                        esDormir -> 24
+                        else -> 48
+                    },
                     poses = 1,
                     cicloMs = 4000,
                     luz = Luz.DIA
