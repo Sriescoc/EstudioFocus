@@ -715,6 +715,23 @@ startapp -n $PKG/.ui.MainActivity --es seed dia1 --es escena laboratorio --es po
 wait_for "MainActivity" || true
 sleep 4
 shot 30k-escena-laboratorio
+# Tres cuadros seguidos de la pose escribiendo: con una sola imagen no se puede medir si el
+# personaje se mueve entre cuadros. Van sin pausa, a lo que tarde el screencap.
+adb shell am force-stop $PKG >/dev/null 2>&1 || true
+sleep 1
+startapp -n $PKG/.ui.MainActivity --es seed dia1 --es escena pieza --es pose escribir
+wait_for "MainActivity" || true
+sleep 4
+shot 30m-escribir-cuadro-1
+shot 30m-escribir-cuadro-2
+shot 30m-escribir-cuadro-3
+# La pantalla de Bloqueo, que ahora dibuja el mismo personaje que Hoy: es la que falta para
+# comparar la altura entre las dos pantallas.
+adb shell am force-stop $PKG >/dev/null 2>&1 || true
+startapp -n com.android.settings/.Settings
+wait_for "LockActivity" || true
+sleep 2
+shot 30n-bloqueo-escena
 
 # Con el plan configurado y sin una sola marca: todo en cero. A las 09:00, para que se vea
 # el estado sin sesion con el boton "Marcar lo de hoy".
