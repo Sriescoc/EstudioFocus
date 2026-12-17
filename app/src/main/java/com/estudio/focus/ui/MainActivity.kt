@@ -39,9 +39,6 @@ import com.estudio.focus.logic.Seed
 import com.estudio.focus.logic.Status
 import com.estudio.focus.logic.StudyCalendar
 import com.estudio.focus.model.AppState
-import com.estudio.focus.model.Availability
-import com.estudio.focus.model.Catalog
-import com.estudio.focus.model.Course
 import com.estudio.focus.model.Levels
 import com.estudio.focus.service.BlockerService
 import java.text.SimpleDateFormat
@@ -1633,30 +1630,7 @@ class MainActivity : Activity() {
      */
     private fun cerrarOnboarding(r: OnboardingResult) {
         onboardingAbierto = false
-        val tomados = HashSet<String>()
-        state.courses.clear()
-        for (c in r.courses) {
-            if (c.name.isBlank() || c.items <= 0) continue
-            val id = Course.idFor(c.name, tomados)
-            tomados.add(id)
-            state.courses.add(
-                Course.custom(
-                    id = id,
-                    name = c.name,
-                    clases = c.clases,
-                    ayudantias = c.ayudantias,
-                    minutesPerItem = c.minutesPerItem,
-                    colorSeed = if (c.colorSeed != 0) c.colorSeed else Course.seedOf(id)
-                )
-            )
-        }
-        val tramos = r.availability.mapValues { (_, spans) ->
-            spans.map { intArrayOf(it.desdeMin, it.hastaMin) }
-        }
-        state.availability = Availability.encode(tramos)
-        state.coursesFromCatalog = state.courses.isNotEmpty() &&
-            state.courses.all { c -> Catalog.courses().any { it.id == c.id } }
-        state.activeCourseId = state.courses.firstOrNull()?.id
+        aplicarOnboarding(state, r)
         PlanSetupSheet.applyPlan(this, state, r.examMillis)
         state.onboardingDone = true
         Store.save(this, state)

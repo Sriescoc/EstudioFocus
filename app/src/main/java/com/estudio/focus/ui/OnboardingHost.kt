@@ -235,7 +235,17 @@ object OnboardingHost {
             habilitado = puede
             primary.isEnabled = puede
             primary.isClickable = puede
-            primary.alpha = if (puede) 1f else 0.35f
+            // El apagado se pinta, no se transparenta: con alfa 0,35 en la vista la etiqueta no
+            // pasa de 1,33:1 contra el relleno. Asi el relleno queda igual de apagado y la
+            // palabra se lee (3,2:1 con text-mid).
+            primary.alpha = 1f
+            if (puede) {
+                primary.background = pressable(rounded(Theme.accent, Theme.R.button))
+                primary.setTextColor(Theme.Color.accentInk)
+            } else {
+                primary.background = rounded(Theme.Color.accentDim, Theme.R.button)
+                primary.setTextColor(Theme.textDim)
+            }
         }
 
         fun pintar() {

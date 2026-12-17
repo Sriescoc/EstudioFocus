@@ -43,6 +43,12 @@ object Theme {
         const val accent = 0xFF43E0C8.toInt()    // el unico acento
         const val accentInk = 0xFF06110F.toInt() // texto sobre el acento
         const val accentDeep = 0xFF0F3B36.toInt()
+        /**
+         * El acento al 35% sobre ink-0: el mismo relleno apagado que dejaba el alfa 0,35 en la
+         * vista entera. Va como color para poder apagar el relleno sin apagar la etiqueta, que
+         * con el alfa se quedaba en 1,33:1 contra el relleno.
+         */
+        const val accentDim = 0xFF1D544E.toInt()
         const val warn = 0xFFFFB86B.toInt()      // atrasado / aviso (ambar, no azul)
         const val danger = 0xFFFF5A6E.toInt()
         const val hairline = 0x14FFFFFF           // separador interno

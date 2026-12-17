@@ -46,11 +46,16 @@ object PlanSetupSheet {
      * La cuota no se vuelve a repartir: si ya estaba congelada, `freezeQuota()` no hace nada.
      */
     fun applyPlan(ctx: Context, state: AppState, examMillis: Long) {
-        state.examMillis = examMillis
-        state.planStartMillis = AppState.startOfDay(System.currentTimeMillis())
-        state.planConfigured = true
-        state.freezeQuota()
+        aplicar(state, examMillis)
         Store.save(ctx, state)
+    }
+
+    /** Los cuatro pasos del cierre, sin guardar: la prueba del onboarding lo compara con la semilla. */
+    fun aplicar(state: AppState, examMillis: Long, now: Long = System.currentTimeMillis()) {
+        state.examMillis = examMillis
+        state.planStartMillis = AppState.startOfDay(now)
+        state.planConfigured = true
+        state.freezeQuota(now)
     }
 
     private fun build(

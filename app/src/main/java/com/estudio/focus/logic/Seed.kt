@@ -37,12 +37,25 @@ object Seed {
             // hecho. Una instalacion limpia ya no siembra el catalogo, asi que sin este estado
             // las capturas de los demas escenarios saldrian con cero ramos.
             state.courses.clear()
+            val tomados = HashSet<String>()
             for (c in Catalog.courses()) {
-                c.minutesPerItem = 30
-                c.colorSeed = Course.seedOf(c.id)
-                state.courses.add(c)
+                // El id se genera con el nombre, igual que en el cierre del onboarding: un ramo
+                // armado a mano no trae el id del catalogo.
+                val id = Course.idFor(c.name, tomados)
+                tomados.add(id)
+                state.courses.add(
+                    Course.custom(
+                        id = id,
+                        name = c.name,
+                        clases = c.totalClases,
+                        ayudantias = c.totalAyudantias,
+                        minutesPerItem = 30,
+                        colorSeed = Course.seedOf(id)
+                    )
+                )
             }
-            state.coursesFromCatalog = true
+            // Los ids son generados, no los del catalogo.
+            state.coursesFromCatalog = false
             state.availability = Migration.defaultAvailability()
             state.planConfigured = true
             state.onboardingDone = true
