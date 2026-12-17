@@ -247,11 +247,13 @@ class LockActivity : Activity() {
         col.addView(tvBlocked)
         updateBlockedLabel()
 
+        // El anillo baja de 240 a 160 dp: con la escena en su recuadro, cada dp que se lleva el
+        // anillo se lo quita al personaje. A 160 el tiempo se sigue leyendo y el recuadro entra.
         val r = RingView(this).apply {
-            val size = dp(240)
+            val size = dp(160)
             layoutParams = LinearLayout.LayoutParams(size, size).apply {
                 gravity = Gravity.CENTER_HORIZONTAL
-                topMargin = dp(18)
+                topMargin = dp(8)
             }
             accentStart = Theme.accent
             accentEnd = Theme.accent
@@ -259,24 +261,25 @@ class LockActivity : Activity() {
         ring = r
         col.addView(r)
 
-        // Reproductor
+        // Reproductor, en UNA fila: el nombre a la izquierda y los tres botones a la derecha. Antes
+        // eran dos filas y se llevaba casi trescientos pixeles que ahora son del personaje.
         val player = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
             background = outlined(Theme.surface, Theme.R.card, 1f, Theme.stroke)
-            setPadding(dp(16), dp(14), dp(16), dp(16))
+            setPadding(dp(16), dp(8), dp(10), dp(8))
             layoutParams = LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
-            ).apply { topMargin = dp(18) }
+            ).apply { topMargin = dp(10) }
         }
         tvTrack = label("Música", Theme.Type.bodyStrong, Theme.Color.textMid, true).apply {
-            gravity = Gravity.CENTER_HORIZONTAL
             maxLines = 1
+            layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
         }
         player.addView(tvTrack)
 
         val controls = row().apply {
             gravity = Gravity.CENTER
-            setPadding(0, dp(12), 0, 0)
         }
         val prev = mediaButton(AppIcon.SKIP_PREV) { mediaKey(KeyEvent.KEYCODE_MEDIA_PREVIOUS) }
         val play = mediaButton(AppIcon.PLAY) { mediaKey(KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE) }
@@ -351,7 +354,7 @@ class LockActivity : Activity() {
             ).apply {
                 gravity = Gravity.CENTER
                 background = pressable(rounded(Theme.accent, Theme.R.button))
-                setPadding(dp(18), dp(15), dp(18), dp(15))
+                setPadding(dp(18), dp(10), dp(18), dp(10))
                 isClickable = true
                 setOnClickListener {
                     DemoLock.end()
