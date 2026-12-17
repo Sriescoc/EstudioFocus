@@ -4,9 +4,14 @@ package com.estudio.focus.ui
  * ---------------------------------------------------------------------------------------
  * UNA ESCENA DE PRUEBA, SOLO PARA MEDIR EL ENCUADRE
  * ---------------------------------------------------------------------------------------
- * Esto NO es "Su pieza" ni ningun lugar de verdad: es un fondo y un personaje de relleno para
- * poder sacar una captura del heroe con la escena dibujada y medir sobre pixeles. Se borra en
- * cuanto lleguen el lugar del dibujante y el sprite final.
+ * ANDAMIO. Esto no es contenido y no se queda: es un fondo y un personaje de relleno para poder
+ * medir el lienzo sin depender del dibujo. El lugar de verdad es [LugarPieza] y el personaje de
+ * verdad es [PersonajeSprite]; este archivo solo se usa con `--es escena andamio`.
+ *
+ * CONDICION DE BORRADO: se borra cuando la medicion del encuadre quede firmada, o sea cuando el
+ * heroe de Hoy muestre el lienzo a 16 px por celda, el personaje entero con los pies en la linea
+ * de piso y 47,3 filas visibles, medido sobre la captura y no sobre la cuenta. Si este archivo
+ * sigue aca despues de eso, se borra igual: no tiene otra funcion.
  *
  * Lo que prueba, y es lo unico que prueba: que el lienzo de 61 x 72 celdas se dibuja a 16 px por
  * celda en este telefono, que en Hoy se ven 47,3 filas, que la linea de piso cae a 278,3 dp del
