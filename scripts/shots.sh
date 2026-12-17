@@ -722,15 +722,21 @@ sleep 1
 startapp -n $PKG/.ui.MainActivity --es seed dia1 --es escena pieza --es pose escribir
 wait_for "MainActivity" || true
 sleep 4
+# Un segundo entre cuadro y cuadro: el parpadeo y el aliento no cambian en trescientos
+# milisegundos, y con las tres capturas seguidas salian dos identicas.
 shot 30m-escribir-cuadro-1
+sleep 1
 shot 30m-escribir-cuadro-2
+sleep 1
 shot 30m-escribir-cuadro-3
 # La pantalla de Bloqueo, que ahora dibuja el mismo personaje que Hoy: es la que falta para
-# comparar la altura entre las dos pantallas.
+# comparar la altura entre las dos pantallas. Se abre en vista previa y no abriendo una app
+# bloqueada, porque a esta altura del guion la sesion ya termino y el bloqueo no salta.
 adb shell am force-stop $PKG >/dev/null 2>&1 || true
-startapp -n com.android.settings/.Settings
+sleep 1
+startapp -n $PKG/.ui.LockActivity --ez preview true
 wait_for "LockActivity" || true
-sleep 2
+sleep 3
 shot 30n-bloqueo-escena
 
 # Con el plan configurado y sin una sola marca: todo en cero. A las 09:00, para que se vea
