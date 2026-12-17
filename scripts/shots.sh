@@ -534,14 +534,12 @@ shot 20-lengueta-abierta-sesion
 
 # El final del scroll de la hoja: la tarjeta Siguiente tiene que verse entera y con aire
 # sobre el dock.
-adb shell input swipe 540 2000 540 900 400 || true
-sleep 1
-adb shell input swipe 540 2000 540 900 400 || true
-sleep 1
-adb shell input swipe 540 2000 540 900 400 || true
-sleep 1
-adb shell input swipe 540 2000 540 900 400 || true
+adb shell am force-stop $PKG >/dev/null 2>&1 || true
+  activar_accesibilidad
 sleep 2
+startapp -n $PKG/.ui.MainActivity --ez testlock true --ez sheet true --ez scrollend true
+wait_for "MainActivity" || true
+sleep 7
 shot 20b-lengueta-al-final
 
 # Bloqueo con el bloqueador encendido.

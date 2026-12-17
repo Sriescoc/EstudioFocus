@@ -792,6 +792,8 @@ class MainActivity : Activity() {
             // La hoja tapa al personaje: el video no tiene para que seguir gastando.
             mascot?.pause()
             aireAbajo(true)
+            // Para la captura del final del scroll: se pide el fondo de la hoja sin gestos.
+            if (intent?.getBooleanExtra("scrollend", false) == true) sheet.scrollToEnd()
         }
         sheet.onClosed = {
             mascot?.play()

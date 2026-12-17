@@ -95,7 +95,14 @@ class DragSheet(context: Context) : FrameLayout(context) {
         // desplaza adentro.
         val pantalla = resources.displayMetrics.heightPixels
         val topeArriba = (pantalla * 0.20f).toInt()
-        expandedY = Math.min(topeArriba.toFloat(), collapsedY)
+        // El 20% se mide sobre la pantalla entera, pero la hoja vive dentro del contenedor que
+        // empieza abajo de la barra de estado. Sin descontar ese desfase el borde quedaba en el
+        // 23,7% y la hoja perdia esos pixeles de alto.
+        val enPantalla = IntArray(2)
+        getLocationOnScreen(enPantalla)
+        val base = if (enPantalla[1] > 0) enPantalla[1] - translationY.toInt() else 0
+        val hastaTope = (topeArriba - base).coerceAtLeast(0)
+        expandedY = Math.min(hastaTope.toFloat(), collapsedY)
         val visible = (height - expandedY.toInt()).coerceAtLeast(context.dp(36))
         // El ScrollView mide lo que se ve, no la pantalla entera: sin esto no desplazaria nada.
         val altoScroll = (visible - context.dp(36)).coerceAtLeast(context.dp(36))
@@ -111,6 +118,11 @@ class DragSheet(context: Context) : FrameLayout(context) {
         if (alpha < 1f) {
             animate().alpha(1f).setDuration(Theme.Motion.dur(context, Theme.Motion.pressOut)).start()
         }
+    }
+
+    /** Solo para las capturas: lleva el contenido al final del scroll sin depender de gestos. */
+    fun scrollToEnd() {
+        contentHost.postDelayed({ contentHost.fullScroll(View.FOCUS_DOWN) }, 420)
     }
 
     fun open(animate: Boolean = true) {
