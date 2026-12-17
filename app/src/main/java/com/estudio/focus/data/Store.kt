@@ -111,7 +111,7 @@ object Store {
                 quotaWeekday = root.optInt("quotaWeekday", 0),
                 quotaSaturday = root.optInt("quotaSaturday", 0),
                 quotaFrozen = root.optBoolean("quotaFrozen", false),
-                planConfigured = root.optBoolean("planConfigured", false)
+                planConfigured = root.optBoolean("planConfigured", false),
                 soundOn = root.optBoolean("soundOn", false)
             )
             val marks = root.optJSONObject("marksByDay")

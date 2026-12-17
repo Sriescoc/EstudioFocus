@@ -89,7 +89,7 @@ class AppState(
      * El plan ya se configuro: la persona eligio la fecha y apreto "Empezar el plan".
      * Mientras sea false no se congela la cuota, porque la fecha todavia puede cambiar.
      */
-    var planConfigured: Boolean = false
+    var planConfigured: Boolean = false,
     /** Sonido y vibracion de los avisos de la app. Apagado por defecto. */
     var soundOn: Boolean = false
 ) {
