@@ -85,9 +85,10 @@ class CourseActivity : Activity() {
             )
             transitionName = "ramo-${course.id}"
             // La marca a 72 dp al 20%: textura, no informacion. El nombre va debajo. Un ramo sin
-            // marca lleva sus iniciales con el mismo criterio: marca si la hay, iniciales si no.
+            // marca lleva sus iniciales con el mismo criterio y el mismo 20%: la portada es
+            // ambiente, y la identificacion vive en las fichas de 40 y 44 dp.
             addView(MarkView(this@CourseActivity, course.id, course.name).apply {
-                tint = if (conMarca) Theme.Color.white20 else Theme.Color.textHi
+                tint = Theme.Color.white20
                 layoutParams = FrameLayout.LayoutParams(dp(72), dp(72), Gravity.CENTER)
             })
         }
