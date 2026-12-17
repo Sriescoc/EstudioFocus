@@ -179,36 +179,36 @@ object Schedule {
         val windows = windowsFor(now)
         if (cal.get(Calendar.DAY_OF_WEEK) == Calendar.SUNDAY) {
             return Status(
-                Phase.DOMINGO, false, "Domingo libre", despedida(now), 0L, 0f
+                Phase.DOMINGO, false, "Hoy no hay bloqueo.", despedida(now), 0L, 0f
             )
         }
         if (StudyCalendar.isExamDay(now, state.examMillis)) {
             return Status(
-                Phase.EXAMEN, false, "Día del examen", "Hoy es el examen.", 0L, 0f
+                Phase.EXAMEN, false, "Hoy no hay bloqueo.", "", 0L, 0f
             )
         }
         if (StudyCalendar.isHoliday(now)) {
             return Status(
-                Phase.FERIADO, false, "Feriado", despedida(now), 0L, 0f
+                Phase.FERIADO, false, "Hoy no hay bloqueo.", despedida(now), 0L, 0f
             )
         }
 
         val minutes = cal.get(Calendar.HOUR_OF_DAY) * 60 + cal.get(Calendar.MINUTE)
         val w = windows.firstOrNull { minutes >= it.start && minutes < it.end }
             ?: return Status(
-                Phase.LIBRE, false, "Día terminado", despedida(now), 0L, 0f
+                Phase.LIBRE, false, "Ya no hay bloqueo hoy.", despedida(now), 0L, 0f
             )
 
         if (w.phase == Phase.LIBRE) {
             val proximo = siguienteSesion(now, minutes)
             return if (proximo != null) {
+                // La hora va una sola vez: en el titular. Sin linea de apoyo.
                 Status(
-                    Phase.LIBRE, false, "Libre hasta las ${hhmm(proximo)}",
-                    "Vuelve el bloqueo a las ${hhmm(proximo)}.", 0L, 0f
+                    Phase.LIBRE, false, "Libre hasta las ${hhmm(proximo)}.", "", 0L, 0f
                 )
             } else {
                 Status(
-                    Phase.LIBRE, false, "Día terminado", despedida(now), 0L, 0f
+                    Phase.LIBRE, false, "Ya no hay bloqueo hoy.", despedida(now), 0L, 0f
                 )
             }
         }
@@ -222,16 +222,17 @@ object Schedule {
         val skipped = state.sessionSkippedUntil >= endMillis
         val locked = w.phase == Phase.SESION && state.lockEnabled && !skipped
 
-        val titulo = w.title
+        // En sesion el titular dice la hora de termino y el anillo lleva la cuenta: la linea de
+        // apoyo solo aparece cuando agrega un dato distinto.
+        val titulo = if (w.phase == Phase.SESION) "Termina a las ${hhmm(w.end)}." else w.title
         val proximo = siguienteSesion(now, minutes)
         val subtitle = when {
             skipped -> "Terminaste la sesión antes. El bloqueo vuelve en el próximo bloque."
             w.phase == Phase.SESION && !state.lockEnabled -> "El bloqueo está desactivado en la pestaña Bloqueo."
+            w.phase == Phase.SESION -> ""
             w.phase == Phase.PAUSA && proximo != null -> "Vuelve el bloqueo a las ${hhmm(proximo)}."
             w.phase == Phase.PAUSA -> "A las ${hhmm(w.end)} se termina el día."
-            proximo != null && proximo == w.end -> "Hasta las ${hhmm(w.end)} · después, descanso."
-            w.phase == Phase.SESION -> "Hasta las ${hhmm(w.end)}."
-            else -> "Vuelve el bloqueo a las ${hhmm(proximo ?: w.end)}."
+            else -> ""
         }
 
         return Status(

@@ -42,6 +42,17 @@ object Seed {
             state.freezeQuota(now)
             return
         }
+        if (kind == "hoy") {
+            // Un dia normal en curso, para el video: cinco items marcados hoy con la meta del
+            // dia por delante, asi la linea de asomo nunca se lee como un error ("Hoy 5 de 7").
+            state.planStartMillis = now
+            marcar(state, "corp_fin", 5, 0)
+            state.marksByDay[state.dayKey(now)] = 5
+            state.reconcileMarks(now)
+            state.activeCourseId = state.courses.firstOrNull()?.id
+            state.freezeQuota(now)
+            return
+        }
         if (kind == "sabado") {
             // Sabado 19 de diciembre: cinco dias de estudio hechos y 35 items marcados, justo en
             // el promedio del plan. Sirve para ver la meta del sabado (200 minutos) al lado de la

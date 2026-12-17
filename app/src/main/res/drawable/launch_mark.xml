@@ -1,18 +1,18 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- El sello de la secuencia de arranque: arco de 270 grados con la bolita en la punta.
-     Mismas medidas que LaunchSequence: radio 48, trazo 6, bolita de 6 de diametro. -->
+<!-- La marca de la app, la misma del icono "hoy" del dock: anillo cerrado con el punto en el
+     centro exacto. Antes era un arco de 270 grados con la bolita en la punta y se leia como
+     rueda de carga. A 72 dp: anillo de 5 dp de grosor y punto de 16 dp. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
-    android:width="108dp"
-    android:height="108dp"
+    android:width="72dp"
+    android:height="72dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
     <path
-        android:pathData="M54,6 A48,48 0 1 1 6,54"
+        android:pathData="M4,54 A50,50 0 1 1 104,54 A50,50 0 1 1 4,54"
         android:strokeColor="#43E0C8"
-        android:strokeWidth="6"
-        android:strokeLineCap="round"
-        android:strokeLineJoin="round" />
+        android:strokeWidth="7.5"
+        android:strokeLineCap="round" />
     <path
-        android:pathData="M6,54 m-3,0 a3,3 0 1,0 6,0 a3,3 0 1,0 -6,0"
+        android:pathData="M54,54 m-12,0 a12,12 0 1,0 24,0 a12,12 0 1,0 -24,0"
         android:fillColor="#43E0C8" />
 </vector>

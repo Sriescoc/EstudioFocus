@@ -237,13 +237,8 @@ class MainActivity : Activity() {
     private fun tick() {
         val r = ring ?: return
         val st = Schedule.status(state)
-        r.bigText = if (st.phase == Phase.LIBRE || st.phase == Phase.DOMINGO || st.phase == Phase.FERIADO || st.phase == Phase.EXAMEN) "Libre" else st.countdown
-        r.smallText = when (st.phase) {
-            Phase.SESION -> "para el descanso"
-            Phase.PAUSA -> "de descanso"
-            Phase.PRUEBA -> "de prueba"
-            else -> ""
-        }
+        r.bigText = anilloGrande(st)
+        r.smallText = anilloChico(st)
         // El anillo es el tiempo transcurrido del tramo: al empezar la sesion esta vacio y se va
         // llenando. Antes se llenaba al reves y a los diez segundos se veia como terminado.
         r.fraction = if (st.phase == Phase.LIBRE || st.phase == Phase.DOMINGO || st.phase == Phase.FERIADO || st.phase == Phase.EXAMEN) 0f else st.fraction
@@ -256,6 +251,7 @@ class MainActivity : Activity() {
         // Con sesión en curso, cada segundo sale una bolita del anillo.
         if (st.locked) r.pulseBall()
         val chip = phaseLabel(st)
+        tvPhase?.visibility = if (chip.isEmpty()) View.GONE else View.VISIBLE
         if (tvPhase?.text?.toString() != chip) {
             tvPhase?.text = chip
             tvPhase?.background = outlined(
@@ -400,15 +396,36 @@ class MainActivity : Activity() {
         return card
     }
 
+    /**
+     * La pildora nombra el dia o la fase, nunca la frase: existe cuando el dia tiene nombre o
+     * cuando hay sesion, y en un dia de semana libre no aparece. El titular dice el estado.
+     */
     private fun phaseLabel(st: Status): String = when {
-        st.locked -> "ESTUDIO ACTIVO"
-        st.phase == Phase.SESION -> "SESIÓN SIN BLOQUEO"
-        st.phase == Phase.PAUSA -> "DESCANSO"
-        st.phase == Phase.DOMINGO -> "DOMINGO LIBRE"
-        st.phase == Phase.FERIADO -> "FERIADO LIBRE"
+        st.phase == Phase.DOMINGO -> "DOMINGO"
+        st.phase == Phase.FERIADO -> "FERIADO"
         st.phase == Phase.EXAMEN -> "DÍA DEL EXAMEN"
-        else -> "LIBRE"
+        st.locked || st.phase == Phase.SESION || st.phase == Phase.PRUEBA -> "ESTUDIO"
+        else -> ""
     }
+
+    /** El anillo no lleva palabras: la cuenta si hay sesion, el numero del dia si no. */
+    private fun anilloGrande(st: Status): String = when {
+        sinCuotaHoy(st) -> ""
+        st.locked || st.phase == Phase.SESION || st.phase == Phase.PAUSA || st.phase == Phase.PRUEBA -> st.countdown
+        else -> "${state.marksToday()}"
+    }
+
+    private fun anilloChico(st: Status): String = when {
+        sinCuotaHoy(st) -> ""
+        st.locked || st.phase == Phase.SESION -> "para el descanso"
+        st.phase == Phase.PAUSA -> "de descanso"
+        st.phase == Phase.PRUEBA -> "de prueba"
+        else -> "de ${cuotaDeHoy()}"
+    }
+
+    /** Domingo, feriado y dia del examen no tienen cuota: el anillo queda solo con la pista. */
+    private fun sinCuotaHoy(st: Status): Boolean =
+        st.phase == Phase.DOMINGO || st.phase == Phase.FERIADO || st.phase == Phase.EXAMEN
 
     // ---------------------------------------------------------------- shell
 
@@ -682,8 +699,8 @@ class MainActivity : Activity() {
             val size = dp(108)
             layoutParams = LinearLayout.LayoutParams(size, size)
             fraction = 0f
-            bigText = if (st.phase == Phase.LIBRE || st.phase == Phase.DOMINGO || st.phase == Phase.FERIADO || st.phase == Phase.EXAMEN) "Libre" else st.countdown
-            smallText = if (st.phase == Phase.SESION) "para el descanso" else if (st.phase == Phase.PAUSA) "de descanso" else ""
+            bigText = anilloGrande(st)
+            smallText = anilloChico(st)
             accentStart = if (st.locked) Theme.accent else Theme.stroke
             accentEnd = if (st.locked) Theme.accent else Theme.stroke
         }
@@ -714,8 +731,8 @@ class MainActivity : Activity() {
             val rachaHoy = state.streakDays()
             col.addView(
                 label(
-                    "Hoy ${state.marksToday()} de $cuotaHoy · " +
-                        if (rachaHoy == 0) "sin racha" else "racha $rachaHoy",
+                    // El numero del dia ya esta en el anillo: aca solo va la racha.
+                    if (rachaHoy == 0) "sin racha" else "racha $rachaHoy",
                     Theme.Type.caption, Theme.Color.textLo
                 ).apply {
                     gravity = Gravity.CENTER

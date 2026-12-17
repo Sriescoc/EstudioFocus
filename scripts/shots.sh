@@ -664,22 +664,30 @@ adb shell am force-stop $PKG >/dev/null 2>&1 || true
 sleep 2
 adb shell input keyevent KEYCODE_HOME || true
 sleep 1
-adb shell screenrecord --time-limit 45 --bit-rate 12000000 --size 720x1600 /sdcard/movimiento.mp4 &
+# A 540x1200 y 4 Mbps el emulador alcanza a dibujar la animacion mientras graba: a 720x1600 y
+# 12 Mbps el codificador se comia los cuadros y la secuencia quedaba congelada en el archivo.
+adb shell screenrecord --time-limit 55 --bit-rate 4000000 --size 540x1200 /sdcard/movimiento.mp4 &
 REC=$!
 sleep 3
-startapp -n $PKG/.ui.MainActivity --ez launch true --es seed dia1
+startapp -n $PKG/.ui.MainActivity --ez launch true --es seed hoy
 wait_for "MainActivity" || true
 sleep 12
 # La marca: en Curso se toca un cuadro marcado y sale la franja de deshacer.
 adb shell am start -n $PKG/.ui.CourseActivity --es courseId corp_fin >/dev/null 2>&1 || true
 sleep 8
 adb shell input tap 179 996 >/dev/null 2>&1 || true
-sleep 7
+sleep 1
 shot 35-deshacer-en-video
+# Y se toca Deshacer antes de que la franja se venza a los cuatro segundos: es el retorno de
+# 180 ms de la ficha, lo unico que el disenador no puede ver en una captura quieta.
+adb shell input tap 880 2090 >/dev/null 2>&1 || true
+sleep 5
 wait $REC || true
 adb pull /sdcard/movimiento.mp4 shots/movimiento.mp4 || true
 if command -v ffmpeg >/dev/null 2>&1; then
-  ffmpeg -y -v error -i shots/movimiento.mp4 -r 30 -c:v libx264 -pix_fmt yuv420p -crf 20 shots/mov30.mp4 \
+  # Sin forzar 30 cuadros por segundo: forzarlos duplicaba cuadros iguales y hacia parecer
+  # congelada una animacion que si corrio. Se respeta el tiempo real de cada cuadro.
+  ffmpeg -y -v error -i shots/movimiento.mp4 -c:v libx264 -pix_fmt yuv420p -crf 20 shots/mov30.mp4 \
     && mv shots/mov30.mp4 shots/movimiento.mp4 || true
 fi
 ffprobe -v error -show_entries stream=width,height,avg_frame_rate -show_entries format=duration \

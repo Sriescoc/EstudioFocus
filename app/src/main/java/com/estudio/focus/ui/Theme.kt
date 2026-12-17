@@ -231,7 +231,8 @@ fun Context.cardBox(padH: Int = Theme.Sp.l, padV: Int = Theme.Sp.l, top: Int = 0
 
 /** Boton principal: relleno con el acento y texto oscuro. */
 fun Context.buttonPrimary(text: String, onClick: () -> Unit): TextView =
-    label(text, Theme.T.bodyS, 0xFF06110F.toInt(), true).apply {
+    // 16 y no 14: a 14 la etiqueta de un boton de 56 dp se lee como rotulo de tarjeta.
+    label(text, 16f, 0xFF06110F.toInt(), true).apply {
         gravity = android.view.Gravity.CENTER
         background = pressable(rounded(Theme.accent, Theme.R.button))
         setPadding(dp(Theme.Sp.l), dp(13), dp(Theme.Sp.l), dp(13))

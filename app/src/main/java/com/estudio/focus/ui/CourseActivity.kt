@@ -28,7 +28,6 @@ class CourseActivity : Activity() {
     private lateinit var root: FrameLayout
     private lateinit var scroll: ScrollView
     private lateinit var tvHeadCount: TextView
-    private lateinit var tvFootCount: TextView
     private lateinit var bar: BarView
 
     private var gridClases: ItemGrid? = null
@@ -189,13 +188,8 @@ class CourseActivity : Activity() {
             setOnClickListener { markNext() }
             pressFeedback(0.97f)
         }
+        // El numero del ramo ya esta arriba con su barra: aca no se repite.
         fila.addView(accion, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f))
-        tvFootCount = label("", Theme.Type.label, Theme.Color.textMid, true).apply {
-            gravity = Gravity.CENTER_VERTICAL
-        }
-        fila.addView(tvFootCount, LinearLayout.LayoutParams(
-            LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.MATCH_PARENT
-        ))
         host.addView(fila, LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.MATCH_PARENT, dp(BAR_DP)
         ))
@@ -211,7 +205,6 @@ class CourseActivity : Activity() {
         if (course.totalAyudantias > 0) {
             tvAyudCount?.text = "${course.ayudantiasHechas} de ${course.totalAyudantias}"
         }
-        tvFootCount.text = "${course.hechos} de ${course.totalItems}"
         gridClases?.render(course.doneClases)
         gridAyud?.render(course.doneAyudantias)
     }
@@ -224,7 +217,6 @@ class CourseActivity : Activity() {
         if (course.totalAyudantias > 0) {
             tvAyudCount?.text = "${course.ayudantiasHechas} de ${course.totalAyudantias}"
         }
-        tvFootCount.text = "${course.hechos} de ${course.totalItems}"
     }
 
     private fun toggle(ayudantia: Boolean, n: Int) {

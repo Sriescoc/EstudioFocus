@@ -64,7 +64,7 @@ object LaunchSequence {
     private const val MARK_RADIUS_DP = 48f
     private const val STROKE_START_DP = 6f
     private const val STROKE_END_DP = 4f
-    private const val DOT_RADIUS_DP = 3f
+    private const val DOT_RADIUS_DP = 11f      // 22 dp de diametro: la marca del dock escalada
     private const val WORD_SIZE_SP = 16f       // Type.headline
     private const val WORD_TRACKING = 0.08f    // +8%
     private const val LINE_WIDTH_DP = 120f
@@ -379,12 +379,10 @@ object LaunchSequence {
                 arcPath.addArc(arcRect, -90f, sweep)
                 canvas.drawPath(arcPath, arc)
 
-                // La bolita viaja con la punta del arco y termina arriba al cerrar el circulo.
-                val rad = Math.toRadians((-90f + sweep).toDouble())
-                val dx = cx + r * cos(rad).toFloat()
-                val dy = cy + r * sin(rad).toFloat()
+                // El punto no viaja: nace en el centro desde el primer cuadro. Corrido hacia la
+                // punta del arco se leia como simbolo de encendido, no como la marca de la app.
                 dot.color = withAlpha(Theme.Color.accent, markAlpha)
-                canvas.drawCircle(dx, dy, dp(DOT_RADIUS_DP), dot)
+                canvas.drawCircle(cx, cy, dp(DOT_RADIUS_DP), dot)
             }
 
             // Nombre bajo el anillo, con tracking a mano: Paint no tiene letterSpacing.
