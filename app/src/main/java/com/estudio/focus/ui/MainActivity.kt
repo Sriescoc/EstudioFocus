@@ -293,7 +293,8 @@ class MainActivity : Activity() {
                 if (st.locked) pulse(b)
             }
         }
-        tvPhase?.setTextColor(if (st.locked) Theme.Color.accent else Theme.Color.textMid)
+        // En Hoy el acento son dos: el anillo y el boton primario. La etiqueta va en text-mid.
+        tvPhase?.setTextColor(Theme.Color.textMid)
         tvTitle?.text = st.title
         tvSub?.text = st.subtitle
         mascot?.let { m ->
