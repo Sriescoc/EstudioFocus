@@ -610,7 +610,9 @@ wait_for "MainActivity" || true
 sleep 4
 shot 30-sin-plan
 
-# Con el plan configurado y sin una sola marca: todo en cero.
+# Con el plan configurado y sin una sola marca: todo en cero. A las 09:00, para que se vea
+# el estado sin sesion con el boton "Marcar lo de hoy".
+adb shell date 121609002026.00 || adb shell "su 0 date 121609002026.00" || true
 adb shell am force-stop $PKG >/dev/null 2>&1 || true
 sleep 1
 startapp -n $PKG/.ui.MainActivity --ez configurar true
@@ -626,8 +628,9 @@ startapp -n $PKG/.ui.MainActivity
 wait_for "MainActivity" || true
 sleep 3
 shot 32-domingo
-adb shell input swipe 540 1900 540 800 300 || true
-sleep 2
+# La manija queda justo arriba del dock (~1996 en 1080x2400): un toque abre la hoja.
+adb shell input tap 540 1996 || true
+sleep 3
 shot 32b-domingo-lengueta
 
 # Dia de semana a las 09:00: libre hasta las 10:30, sin sesion corriendo.
@@ -656,17 +659,20 @@ adb shell settings put global animator_duration_scale 1 || true
 adb shell date 121515002026.00 || adb shell "su 0 date 121515002026.00" || true
 adb shell am force-stop $PKG >/dev/null 2>&1 || true
 sleep 2
-adb shell screenrecord --time-limit 30 --bit-rate 12000000 --size 720x1600 /sdcard/movimiento.mp4 &
+adb shell input keyevent KEYCODE_HOME || true
+sleep 1
+adb shell screenrecord --time-limit 45 --bit-rate 12000000 --size 720x1600 /sdcard/movimiento.mp4 &
 REC=$!
-sleep 2
+sleep 3
 startapp -n $PKG/.ui.MainActivity --ez launch true --es seed dia1
 wait_for "MainActivity" || true
-sleep 8
+sleep 12
 # La marca: en Curso se toca un cuadro marcado y sale la franja de deshacer.
 adb shell am start -n $PKG/.ui.CourseActivity --es courseId corp_fin >/dev/null 2>&1 || true
-sleep 4
+sleep 8
 adb shell input tap 179 996 >/dev/null 2>&1 || true
-sleep 5
+sleep 7
+shot 35-deshacer-en-video
 wait $REC || true
 adb pull /sdcard/movimiento.mp4 shots/movimiento.mp4 || true
 if command -v ffmpeg >/dev/null 2>&1; then

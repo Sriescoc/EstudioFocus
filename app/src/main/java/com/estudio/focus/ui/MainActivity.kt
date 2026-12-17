@@ -710,7 +710,7 @@ class MainActivity : Activity() {
         // La linea de asomo: cuantos van hoy y como va la racha. En un dia sin nada agendado
         // no se muestra, para no decir "0 de 0".
         val cuotaHoy = cuotaDeHoy()
-        if (cuotaHoy > 0) {
+        if (cuotaHoy > 0 && !sinNadaAgendado(st)) {
             val rachaHoy = state.streakDays()
             col.addView(
                 label(
