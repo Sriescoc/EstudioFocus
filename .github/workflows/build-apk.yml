@@ -29,6 +29,19 @@ jobs:
           EF_KEY_PASSWORD: ${{ secrets.EF_KEY_PASSWORD }}
         run: gradle assembleRelease --stacktrace
 
+      - name: Prueba U1 del modelo y la migracion
+        env:
+          EF_STORE_PASSWORD: ${{ secrets.EF_STORE_PASSWORD }}
+          EF_KEY_PASSWORD: ${{ secrets.EF_KEY_PASSWORD }}
+        run: |
+          set +e
+          gradle testDebugUnitTest --stacktrace
+          rc=$?
+          for f in app/build/test-results/testDebugUnitTest/*.xml; do
+            [ -f "$f" ] && cat "$f"
+          done
+          exit $rc
+
       - name: Subir APK lista para instalar
         uses: actions/upload-artifact@v4
         with:

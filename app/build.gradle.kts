@@ -64,8 +64,17 @@ android {
     buildFeatures {
         buildConfig = false
     }
+
+    // La prueba U1 del modelo corre en la JVM, sin telefono. Necesita que las clases de
+    // android.jar devuelvan valores por defecto en vez de lanzar "Stub!".
+    testOptions {
+        unitTests.isReturnDefaultValues = true
+    }
 }
 
-// Sin dependencias externas: solo el framework de Android.
+// Sin dependencias externas en la app: solo el framework de Android.
+// Las dos de abajo son solo para las pruebas, no entran al APK.
 dependencies {
+    testImplementation("junit:junit:4.13.2")
+    testImplementation("org.json:json:20231013")
 }

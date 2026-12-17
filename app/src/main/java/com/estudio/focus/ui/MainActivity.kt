@@ -132,7 +132,7 @@ class MainActivity : Activity() {
         }
 
         // Para las capturas de los estados vacios: configura el plan sin tocar la pantalla.
-        if (intent?.getBooleanExtra("configurar", false) == true && !state.isPlanConfigured()) {
+        if (intent?.getBooleanExtra("configurar", false) == true && !state.planConfigured) {
             PlanSetupSheet.applyPlan(this, state, state.examMillis)
             state = Store.load(this)
             buildShell()
@@ -449,7 +449,7 @@ class MainActivity : Activity() {
         root.addView(content)
         // Sin plan configurado no hay dock: tres pestanas vacias son una invitacion a tocar y
         // no encontrar nada.
-        if (state.isPlanConfigured()) root.addView(buildNav()) else dock = null
+        if (state.planConfigured) root.addView(buildNav()) else dock = null
         setContentView(root)
         raiz = root
         // Contenedor nuevo: la cache de pantallas de la cascara anterior ya no sirve.
@@ -506,7 +506,7 @@ class MainActivity : Activity() {
             st.phase.ordinal * 1009 +
             st.title.hashCode() * 3 +
             state.marksToday() * 17 +
-            (if (state.isPlanConfigured()) 0 else 7)
+            (if (state.planConfigured) 0 else 7)
     }
 
     /**
@@ -530,7 +530,7 @@ class MainActivity : Activity() {
             return
         }
         val nueva = when {
-            !state.isPlanConfigured() -> setupScreen()
+            !state.planConfigured -> setupScreen()
             index == TAB_PROGRESS -> progressScreen()
             index == TAB_BLOCK -> blockScreen()
             else -> homeScreen()

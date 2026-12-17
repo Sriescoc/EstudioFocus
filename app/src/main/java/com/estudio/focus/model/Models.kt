@@ -23,14 +23,18 @@ object Levels {
 /** Un ramo del semestre. El avance se marca clase por clase y ayudantia por ayudantia. */
 class Course(
     val id: String,
-    val name: String,
-    val shortName: String,
-    val totalClases: Int,
-    val totalAyudantias: Int,
+    var name: String,
+    var shortName: String,
+    var totalClases: Int,
+    var totalAyudantias: Int,
     val accent: Int,
     val doneClases: MutableSet<Int> = LinkedHashSet(),
     val doneAyudantias: MutableSet<Int> = LinkedHashSet(),
-    var lastStudied: Long = 0L
+    var lastStudied: Long = 0L,
+    /** Cuanto le lleva estudiar un item de este ramo: lo que se elige en el onboarding. */
+    var minutesPerItem: Int = 30,
+    /** De donde sale el degradado del monograma, para que dos ramos no salgan iguales. */
+    var colorSeed: Int = 0
 ) {
     val clasesHechas: Int get() = doneClases.size
     val ayudantiasHechas: Int get() = doneAyudantias.size
@@ -63,6 +67,68 @@ class Course(
         if (marcado) lastStudied = System.currentTimeMillis()
         return marcado
     }
+
+    companion object {
+        /**
+         * Ramo de una instalacion nueva: no viene del catalogo, asi que el nombre y el total de
+         * items son los que escribio el usuario. El id se genera con el nombre porque es la
+         * clave de las marcas guardadas.
+         */
+        fun custom(
+            id: String,
+            name: String,
+            clases: Int,
+            ayudantias: Int = 0,
+            minutesPerItem: Int = 30,
+            colorSeed: Int = 0
+        ): Course = Course(
+            id = id,
+            name = name,
+            shortName = shortNameOf(name),
+            totalClases = clases.coerceAtLeast(0),
+            totalAyudantias = ayudantias.coerceAtLeast(0),
+            accent = Catalog.accentFor(id),
+            minutesPerItem = if (minutesPerItem <= 0) 30 else minutesPerItem,
+            colorSeed = if (colorSeed == 0) seedOf(id) else colorSeed
+        )
+
+        /** Id estable a partir del nombre: minusculas, sin acentos, con guion bajo. */
+        fun idFor(name: String, taken: Set<String>): String {
+            val plano = StringBuilder()
+            for (ch in name.lowercase()) {
+                plano.append(
+                    when (ch) {
+                        'á', 'à', 'ä', 'â' -> 'a'
+                        'é', 'è', 'ë', 'ê' -> 'e'
+                        'í', 'ì', 'ï', 'î' -> 'i'
+                        'ó', 'ò', 'ö', 'ô' -> 'o'
+                        'ú', 'ù', 'ü', 'û' -> 'u'
+                        'ñ' -> 'n'
+                        else -> ch
+                    }
+                )
+            }
+            val base = plano.toString()
+                .replace(Regex("[^a-z0-9]+"), "_")
+                .trim('_')
+                .ifBlank { "ramo" }
+            if (base !in taken) return base
+            var n = 2
+            while (base + "_" + n in taken) n++
+            return base + "_" + n
+        }
+
+        /** Nombre corto para las fichas: dos palabras como mucho, recortadas. */
+        fun shortNameOf(name: String): String {
+            val palabras = name.trim().split(Regex("[ ]+")).filter { it.isNotBlank() }
+            if (palabras.isEmpty()) return ""
+            if (palabras.size == 1) return palabras[0].take(14)
+            return (palabras[0].take(10) + " " + palabras[1].take(9)).trim()
+        }
+
+        /** Semilla de color estable por id: el mismo ramo siempre del mismo tono. */
+        fun seedOf(id: String): Int = id.hashCode() and 0x7FFFFFFF
+    }
 }
 
 class AppState(
@@ -85,12 +151,21 @@ class AppState(
     var quotaSaturday: Int = 0,
     /** Ya se congelo la cuota: no se vuelve a calcular nunca. */
     var quotaFrozen: Boolean = false,
-    /**
-     * El plan ya se configuro: la persona eligio la fecha y apreto "Empezar el plan".
-     * Mientras sea false no se congela la cuota, porque la fecha todavia puede cambiar.
-     */
+    /** 0 es la app de antes del salto; 1 es esta. Solo sube. */
+    var schemaVersion: Int = 0,
+    /** La app ya tiene plan y no muestra el onboarding. Ver Migration.isConfigured. */
     var planConfigured: Boolean = false,
-    /** Sonido y vibracion de los avisos de la app. Apagado por defecto. */
+    /** El onboarding de cuatro pasos ya se hizo una vez. */
+    var onboardingDone: Boolean = false,
+    /** Horario disponible serializado. De aca salen los bloques y la cuota. */
+    var availability: String = "",
+    /** Largo objetivo de un bloque, en minutos. */
+    var blockMinutes: Int = 85,
+    /** Descanso entre bloques, en minutos. */
+    var breakMinutes: Int = 10,
+    /** True en su instalacion: los ramos vienen del catalogo y no se editan como los nuevos. */
+    var coursesFromCatalog: Boolean = true,
+    /** Interruptor unico de los sonidos de la app. Apagado por defecto. */
     var soundOn: Boolean = false
 ) {
     val totalHechos: Int get() = courses.fold(0) { acc, c -> acc + c.hechos }
@@ -242,28 +317,24 @@ class AppState(
      * repartidos por los minutos de estudio que hay desde ese dia hasta la víspera del examen.
      * Devuelve true si hubo algo que guardar.
      */
-    /**
-     * El plan cuenta como configurado si el campo nuevo esta en true, si ya hay un dia de inicio
-     * guardado o si hay al menos un item marcado. Asi su telefono y cualquier instalacion con
-     * datos siguen funcionando exactamente igual, sin migracion que romper.
-     */
-    fun isPlanConfigured(): Boolean =
-        planConfigured || planStartMillis > 0L || totalHechos > 0
-
     fun freezeQuota(now: Long = System.currentTimeMillis()): Boolean {
         if (quotaFrozen) return false
         val inicio = planStart(now)
         val dias = StudyCalendar.studyDaysFrom(inicio, examMillis - 86_400_000L)
-        val capacidad = dias.map { Schedule.capacityMinutes(it) }.sum()
+        // Los minutos de cada dia salen del horario disponible del usuario. Si todavia no hay
+        // horario guardado, de los minutos del horario fijo de la app (su instalacion es asi).
+        val capacidad = dias.sumOf { Availability.minutesOf(availability, dayOfWeek(it)) }
         if (capacidad <= 0) return false
         // Lo que faltaba el primer dia del plan: esa es la cuota que el vio entonces y la que
         // se mantiene. Si se calculara con lo que falta hoy, la cuota bajaria sola al avanzar.
         val hechosAlEmpezar = marksOn(dayKey(inicio))
         val restantes = (totalItems - hechosAlEmpezar).coerceAtLeast(0)
-        val semana = if (restantes == 0) 0
-        else Math.ceil(restantes.toDouble() * Schedule.WEEKDAY_MINUTES.toDouble() / capacidad).toInt()
-        val sabado = if (restantes == 0) 0
-        else Math.ceil(restantes.toDouble() * Schedule.SATURDAY_MINUTES.toDouble() / capacidad).toInt()
+        val minutosSemana = Availability.minutesOf(availability, Calendar.MONDAY)
+        val minutosSabado = Availability.minutesOf(availability, Calendar.SATURDAY)
+        val semana = if (restantes == 0 || minutosSemana <= 0) 0
+        else Math.ceil(restantes.toDouble() * minutosSemana.toDouble() / capacidad).toInt()
+        val sabado = if (restantes == 0 || minutosSabado <= 0) 0
+        else Math.ceil(restantes.toDouble() * minutosSabado.toDouble() / capacidad).toInt()
         planStartMillis = inicio
         quotaWeekday = semana
         quotaSaturday = sabado
@@ -334,6 +405,106 @@ class AppState(
             c.set(Calendar.MILLISECOND, 0)
             return c.timeInMillis
         }
+    }
+}
+
+/** Dia de la semana de una fecha, con la convencion de Calendar (1 domingo, 7 sabado). */
+fun dayOfWeek(millis: Long): Int {
+    val c = Calendar.getInstance()
+    c.timeInMillis = millis
+    return c.get(Calendar.DAY_OF_WEEK)
+}
+
+/**
+ * El horario disponible: siete dias, cada uno con los tramos que tenga.
+ * Formato guardado, con 0 = domingo:
+ * {"1":[["09:00","13:20"],["15:00","18:30"]],"6":[["10:30","13:00"]],"0":[]}
+ *
+ * De aca salen los bloques sugeridos y la cuota. Un dia sin tramos no es dia de estudio.
+ * Si el horario esta vacio (su instalacion antes de migrar), se usan los minutos del horario
+ * fijo de la app, para que nada cambie de numero.
+ */
+object Availability {
+
+    /** Minutos de estudio de ese dia. 0 si no hay tramos. */
+    fun minutesOf(raw: String, dayOfWeek: Int): Int {
+        val tramos = tramos(raw)
+        if (tramos.isEmpty()) return fallbackMinutes(dayOfWeek)
+        return tramos[dayIndex(dayOfWeek)]?.sumOf { it[1] - it[0] } ?: 0
+    }
+
+    /** Tramos de un dia, como pares de minutos desde medianoche. */
+    fun tramosOf(raw: String, dayOfWeek: Int): List<IntArray> =
+        tramos(raw)[dayIndex(dayOfWeek)] ?: emptyList()
+
+    fun isEmpty(raw: String): Boolean = tramos(raw).values.all { it.isEmpty() }
+
+    /** Dia de Calendar (1 domingo) al indice guardado (0 domingo). */
+    fun dayIndex(dayOfWeek: Int): Int = dayOfWeek - 1
+
+    /** Lee el JSON guardado. Un texto roto devuelve vacio: nunca rompe la app. */
+    fun tramos(raw: String): Map<Int, List<IntArray>> {
+        if (raw.isBlank()) return emptyMap()
+        val out = LinkedHashMap<Int, List<IntArray>>()
+        try {
+            val root = org.json.JSONObject(raw)
+            val claves = root.keys()
+            while (claves.hasNext()) {
+                val k = claves.next()
+                val dia = k.toIntOrNull() ?: continue
+                if (dia < 0 || dia > 6) continue
+                val arr = root.optJSONArray(k) ?: continue
+                val lista = ArrayList<IntArray>()
+                for (i in 0 until arr.length()) {
+                    val par = arr.optJSONArray(i) ?: continue
+                    if (par.length() < 2) continue
+                    val desde = minuteOf(par.optString(0))
+                    val hasta = minuteOf(par.optString(1))
+                    if (hasta > desde) lista.add(intArrayOf(desde, hasta))
+                }
+                if (lista.isNotEmpty()) out[dia] = lista
+            }
+        } catch (e: Exception) {
+            return emptyMap()
+        }
+        return out
+    }
+
+    /** "09:00" a minutos desde medianoche. -1 si no se entiende. */
+    fun minuteOf(hhmm: String): Int {
+        val partes = hhmm.trim().split(":")
+        if (partes.size != 2) return -1
+        val h = partes[0].toIntOrNull() ?: return -1
+        val m = partes[1].toIntOrNull() ?: return -1
+        if (h < 0 || h > 23 || m < 0 || m > 59) return -1
+        return h * 60 + m
+    }
+
+    /** Minutos a "09:00". */
+    fun hhmm(minutes: Int): String =
+        String.format(java.util.Locale.US, "%02d:%02d", minutes / 60, minutes % 60)
+
+    /** Guarda el horario: siempre las siete claves, para que un dia vacio se lea como vacio. */
+    fun encode(tramos: Map<Int, List<IntArray>>): String {
+        val root = org.json.JSONObject()
+        for (d in 0..6) {
+            val arr = org.json.JSONArray()
+            for (t in tramos[d] ?: emptyList()) {
+                val par = org.json.JSONArray()
+                par.put(hhmm(t[0]))
+                par.put(hhmm(t[1]))
+                arr.put(par)
+            }
+            root.put(d.toString(), arr)
+        }
+        return root.toString()
+    }
+
+    /** Sin horario guardado: los minutos del horario fijo de la app. */
+    private fun fallbackMinutes(dayOfWeek: Int): Int = when (dayOfWeek) {
+        Calendar.SUNDAY -> 0
+        Calendar.SATURDAY -> Schedule.SATURDAY_MINUTES
+        else -> Schedule.WEEKDAY_MINUTES
     }
 }
 

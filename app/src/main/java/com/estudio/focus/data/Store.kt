@@ -7,42 +7,56 @@ import com.estudio.focus.model.Course
 import org.json.JSONArray
 import org.json.JSONObject
 
-/** Persistencia simple en SharedPreferences con JSON del framework (sin dependencias externas). */
+/**
+ * Persistencia simple en SharedPreferences con JSON del framework (sin dependencias externas).
+ *
+ * Reglas que no se tocan (spec 7.1): el archivo, la clave y los campos viejos no se renombran;
+ * lo nuevo es aditivo y con defecto; `reconcileMarks()` y `freezeQuota()` siguen corriendo con
+ * la semantica de hoy.
+ */
 object Store {
 
     private const val PREFS = "estudio_focus_prefs"
     private const val KEY_V2 = "state_v2"
     private const val KEY_V1 = "app_state_json"
 
-    fun load(ctx: Context): AppState {
+    fun load(ctx: Context, now: Long = System.currentTimeMillis()): AppState {
         val prefs = ctx.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 
         val v2 = prefs.getString(KEY_V2, null)
         if (!v2.isNullOrBlank()) {
             parseV2(v2)?.let {
-                // Se cuadra en cada arranque de la app y en cada pantalla que carga el estado.
-                // Es idempotente: solo ajusta la diferencia entre el total y el libro por dia,
-                // asi que una actualizacion futura no puede volver a dejar los numeros distintos.
-                it.reconcileMarks()
-                // La cuota se congela una vez y queda guardada: nunca se vuelve a repartir.
-                // Pero solo cuando el plan ya esta configurado: en una instalacion nueva se
-                // espera a que elija la fecha. Si se congelara antes, cambiarla no la moveria.
-                if (it.isPlanConfigured() && it.freezeQuota()) save(ctx, it)
+                // La migracion de esquema corre antes que nada: agrega campos con su defecto y
+                // no toca marcas, racha, cuota ni fecha de examen.
+                val migro = Migration.migrate(it, now)
+                if (it.planConfigured) {
+                    // Se cuadra en cada arranque. Es idempotente: solo ajusta la diferencia entre
+                    // el total y el libro por dia, asi que una actualizacion no deja numeros
+                    // distintos.
+                    it.reconcileMarks(now)
+                    // La cuota se congela una vez y queda guardada: nunca se vuelve a repartir.
+                    val congelo = it.freezeQuota(now)
+                    if (migro || congelo) save(ctx, it)
+                } else if (migro) {
+                    save(ctx, it)
+                }
                 return it
             }
         }
 
         val migrated = migrateV1(prefs.getString(KEY_V1, null))
         if (migrated != null) {
-            migrated.reconcileMarks()
-            if (migrated.isPlanConfigured()) migrated.freezeQuota()
+            Migration.migrate(migrated, now)
+            migrated.reconcileMarks(now)
+            migrated.freezeQuota(now)
             save(ctx, migrated)
             return migrated
         }
 
-        // Instalacion nueva: no se congela nada hasta que configure el plan. La fecha que se
-        // muestra es la de por defecto, pero la cuota todavia no esta tomada.
-        val fresh = AppState(Catalog.courses(), Catalog.defaultExamMillis())
+        // Instalacion nueva: sin ramos y sin plan. No se siembra el catalogo: la app arranca en
+        // la pantalla sin plan y el onboarding arma los ramos con el usuario.
+        val fresh = AppState(mutableListOf(), Catalog.defaultExamMillis())
+        fresh.schemaVersion = Migration.SCHEMA
         save(ctx, fresh)
         return fresh
     }
@@ -52,8 +66,9 @@ object Store {
             .edit().putString(KEY_V2, toJson(state)).apply()
     }
 
-    private fun toJson(state: AppState): String {
+    fun toJson(state: AppState): String {
         val root = JSONObject()
+        root.put("schemaVersion", state.schemaVersion)
         root.put("examMillis", state.examMillis)
         root.put("activeCourseId", state.activeCourseId ?: "")
         root.put("lockEnabled", state.lockEnabled)
@@ -64,11 +79,22 @@ object Store {
         root.put("quotaSaturday", state.quotaSaturday)
         root.put("quotaFrozen", state.quotaFrozen)
         root.put("planConfigured", state.planConfigured)
+        root.put("onboardingDone", state.onboardingDone)
+        root.put("availability", state.availability)
+        root.put("blockMinutes", state.blockMinutes)
+        root.put("breakMinutes", state.breakMinutes)
+        root.put("coursesFromCatalog", state.coursesFromCatalog)
         root.put("soundOn", state.soundOn)
         val arr = JSONArray()
         for (c in state.courses) {
             val o = JSONObject()
             o.put("id", c.id)
+            o.put("name", c.name)
+            o.put("shortName", c.shortName)
+            o.put("clasesTotal", c.totalClases)
+            o.put("ayudantiasTotal", c.totalAyudantias)
+            o.put("minutesPerItem", c.minutesPerItem)
+            o.put("colorSeed", c.colorSeed)
             o.put("clases", JSONArray(c.doneClases.sorted()))
             o.put("ayudantias", JSONArray(c.doneAyudantias.sorted()))
             o.put("lastStudied", c.lastStudied)
@@ -84,12 +110,38 @@ object Store {
     private fun parseV2(raw: String): AppState? {
         return try {
             val root = JSONObject(raw)
-            val courses = Catalog.courses()
+            val catalogo = Catalog.courses()
+            val porId = HashMap<String, Course>()
+            for (c in catalogo) porId[c.id] = c
+
+            // Los ramos se leen del JSON, en su orden: es la unica fuente de verdad. Si un id no
+            // esta en el catalogo es un ramo del onboarding y se arma con lo que dice el JSON.
+            val courses = ArrayList<Course>()
             val arr = root.optJSONArray("courses")
             if (arr != null) {
                 for (i in 0 until arr.length()) {
                     val o = arr.getJSONObject(i)
-                    val c = courses.firstOrNull { it.id == o.optString("id") } ?: continue
+                    val id = o.optString("id")
+                    if (id.isBlank()) continue
+                    val base = porId[id]
+                    val clasesTotal = o.optInt("clasesTotal", base?.totalClases ?: 0)
+                    val ayudantiasTotal = o.optInt("ayudantiasTotal", base?.totalAyudantias ?: 0)
+                    val minutos = o.optInt("minutesPerItem", base?.minutesPerItem ?: 30)
+                    val semilla = o.optInt("colorSeed", base?.colorSeed ?: 0)
+                    val nombre = o.optString("name").ifBlank { base?.name ?: id }
+                    val c: Course = if (base != null) {
+                        base.totalClases = clasesTotal
+                        base.totalAyudantias = ayudantiasTotal
+                        base.name = nombre
+                        base.shortName = o.optString("shortName").ifBlank { base.shortName }
+                        base.minutesPerItem = minutos
+                        base.colorSeed = semilla
+                        base
+                    } else {
+                        Course.custom(id, nombre, clasesTotal, ayudantiasTotal, minutos, semilla).apply {
+                            shortName = o.optString("shortName").ifBlank { shortName }
+                        }
+                    }
                     c.doneClases.clear()
                     val cl = o.optJSONArray("clases")
                     if (cl != null) for (k in 0 until cl.length()) c.doneClases.add(cl.getInt(k))
@@ -97,8 +149,10 @@ object Store {
                     val ay = o.optJSONArray("ayudantias")
                     if (ay != null) for (k in 0 until ay.length()) c.doneAyudantias.add(ay.getInt(k))
                     c.lastStudied = o.optLong("lastStudied", 0L)
+                    courses.add(c)
                 }
             }
+
             val exam = root.optLong("examMillis", 0L)
             val st = AppState(
                 courses = courses,
@@ -110,10 +164,16 @@ object Store {
                 planStartMillis = root.optLong("planStart", 0L),
                 quotaWeekday = root.optInt("quotaWeekday", 0),
                 quotaSaturday = root.optInt("quotaSaturday", 0),
-                quotaFrozen = root.optBoolean("quotaFrozen", false),
-                planConfigured = root.optBoolean("planConfigured", false),
-                soundOn = root.optBoolean("soundOn", false)
+                quotaFrozen = root.optBoolean("quotaFrozen", false)
             )
+            st.schemaVersion = root.optInt("schemaVersion", 0)
+            st.planConfigured = root.optBoolean("planConfigured", false)
+            st.onboardingDone = root.optBoolean("onboardingDone", false)
+            st.availability = root.optString("availability", "")
+            st.blockMinutes = root.optInt("blockMinutes", 85)
+            st.breakMinutes = root.optInt("breakMinutes", 10)
+            st.coursesFromCatalog = root.optBoolean("coursesFromCatalog", true)
+            st.soundOn = root.optBoolean("soundOn", false)
             val marks = root.optJSONObject("marksByDay")
             if (marks != null) {
                 val it = marks.keys()
