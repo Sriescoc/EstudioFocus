@@ -738,6 +738,14 @@ startapp -n $PKG/.ui.LockActivity --ez preview true
 wait_for "LockActivity" || true
 sleep 3
 shot 30n-bloqueo-escena
+# La azotea con el personaje regando: es la unica accion que tiene macetas que regar desde hoy,
+# y la captura sirve para ver si la regadera cae sobre la tierra o al piso.
+adb shell am force-stop $PKG >/dev/null 2>&1 || true
+sleep 1
+startapp -n $PKG/.ui.MainActivity --es seed dia1 --es escena azotea --es pose de_pie_frente_regar
+wait_for "MainActivity" || true
+sleep 4
+shot 30o-azotea-regando
 
 # Con el plan configurado y sin una sola marca: todo en cero. A las 09:00, para que se vea
 # el estado sin sesion con el boton "Marcar lo de hoy".
