@@ -197,7 +197,9 @@ class MainActivity : Activity() {
             Phase.PRUEBA -> "de prueba"
             else -> ""
         }
-        r.fraction = if (st.phase == Phase.LIBRE || st.phase == Phase.DOMINGO || st.phase == Phase.FERIADO || st.phase == Phase.EXAMEN) 1f else 1f - st.fraction
+        // El anillo es el tiempo transcurrido del tramo: al empezar la sesion esta vacio y se va
+        // llenando. Antes se llenaba al reves y a los diez segundos se veia como terminado.
+        r.fraction = if (st.phase == Phase.LIBRE || st.phase == Phase.DOMINGO || st.phase == Phase.FERIADO || st.phase == Phase.EXAMEN) 1f else st.fraction
         // Con sesión en curso, cada segundo sale una bolita del anillo.
         if (st.locked) r.pulseBall()
         val chip = phaseLabel(st)
