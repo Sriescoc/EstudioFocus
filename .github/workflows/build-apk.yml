@@ -24,6 +24,9 @@ jobs:
           gradle-version: '8.7'
 
       - name: Compilar APK firmada
+        env:
+          EF_STORE_PASSWORD: ${{ secrets.EF_STORE_PASSWORD }}
+          EF_KEY_PASSWORD: ${{ secrets.EF_KEY_PASSWORD }}
         run: gradle assembleRelease --stacktrace
 
       - name: Subir APK lista para instalar

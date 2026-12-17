@@ -17,12 +17,24 @@ android {
 
     // Firma fija: la misma clave en cada build para que las actualizaciones se instalen
     // encima de la version anterior y conserven los datos.
+    //
+    // Las contrasenas NO viven en el repositorio. Salen del entorno (EF_STORE_PASSWORD y
+    // EF_KEY_PASSWORD, que en el CI vienen de los secretos de Actions) o de gradle.properties
+    // en la carpeta del usuario, que no se versiona:
+    //   efStorePassword=...
+    //   efKeyPassword=...
+    // La llave sigue siendo la misma: los APK se instalan encima de los anteriores.
+    val firmaStorePassword: String =
+        System.getenv("EF_STORE_PASSWORD") ?: (project.findProperty("efStorePassword") as String? ?: "")
+    val firmaKeyPassword: String =
+        System.getenv("EF_KEY_PASSWORD") ?: (project.findProperty("efKeyPassword") as String? ?: "")
+
     signingConfigs {
         create("stable") {
             storeFile = rootProject.file("keystore/estudiofocus.jks")
-            storePassword = "estudiofocus2027"
+            storePassword = firmaStorePassword
             keyAlias = "estudiofocus"
-            keyPassword = "estudiofocus2027"
+            keyPassword = firmaKeyPassword
         }
     }
 
