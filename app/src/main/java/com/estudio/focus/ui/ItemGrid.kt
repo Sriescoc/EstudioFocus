@@ -38,7 +38,8 @@ class ItemGrid(
         while (i <= total) {
             val fila = LinearLayout(context).apply {
                 orientation = LinearLayout.HORIZONTAL
-                gravity = Gravity.CENTER
+                // Alineada a la izquierda: la ultima fila, con menos cuadros, arranca donde las otras.
+                gravity = Gravity.START or Gravity.CENTER_VERTICAL
                 layoutParams = LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.MATCH_PARENT, context.dp(ROW_DP)
                 )

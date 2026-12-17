@@ -148,7 +148,8 @@ class ItemSheet(
         }
         gridHost = LinearLayout(activity).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(0, activity.dp(Theme.Sp.s), 0, activity.dp(Theme.Sp.l))
+            // 80 dp de aire abajo: la ultima seccion no puede quedar cortada por el borde.
+            setPadding(0, activity.dp(Theme.Sp.s), 0, activity.dp(80))
         }
         scroll.addView(gridHost, ViewGroup.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT

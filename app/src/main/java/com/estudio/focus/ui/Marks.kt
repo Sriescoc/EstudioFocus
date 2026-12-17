@@ -3,6 +3,7 @@ package com.estudio.focus.ui
 import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.Path
+import android.view.View
 
 /**
  * Las ocho marcas de ramo, dibujadas con Canvas.
@@ -121,5 +122,29 @@ object Marks {
             // Mejor una ficha vacia que una marca equivocada.
             else -> Unit
         }
+    }
+}
+
+/**
+ * La marca del ramo como vista: la ficha de 40 dp de la tarjeta Siguiente, y lo que venga.
+ * El color lo pone quien la usa con [tint].
+ */
+class MarkView(context: Context, private val ramo: String) : View(context) {
+
+    var tint: Int = Theme.Color.textHi
+        set(value) {
+            field = value
+            invalidate()
+        }
+
+    private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+
+    override fun onDraw(canvas: Canvas) {
+        super.onDraw(canvas)
+        val lado = minOf(width, height).toFloat()
+        if (lado <= 0f) return
+        paint.color = tint
+        // La caja de la marca ocupa el 70% del lado, que es el aire que pide la ficha.
+        Marks.draw(canvas, ramo, width / 2f, height / 2f, lado * 0.7f, paint)
     }
 }

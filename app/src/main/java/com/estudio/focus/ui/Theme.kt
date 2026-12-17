@@ -219,7 +219,7 @@ fun Context.number(text: String, size: Float = Theme.T.display, color: Int = The
 fun Context.cardBox(padH: Int = Theme.Sp.l, padV: Int = Theme.Sp.l, top: Int = 0, bottom: Int = Theme.Sp.m): LinearLayout =
     LinearLayout(this).apply {
         orientation = LinearLayout.VERTICAL
-        background = outlined(Theme.surface, Theme.R.card, 1f, Theme.stroke)
+        background = outlined(Theme.surface, Theme.R.card, 1f, Theme.Color.white8)
         setPadding(dp(padH), dp(padV), dp(padH), dp(padV))
         layoutParams = LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT

@@ -587,54 +587,22 @@ class MainActivity : Activity() {
         // Las tarjetas ya no se apilan en la pantalla: viven en la hoja de abajo.
         val sheetCol = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(Theme.Sp.l), dp(Theme.Sp.xs), dp(Theme.Sp.l), dp(Theme.Sp.xxl))
+            setPadding(dp(Theme.Sp.xl), dp(Theme.Sp.xs), dp(Theme.Sp.xl), dp(Theme.Sp.xxl))
         }
         val cards = ArrayList<View>()
-        val resumen = resumenHoja()
-        cards.add(resumen)
-        sheetCol.addView(resumen)
+        // Cuatro tarjetas, en el orden del criterio: Tu dia, Racha, Nivel, Siguiente.
         val day = dayCard()
         cards.add(day)
         sheetCol.addView(day)
-        val game = gameCard()
-        cards.add(game)
-        sheetCol.addView(game)
-        val today = todayCard()
-        cards.add(today)
-        sheetCol.addView(today)
-        // Marcar lo de hoy: la ficha del item, la misma que se abre desde el ramo.
-        val marcar = pillOutline("Marcar lo de hoy") { abrirFicha() }
-        marcar.layoutParams = LinearLayout.LayoutParams(
-            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
-        ).apply { topMargin = dp(Theme.Sp.s) }
-        sheetCol.addView(marcar)
-        // Ramo del bloque
-        val courseCard = card()
-        courseCard.addView(label("Ramo de este bloque", Theme.Type.headline, Theme.Color.textHi, true))
-        courseCard.addView(
-            label("Toca uno para elegirlo. Se usa en la pantalla de bloqueo.", Theme.Type.caption, Theme.Color.textMid)
-                .apply { setPadding(0, dp(3), 0, dp(10)) }
-        )
-        courseCard.addView(courseStrip())
-        cards.add(courseCard); sheetCol.addView(courseCard)
-
-        // Resumen
-        val sum = card()
-        sum.addView(label("Tu avance", Theme.Type.headline, Theme.Color.textHi, true))
-        val done = state.totalHechos
-        val total = state.totalItems
-        sum.addView(
-            label("$done de $total ítems marcados entre los 8 ramos", Theme.Type.body, Theme.Color.textMid)
-                .apply { setPadding(0, dp(4), 0, dp(10)) }
-        )
-        val bar = BarView(this).apply { progress = if (total == 0) 0f else done.toFloat() / total }
-        sum.addView(bar, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(8)))
-        val goBtn = pillOutline("Ver avance por ramo") { selectTab(TAB_PROGRESS) }
-        goBtn.layoutParams = LinearLayout.LayoutParams(
-            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
-        ).apply { topMargin = dp(12) }
-        sum.addView(goBtn)
-        cards.add(sum); sheetCol.addView(sum)
+        val racha = rachaCard()
+        cards.add(racha)
+        sheetCol.addView(racha)
+        val nivel = nivelCard()
+        cards.add(nivel)
+        sheetCol.addView(nivel)
+        val sig = siguienteCard()
+        cards.add(sig)
+        sheetCol.addView(sig)
         val sheet = DragSheet(this)
         this.sheet = sheet
         // Aire abajo igual al alto real de la lengueta: la hoja cerrada nunca puede quedar
@@ -725,63 +693,36 @@ class MainActivity : Activity() {
     }
 
     /** Las tres cifras que importan, arriba de la hoja y sin tener que deducirlas. */
-    private fun resumenHoja(): View {
-        val card = card()
-        card.addView(label("HOY, EN NÚMEROS", Theme.Type.label, Theme.Color.accent, true, 0.14f))
-        val p = state.pace()
-        val hoy = state.marksToday()
-        val faltaHoy = (p.todayTarget - hoy).coerceAtLeast(0)
-        val pct = if (p.totalItems == 0) 0 else (100 * p.done) / p.totalItems
-
-        val fila = row().apply { setPadding(0, dp(12), 0, dp(2)) }
-        fun bloque(valor: String, etiqueta: String, color: Int): View {
-            val columna = LinearLayout(this).apply {
-                orientation = LinearLayout.VERTICAL
-                layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
-            }
-            columna.addView(number(valor, Theme.Type.numeralL, color))
-            columna.addView(
-                label(etiqueta, Theme.Type.caption, Theme.Color.textMid).apply {
-                    setPadding(0, dp(2), dp(6), 0)
-                    maxLines = 2
-                }
-            )
-            return columna
-        }
-        fila.addView(bloque("$faltaHoy", if (faltaHoy == 1) "te falta hoy" else "te faltan hoy", Theme.Color.textHi))
-        fila.addView(bloque("${p.todayTarget}", "la meta de hoy", Theme.Color.textHi))
-        fila.addView(bloque("$pct%", "${p.done} de ${p.totalItems} en total", Theme.Color.accent))
-        card.addView(fila)
-
-        val estado = when {
-            p.todayTarget == 0 -> "Hoy no toca estudiar."
-            faltaHoy == 0 -> "Ya cumpliste lo de hoy."
-            hoy == 0 -> "Todavía no marcas nada hoy."
-            else -> "Llevas $hoy de ${p.todayTarget}."
-        }
-        card.addView(label(estado, Theme.Type.caption, Theme.Color.textMid).apply { setPadding(0, dp(6), 0, 0) })
-        return card
-    }
-
     private fun dayCard(): View {
         val card = card()
-        card.addView(label("TU DÍA", Theme.Type.label, Theme.Color.accent, true, 0.14f))
-        card.addView(
-            label("El bloqueo se arma solo en los bloques de estudio.", Theme.Type.caption, Theme.Color.textMid)
-                .apply { setPadding(0, dp(4), 0, dp(8)) }
-        )
+        card.addView(label("TU DÍA", Theme.Type.label, Theme.Color.textLo, true, 0.14f))
         val ahora = Schedule.minuteOfDay()
         for (fila in Schedule.dayPlan()) {
             val actual = ahora >= fila.startMinute && ahora < fila.endMinute
-            val linea = row().apply { setPadding(0, dp(6), 0, dp(6)) }
+            val linea = row().apply {
+                gravity = Gravity.CENTER_VERTICAL
+                layoutParams = LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, dp(44)
+                )
+            }
+            // El punto del riel: 8 dp, y 10 dp en acento en el tramo que corre ahora.
+            linea.addView(View(this).apply {
+                background = rounded(
+                    if (actual) Theme.Color.accent else Theme.Color.ink4,
+                    if (actual) 5 else 4
+                )
+                layoutParams = LinearLayout.LayoutParams(
+                    dp(if (actual) 10 else 8), dp(if (actual) 10 else 8)
+                ).apply { marginEnd = dp(Theme.Sp.m) }
+            })
             val hora = when {
                 fila.finDelDia -> Schedule.hhmm(fila.startMinute)
                 fila.startMinute == 0 -> "Hasta las ${Schedule.hhmm(fila.endMinute)}"
                 else -> "${Schedule.hhmm(fila.startMinute)}–${Schedule.hhmm(fila.endMinute)}"
             }
             linea.addView(
-                label(hora, Theme.Type.label, if (actual) Theme.Color.textHi else Theme.Color.textMid, true).apply {
-                    layoutParams = LinearLayout.LayoutParams(dp(100), ViewGroup.LayoutParams.WRAP_CONTENT)
+                label(hora, Theme.Type.body, if (actual) Theme.Color.textHi else Theme.Color.textMid, actual).apply {
+                    layoutParams = LinearLayout.LayoutParams(dp(56), ViewGroup.LayoutParams.WRAP_CONTENT)
                 }
             )
             val texto = when {
@@ -794,118 +735,151 @@ class MainActivity : Activity() {
                     layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
                 }
             )
-            if (actual) {
-                linea.addView(label("AHORA", Theme.Type.label, Theme.Color.accent, true, 0.10f))
-            }
             card.addView(linea)
         }
+        return card
+    }
+
+    /** Racha: siete barras, la de hoy con contorno, y el valor solo sobre la mas alta. */
+    private fun rachaCard(): View {
+        val card = card()
+        card.addView(label("RACHA", Theme.Type.label, Theme.Color.textLo, true, 0.14f))
+        val dias = (6 downTo 0).map { atras ->
+            val key = state.dayKey(System.currentTimeMillis() - atras * 86_400_000L)
+            key to state.marksOn(key)
+        }
+        val maximo = (dias.maxOfOrNull { it.second } ?: 0).coerceAtLeast(1)
+        val hoyKey = state.dayKey()
+        val fila = row().apply {
+            gravity = Gravity.BOTTOM
+            setPadding(0, dp(Theme.Sp.m), 0, 0)
+        }
+        for ((key, valor) in dias) {
+            val esHoy = key == hoyKey
+            val columna = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                gravity = Gravity.CENTER_HORIZONTAL
+                layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+            }
+            // El valor se imprime solo sobre la barra mas alta.
+            if (valor == maximo && valor > 0) {
+                columna.addView(label("$valor", Theme.Type.caption, Theme.Color.textHi, true))
+            }
+            val alto = dp(6 + (valor * 46) / maximo)
+            columna.addView(View(this).apply {
+                background = if (esHoy) outlined(Theme.Color.accent13, 4, 1f, Theme.Color.accent)
+                else rounded(Theme.Color.ink4, 4)
+                layoutParams = LinearLayout.LayoutParams(dp(24), alto).apply { topMargin = dp(4) }
+            })
+            fila.addView(columna)
+        }
+        card.addView(fila)
+        val racha = state.streakDays()
         card.addView(
             label(
-                if (Schedule.isSaturday())
-                    "El sábado son 4 sesiones de 50 minutos, con descansos de 10."
-                else
-                    "Son 6 sesiones: cinco de 50 minutos y la última de 30, con descansos de 10.", Theme.Type.caption, Theme.Color.textMid
-            )
-                .apply { setPadding(0, dp(8), 0, 0) }
+                when {
+                    racha == 0 -> "Todavía no hay días seguidos."
+                    racha == 1 -> "1 día seguido."
+                    else -> "$racha días seguidos."
+                },
+                Theme.Type.body, Theme.Color.textMid
+            ).apply { setPadding(0, dp(Theme.Sp.m), 0, 0) }
         )
         return card
     }
 
-    private fun todayCard(): View {
+    /** Nivel: seis segmentos y dos lineas de texto. Sin formula y con XP dos veces como maximo. */
+    private fun nivelCard(): View {
         val card = card()
-        val p = state.pace()
-        val hoy = state.marksToday()
-        val color = when (p.state) {
-            PaceState.DIA_UNO -> Theme.Color.accent
-            PaceState.MUY_ATRASADO -> Theme.Color.danger
-            PaceState.ATRASADO -> Theme.Color.warn
-            PaceState.AL_DIA -> Theme.Color.accent
-            PaceState.ADELANTADO -> Theme.Color.accent
-            // Ir adelantado tambien es el acento: el ambar queda solo para ir atrasado.
-            PaceState.MUY_ADELANTADO -> Theme.Color.accent
+        card.addView(label("NIVEL", Theme.Type.label, Theme.Color.textLo, true, 0.14f))
+        val nivel = state.level
+        val top = row().apply {
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(0, dp(Theme.Sp.s), 0, 0)
         }
-
-        val head = row()
-        head.addView(label("HOY", Theme.Type.label, Theme.Color.textMid, true, 0.14f))
-        head.addView(View(this).apply { layoutParams = LinearLayout.LayoutParams(0, 1, 1f) })
-        val chip = label(p.state.label, Theme.Type.label, color, true, 0.10f).apply {
-            background = outlined(Theme.Color.white10, 30, 1f, color)
-            setPadding(dp(10), dp(5), dp(10), dp(5))
+        val cara = ImageView(this).apply {
+            setImageResource(mascotaFor(nivel))
+            scaleType = ImageView.ScaleType.CENTER_CROP
+            outlineProvider = object : ViewOutlineProvider() {
+                override fun getOutline(v: View, o: Outline) {
+                    o.setRoundRect(0, 0, v.width, v.height, dp(14).toFloat())
+                }
+            }
+            clipToOutline = true
         }
-        head.addView(chip)
-        card.addView(head)
-
-        card.addView(
-            label(p.mensaje, Theme.Type.headline, Theme.Color.textHi, true).apply { setPadding(0, dp(9), 0, dp(4)) }
-        )
-        card.addView(label(p.detalle, Theme.Type.caption, Theme.Color.textMid))
-
-        // La barra es solo de hoy: items marcados hoy sobre lo que toca hoy.
-        val hoyFraction = if (p.todayTarget <= 0) 1f else hoy.toFloat() / p.todayTarget.toFloat()
-        val bar = BarView(this).apply {
-            progress = 0f
-            startColor = color
-            endColor = Theme.Color.accent
-        }
-        bar.post { bar.animateTo(hoyFraction) }
-        card.addView(
-            bar,
-            LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(8)).apply { topMargin = dp(10) }
-        )
-        val exceso = hoy - p.todayTarget
-        val lineaHoy = when {
-            p.todayTarget <= 0 -> "Hoy llevas $hoy · ya no queda nada por marcar"
-            exceso > 0 -> "Llevas $hoy · la meta de hoy es ${p.todayTarget} · ${exceso} de más"
-            exceso == 0 -> "Llevas $hoy · la meta de hoy es ${p.todayTarget} · justo en la meta"
-            else -> "Llevas $hoy · la meta de hoy es ${p.todayTarget} · te faltan ${-exceso}"
-        }
-        card.addView(
-            label(lineaHoy, Theme.Type.bodyStrong, Theme.Color.textHi, true)
-                .apply { setPadding(0, dp(8), 0, 0) }
-        )
-        val total = label("En total: ${p.done} de ${p.totalItems} ítems marcados", Theme.Type.caption, Theme.Color.textMid)
-            .apply { setPadding(0, dp(3), 0, 0) }
-        card.addView(total)
-        if (p.done > 0) total.post {
-            countUp(total, p.done, prefix = "En total: ", suffix = " de ${p.totalItems} ítems marcados", duration = 700)
-        }
-
-        val caja = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            background = outlined(Theme.Color.white8, 18, 1f, color)
-            setPadding(dp(14), dp(12), dp(14), dp(12))
-            layoutParams = LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
-            ).apply { topMargin = dp(12) }
-        }
-        val verbo = if (p.tomorrowTarget == 1) "te toca" else "te tocan"
-        caja.addView(
-            label("${p.tomorrowLabel} $verbo ${Pace.items(p.tomorrowTarget)}", Theme.Type.headline, Theme.Color.textHi, true)
-        )
-        caja.addView(
+        top.addView(cara, LinearLayout.LayoutParams(dp(44), dp(44)))
+        top.addView(
             label(
-                "Así vuelves al promedio del plan. Un día de semana pide ${Pace.items(p.weekdayTarget)} " +
-                    "y un sábado ${Pace.items(p.saturdayTarget)}; quedan ${Pace.days(p.daysLeft)} " +
-                    "antes del examen del 15 de enero.", Theme.Type.caption, Theme.Color.textMid
-            ).apply { setPadding(0, dp(3), 0, 0) }
+                "$nivel de ${Levels.COUNT} · ${state.levelName}",
+                Theme.Type.headline, Theme.Color.textHi, true
+            ).apply { setPadding(dp(Theme.Sp.m), 0, 0, 0) }
         )
-        card.addView(caja)
-
-        val racha = state.streak()
+        card.addView(top)
+        // Seis segmentos de 4 dp con 4 de separacion, llenos hasta el nivel actual.
+        val segmentos = row().apply { setPadding(0, dp(Theme.Sp.m), 0, 0) }
+        for (i in 1..Levels.COUNT) {
+            val lleno = i < nivel
+            val actual = i == nivel
+            segmentos.addView(View(this).apply {
+                background = when {
+                    lleno -> rounded(Theme.Color.accent, 2)
+                    actual -> rounded(Theme.Color.accent13, 2)
+                    else -> rounded(Theme.Color.ink4, 2)
+                }
+                layoutParams = LinearLayout.LayoutParams(0, dp(4), 1f).apply {
+                    marginEnd = if (i < Levels.COUNT) dp(4) else 0
+                }
+            })
+        }
+        card.addView(segmentos)
         card.addView(
             label(
-                if (racha > 0) "Racha: ${Pace.days(racha)} marcando ítems" else "Marca algo hoy para empezar la racha", Theme.Type.caption, Theme.Color.textMid
-            ).apply { setPadding(0, dp(10), 0, 0) }
+                if (nivel >= Levels.COUNT) "Plan cerrado: ${state.totalHechos} de ${state.totalItems} ítems."
+                else "${state.xpInLevel} de ${state.levelXpSpan} XP en este nivel.",
+                Theme.Type.body, Theme.Color.textMid
+            ).apply { setPadding(0, dp(Theme.Sp.s), 0, 0) }
         )
-        card.addView(weekChart())
+        return card
+    }
 
-        val next = state.nextCourse()
-        if (next != null) {
-            val nextRow = row().apply { setPadding(0, dp(12), 0, 0) }
-            nextRow.addView(label("Sigue con", Theme.Type.caption, Theme.Color.textMid).apply { setPadding(0, 0, dp(8), 0) })
-            nextRow.addView(label("${next.shortName} · faltan ${next.faltan}", Theme.Type.bodyStrong, next.accent, true))
-            card.addView(nextRow)
+    /** Siguiente: la marca del ramo, lo que falta y el boton que abre la ficha. */
+    private fun siguienteCard(): View {
+        val card = card()
+        card.addView(label("SIGUIENTE", Theme.Type.label, Theme.Color.textLo, true, 0.14f))
+        val c = state.activeCourse() ?: state.courses.firstOrNull()
+        if (c != null) {
+            val fila = row().apply {
+                gravity = Gravity.CENTER_VERTICAL
+                setPadding(0, dp(Theme.Sp.m), 0, 0)
+            }
+            val ficha = FrameLayout(this).apply {
+                background = rounded(Theme.Color.ink3, Theme.R.inner)
+                layoutParams = LinearLayout.LayoutParams(dp(40), dp(40))
+            }
+            ficha.addView(MarkView(this@MainActivity, c.id).apply {
+                tint = Theme.Color.textHi
+                layoutParams = FrameLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT
+                )
+            })
+            fila.addView(ficha)
+            val info = col().apply {
+                setPadding(dp(Theme.Sp.m), 0, 0, 0)
+                layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+            }
+            info.addView(label(c.name, Theme.Type.headline, Theme.Color.textHi, true))
+            info.addView(label("faltan ${c.totalItems - c.hechos}", Theme.Type.body, Theme.Color.textMid))
+            fila.addView(info)
+            card.addView(fila)
         }
+        card.addView(
+            buttonGhost("Marcar") { abrirFicha() }.apply {
+                gravity = Gravity.CENTER
+                layoutParams = LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, dp(40)
+                ).apply { topMargin = dp(Theme.Sp.m) }
+            }
+        )
         return card
     }
 
@@ -1252,7 +1226,7 @@ class MainActivity : Activity() {
         return row
     }
 
-    private fun card(): LinearLayout = cardBox(Theme.Sp.l, Theme.Sp.xl, bottom = Theme.Sp.m)
+    private fun card(): LinearLayout = cardBox(Theme.Sp.xl, Theme.Sp.xl, bottom = Theme.Sp.m)
 
     private fun pill(text: String, c1: Int, c2: Int, onClick: () -> Unit): TextView =
         buttonPrimary(text, onClick)
