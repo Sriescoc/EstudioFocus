@@ -740,6 +740,13 @@ startapp -n $PKG/.ui.LockActivity --ez preview true
 wait_for "LockActivity" || true
 sleep 3
 shot 30n-bloqueo-escena
+# LA MISMA PANTALLA EN UNA SESION REAL, sin nada de la vista previa: es la que hay que medir,
+# porque la de arriba trae el aviso, la cabecera y el boton de cerrar, que en una sesion no estan.
+adb shell am force-stop $PKG >/dev/null 2>&1 || true
+sleep 1
+startapp -n $PKG/.ui.MainActivity --ez testlock true
+sleep 8
+shot 30q-bloqueo-sesion-real
 # La azotea con el personaje regando: es la unica accion que tiene macetas que regar desde hoy,
 # y la captura sirve para ver si la regadera cae sobre la tierra o al piso.
 adb shell am force-stop $PKG >/dev/null 2>&1 || true

@@ -347,11 +347,11 @@ class LockActivity : Activity() {
         col.addView(exit)
 
 
-        // Salida de la prueba: siempre a la vista, un solo toque, sin escribir nada.
-        if (preview || DemoLock.active()) {
-            col.addView(label(
-                if (DemoLock.active()) "Salir de la prueba" else "Cerrar la vista previa", Theme.Type.headline, Theme.Color.accentInk, true
-            ).apply {
+        // La salida de la PRUEBA va al final de la columna y no arriba: arriba se llevaba el alto
+        // que necesita el recuadro de la escena, y en la vista previa es redundante porque abajo
+        // esta el mismo «Cerrar». En una sesion real este boton no existe.
+        if (DemoLock.active()) {
+            col.addView(label("Salir de la prueba", Theme.Type.headline, Theme.Color.accentInk, true).apply {
                 gravity = Gravity.CENTER
                 background = pressable(rounded(Theme.accent, Theme.R.button))
                 setPadding(dp(18), dp(10), dp(18), dp(10))
@@ -362,8 +362,8 @@ class LockActivity : Activity() {
                 }
                 layoutParams = LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
-                ).apply { bottomMargin = dp(10) }
-            }, 0)
+                ).apply { topMargin = dp(10) }
+            })
         }
         return root
     }
