@@ -745,7 +745,11 @@ shot 30n-bloqueo-escena
 adb shell am force-stop $PKG >/dev/null 2>&1 || true
 sleep 1
 startapp -n $PKG/.ui.MainActivity --ez testlock true
-sleep 8
+sleep 6
+# El bloqueo se ve cuando otra app pasa adelante: es ahi cuando la tapa. Abrir Ajustes es lo que
+# hace aparecer la pantalla de bloqueo de verdad, sin nada de la vista previa.
+adb shell am start -n com.android.settings/.Settings >/dev/null 2>&1 || true
+sleep 5
 shot 30q-bloqueo-sesion-real
 # La azotea con el personaje regando: es la unica accion que tiene macetas que regar desde hoy,
 # y la captura sirve para ver si la regadera cae sobre la tierra o al piso.
