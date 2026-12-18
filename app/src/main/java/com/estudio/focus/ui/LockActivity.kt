@@ -247,10 +247,11 @@ class LockActivity : Activity() {
         col.addView(tvBlocked)
         updateBlockedLabel()
 
-        // El anillo baja de 240 a 160 dp: con la escena en su recuadro, cada dp que se lleva el
-        // anillo se lo quita al personaje. A 160 el tiempo se sigue leyendo y el recuadro entra.
+        // El anillo baja a 110 dp: con la escena en su recuadro, cada dp que se lleva el anillo se
+        // lo quita al personaje. Medido en la pantalla real, con 160 el personaje quedaba al 69%
+        // del tamano de Hoy; con 110 y la nota en una linea vuelve al 80%.
         val r = RingView(this).apply {
-            val size = dp(160)
+            val size = dp(110)
             layoutParams = LinearLayout.LayoutParams(size, size).apply {
                 gravity = Gravity.CENTER_HORIZONTAL
                 topMargin = dp(8)
@@ -310,8 +311,8 @@ class LockActivity : Activity() {
         col.addView(gemini)
 
         val note = label(
-            if (preview) "La cuenta de arriba es de ejemplo. En una sesión real baja sola."
-            else "Solo Gemini y esta app. El resto está bloqueado, también la pantalla de inicio.", Theme.Type.caption, Theme.Color.textMid
+            if (preview) "La cuenta es de ejemplo: en una sesión real baja sola."
+            else "Solo Gemini y esta app. El resto está bloqueado.", Theme.Type.caption, Theme.Color.textMid
         ).apply {
             gravity = Gravity.CENTER_HORIZONTAL
             setPadding(0, dp(14), 0, dp(4))
