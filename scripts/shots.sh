@@ -760,6 +760,18 @@ startapp -n $PKG/.ui.LockActivity
 wait_for "LockActivity" || true
 sleep 4
 shot 30q-bloqueo-sesion-real
+# LA TARJETA "SEMANA POR SEMANA", en Avance, con doce dias de estudio sembrados: dos semanas
+# cerradas y la que corre. Se baja un poco para que la tarjeta entre entera en el cuadro.
+adb shell am force-stop $PKG >/dev/null 2>&1 || true
+sleep 1
+startapp -n $PKG/.ui.MainActivity --es seed semanas
+wait_for "MainActivity" || true
+sleep 4
+adb shell input tap 530 2228 || true
+sleep 3
+adb shell input swipe 540 1800 540 900 300 || true
+sleep 2
+shot 30r-avance-semanas
 # La azotea con el personaje regando: es la unica accion que tiene macetas que regar desde hoy,
 # y la captura sirve para ver si la regadera cae sobre la tierra o al piso.
 adb shell am force-stop $PKG >/dev/null 2>&1 || true

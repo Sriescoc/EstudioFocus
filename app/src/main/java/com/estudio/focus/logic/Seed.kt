@@ -191,6 +191,18 @@ object Seed {
             state.freezeQuota(now)
             return
         }
+        if (kind == "semanas") {
+            // Plan que empezo hace doce dias de estudio, con marcas repartidas en todos: sirve
+            // para ver la tarjeta "Semana por semana" con dos semanas cerradas y la que corre.
+            // La suma del reparto tiene que dar los items marcados, o reconcileMarks lo mueve.
+            state.planStartMillis = atras(now, 12)
+            marcar(state, "corp_fin", 20, 12)
+            marcar(state, "fin_analysis", 12, 4)
+            repartir(state, listOf(5, 4, 5, 4, 0, 5, 4, 4, 5, 4, 4, 4), now)
+            state.activeCourseId = state.courses.firstOrNull()?.id
+            state.freezeQuota(now)
+            return
+        }
         // Plan que empezo hace seis dias de estudio.
         state.planStartMillis = atras(now, 6)
         when (kind) {

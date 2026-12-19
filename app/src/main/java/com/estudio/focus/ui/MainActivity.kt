@@ -36,6 +36,7 @@ import com.estudio.focus.logic.PaceState
 import com.estudio.focus.logic.Phase
 import com.estudio.focus.logic.Schedule
 import com.estudio.focus.logic.Seed
+import com.estudio.focus.logic.Semanas
 import com.estudio.focus.logic.Status
 import com.estudio.focus.logic.StudyCalendar
 import com.estudio.focus.model.AppState
@@ -1131,6 +1132,93 @@ class MainActivity : Activity() {
     }
 
     /** Racha: siete barras, la de hoy con contorno, y el valor solo sobre la mas alta. */
+    /**
+     * SEMANA POR SEMANA: el historico que ya estaba guardado y no se veia.
+     *
+     * Una fila por semana del plan, de la primera a la que corre, con el promedio por dia de
+     * estudio transcurrido. Al tocar una fila se abren los dias de esa semana. La semana en curso
+     * va marcada y con el promedio en acento, porque todavia puede cambiar; las cerradas no.
+     * Si una semana no tiene dias de estudio transcurridos, el promedio es un guion y no un cero.
+     */
+    private fun semanaCard(): View {
+        val card = card()
+        card.addView(label("SEMANA POR SEMANA", Theme.Type.label, Theme.Color.textLo, true, 0.14f))
+        val semanas = Semanas.de(state)
+        if (semanas.isEmpty()) {
+            card.addView(
+                label("Todavía no hay días que mostrar.", Theme.T.bodyS, Theme.Color.textMid)
+                    .apply { setPadding(0, dp(10), 0, 0) }
+            )
+            return card
+        }
+        val rango = SimpleDateFormat("d MMM", Locale("es", "CL"))
+        val diaCorto = SimpleDateFormat("EEE d", Locale("es", "CL"))
+        for (s in semanas.reversed()) {
+            val fila = row().apply {
+                setPadding(0, dp(14), 0, dp(2))
+                isClickable = true
+            }
+            val izq = col().apply {
+                layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+            }
+            izq.addView(label(
+                "Semana ${s.numero}" + if (s.enCurso) " · en curso" else "",
+                Theme.T.bodyS, Theme.Color.textHi, true
+            ))
+            izq.addView(label(
+                "${rango.format(Date(s.desde))} al ${rango.format(Date(s.hasta))}",
+                Theme.Type.caption, Theme.Color.textMid
+            ).apply { setPadding(0, dp(2), 0, 0) })
+            fila.addView(izq)
+            val p = s.promedio
+            fila.addView(label(
+                if (p == null) "—" else String.format(Locale.US, "%.1f", p),
+                Theme.Type.headline,
+                if (s.enCurso) Theme.Color.accent else Theme.Color.textHi,
+                true
+            ))
+            card.addView(fila)
+            card.addView(label(
+                if (p == null) "todavía sin días de estudio"
+                else "${s.items} items en ${s.diasDeEstudio} " +
+                    (if (s.diasDeEstudio == 1) "día de estudio" else "días de estudio") +
+                    " · meta ${s.meta} · ${s.diasConActividad} con actividad",
+                Theme.Type.caption, Theme.Color.textMid
+            ).apply { setPadding(0, 0, 0, dp(6)) })
+
+            val cuerpo = col().apply {
+                visibility = if (s.enCurso) View.VISIBLE else View.GONE
+            }
+            for (d in s.dias) {
+                val filaDia = row().apply { setPadding(dp(2), dp(5), 0, dp(5)) }
+                filaDia.addView(
+                    label(
+                        diaCorto.format(Date(d.millis)),
+                        Theme.Type.caption,
+                        if (d.esEstudio) Theme.Color.textHi else Theme.Color.textMid
+                    ).apply { layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f) }
+                )
+                filaDia.addView(label(
+                    if (d.items == 0) "sin marcas" else "${d.items} " + (if (d.items == 1) "item" else "items"),
+                    Theme.Type.caption,
+                    if (d.items > 0) Theme.Color.textHi else Theme.Color.textMid,
+                    d.items > 0
+                ))
+                if (d.esEstudio && d.meta > 0) {
+                    filaDia.addView(label("meta ${d.meta}", Theme.Type.caption, Theme.Color.textMid)
+                        .apply { setPadding(dp(10), 0, 0, 0) })
+                }
+                cuerpo.addView(filaDia)
+            }
+            card.addView(cuerpo)
+            fila.setOnClickListener {
+                cuerpo.visibility = if (cuerpo.visibility == View.VISIBLE) View.GONE else View.VISIBLE
+            }
+            card.addView(divider(this))
+        }
+        return card
+    }
+
     private fun rachaCard(): View {
         val card = card()
         card.addView(label("RACHA", Theme.Type.label, Theme.Color.textLo, true, 0.14f))
@@ -1430,6 +1518,8 @@ class MainActivity : Activity() {
         // aca, despues de la barra global.
         col.addView(rachaCard())
         col.addView(nivelCard())
+        // El historico va entre las tarjetas de siempre y la lista de ramos: suma sin mover nada.
+        col.addView(semanaCard())
 
         // Lista de filas de 72 dp con hairline entre ellas, sin borde de tarjeta.
         for ((i, c) in state.courses.withIndex()) {
