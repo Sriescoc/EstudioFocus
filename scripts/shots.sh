@@ -772,6 +772,22 @@ sleep 3
 adb shell input swipe 540 1800 540 900 300 || true
 sleep 2
 shot 30r-avance-semanas
+# LA REGLA DEL GUION: una semana sin dias de estudio transcurridos no muestra promedio. Se pone el
+# reloj del emulador en un DOMINGO y se siembra un plan que empieza ese mismo dia: la semana en
+# curso queda con un solo dia dentro del plan y no es de estudio, asi que no hay divisor y el
+# promedio tiene que salir «—» y no cero. Despues se devuelve el reloj al 15.
+adb shell date 121318002026.00 || adb shell "su 0 date 121318002026.00" || true
+adb shell am force-stop $PKG >/dev/null 2>&1 || true
+sleep 1
+startapp -n $PKG/.ui.MainActivity --es seed cero
+wait_for "MainActivity" || true
+sleep 3
+adb shell input tap 530 2228 || true
+sleep 3
+adb shell input swipe 540 1800 540 900 300 || true
+sleep 2
+shot 30s-avance-semana-guion
+adb shell date 121518002026.00 || adb shell "su 0 date 121518002026.00" || true
 # La azotea con el personaje regando: es la unica accion que tiene macetas que regar desde hoy,
 # y la captura sirve para ver si la regadera cae sobre la tierra o al piso.
 adb shell am force-stop $PKG >/dev/null 2>&1 || true
