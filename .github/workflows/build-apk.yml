@@ -23,6 +23,18 @@ jobs:
         with:
           gradle-version: '8.7'
 
+      # EL KEYSTORE YA NO ESTA EN EL REPOSITORIO. Vive en el secreto EF_KEYSTORE_BASE64 y se
+      # reconstruye aca, en el runner, antes de compilar. Tiene que ser el mismo de siempre: si
+      # cambia, el APK no se instala encima del que ya tiene Santiago.
+      - name: Reconstruir el keystore desde el secreto
+        env:
+          KEYSTORE_B64: ${{ secrets.EF_KEYSTORE_BASE64 }}
+        run: |
+          mkdir -p keystore
+          printf '%s' "$KEYSTORE_B64" | base64 -d > keystore/estudiofocus.jks
+          ls -l keystore/estudiofocus.jks
+          echo "keystore reconstruido"
+
       - name: Compilar APK firmada
         env:
           EF_STORE_PASSWORD: ${{ secrets.EF_STORE_PASSWORD }}

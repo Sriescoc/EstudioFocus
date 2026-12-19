@@ -3,3 +3,10 @@
 local.properties
 build/
 .idea/
+
+# El keystore de firma no se versiona: vive en el secreto EF_KEYSTORE_BASE64 y el workflow lo
+# reconstruye en el runner. Publicar la llave de firma deja que cualquiera firme una app que se
+# instale encima de la de Santiago.
+keystore/
+*.jks
+*.keystore
